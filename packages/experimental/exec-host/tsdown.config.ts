@@ -11,7 +11,5 @@ const shared = { outDir: 'lib', format: ['esm'], platform: 'node', target: 'es20
 export default defineConfig([
   { ...shared, entry: { index: 'lib/types/index.js' } },
   // The daemon is copied alone to the remote machine, so it bundles every dependency.
-  // tsdown 0.22 rejects the deprecated top-level `noExternal` beside `deps.alwaysBundle`,
-  // so the whole-dependency rule is expressed through `deps`.
   { ...shared, entry: { daemon: 'lib/types/daemon-entry.js' }, deps: { alwaysBundle: [/.*/] }, outputOptions: { inlineDynamicImports: true, banner: daemonBanner } },
 ])

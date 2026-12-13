@@ -337,9 +337,6 @@ overrides:
   'react-dom@19.2.4': '19.3.1'
   'react-dom@^19.3.1': '19.3.1'
   'react-dom@^19.2.8': '19.3.1'
-  # The SDKWork siblings install their own tree; pinning csstype here keeps one
-  # type identity across federated compiles (3.2.4 is the siblings' resolved copy).
-  'csstype': '3.2.4'
   '@types/react@~18.3.1': '19.2.18'
   '@types/react@19.2.14': '19.2.18'
   '@types/react@^19.3.0': '19.2.18'

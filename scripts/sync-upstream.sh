@@ -635,11 +635,13 @@ cmd_verify() {
   info "  FishLogo call sites outside ui-primitives: ${fish:-none}"
   info "  BirdLogo consumers: $(count_lines "$bird")"
   info "  BirdWordmark in the official name slot: $slot (expect 1)"
-  # Two call sites, both fork-owned: the BrowserWindow icon and the DevTools window
-  # icon (`applyDevToolsWindowIcon`), each reading the fork's `resolveWindowIcon`.
-  # Upstream has neither, so the count only ever moves when a merge drops one.
-  info "  desktop window icon: $win (expect 2); upstream name in desktop copy: $brand_copy (expect 0)"
-  if [ -z "$fish" ] && [ -n "$bird" ] && [ "$slot" = "1" ] && [ "$win" = "2" ] && [ "$brand_copy" = "0" ]; then
+  # Three call sites, all fork-owned: the BrowserWindow icon, the DevTools window
+  # icon (`applyDevToolsWindowIcon`) and the policy-test login window's
+  # `DesktopPolicyTestAuth` icon parameter — a fork-only argument upstream's class
+  # does not accept. Upstream has none of them, so the count only ever moves when
+  # a merge drops one.
+  info "  desktop window icon: $win (expect 3); upstream name in desktop copy: $brand_copy (expect 0)"
+  if [ -z "$fish" ] && [ -n "$bird" ] && [ "$slot" = "1" ] && [ "$win" = "3" ] && [ "$brand_copy" = "0" ]; then
     check "fork brand surfaces are still the local ones" 1
   else
     check "fork brand surfaces are still the local ones" 0

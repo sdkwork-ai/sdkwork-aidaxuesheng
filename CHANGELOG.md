@@ -2,9 +2,22 @@
 
 本文件只记录**当前版本**——`##` 标题就是本次发布打的 tag，不累积历史版本条目；往期条目随各自版本的提交保留在 git 历史里（`git log -p CHANGELOG.md`）。Release notes 只取当前版本这一节，不含历史版本。
 
-## 0.3.0-alpha.1（fork 同步 2026-12-12）
+## 0.3.0-alpha.1（sdkwork-daxuedazi 同步 2026-12-13）
 
-本版本把 `deepseek-ai/deepseek-harness` master 的 **0.3.0-alpha.1 发布工作线**以真实 merge commit（非 squash，上游提交信息与注释原样保留）合入 fork：基底 `da0d984253`（`dsh-v0.2.3-alpha.4`）→ 上游 tip `741a7ae1a5`，共 **744 提交 / 3763 文件 / +156644 −34699**。101 个冲突全部人工解析（fork-first），合并后冲突标记 0、未解决路径 0。根 `package.json` 版本随上游对齐到 `0.3.0-alpha.1`，`pnpm-lock.yaml` 以合并后的清单经 `pnpm install --lockfile-only` 重算。
+本版本把 `sdkwork-ai/sdkwork-birdcoder2` 的 **0.3.0-alpha.1 发布工作线（含其自身对 `deepseek-ai/deepseek-harness` 的同步）**以真实 merge commit（非 squash、非 rebase，上游提交记录、commit message 与代码注释原样保留）合入本仓库：以上一轮 anchor `8c083a1c103` 为合并基底，最终核对上游 tip `20abea98b5`（tag `birdcoder-v0.3.0-alpha.1` 之后的 3 个收口提交），共 **771 个上游提交 / 3932 文件 / +162931 −38852**。25 个冲突全部人工解析（fork-first），合并后冲突标记 0、未解决路径 0、`HEAD..upstream/main` 为空。根 `package.json` 与 dsh release family 对齐到 `0.3.0-alpha.1`。
+
+### 本仓库（sdkwork-daxuedazi）本次更新
+
+* **品牌与图标保持本仓库版本**：`apps/web/public/favicon.png` 及其派生的 `apps/desktop/build/icon.*`、欢迎页图标；`BirdLogo` / `BirdWordmark` / `LoginPanel` / `boot-brand` 全部沿用本仓库版本；产品名、标语、OEM profile、`~/.daxuedazi` home 规则、IAM 回调 scheme 与安装器名称不被上游资源覆盖（上游 `FishLogo` 仅作用于其自有路径）。
+* **SDKWork 组件面完整保留**：`packages/client/ui-sdkwork-*`（67 个）与 `packages/host/sdkwork-*`（10 个）目录、槽位注册与组合行全部保留；`ui-sdkwork-template-library` 版本从滞后的 `0.2.3-alpha.3` 补齐到家族版本 `0.3.0-alpha.1`，工作区 0 处版本漂移。
+* **冲突按 fork-first 解决并保留两侧行为**：`CollectionsPage.tsx` 保留 fork 的 `useCallback` 处理器并吸收上游的行内编辑器（`editingId` / `CollectionEditor` / `onEdit`）；`desktop-upload-plan.ts` 保留品牌产物前缀（`desktop.artifactPrefix`）并采用上游按目标命名的 `desktopUpdatePayloadFilename`（含 Linux AppImage 单一产物与元数据校验）；`dev.ts` / `smoke-packaged-runtime.ts` 保留 fork 的 `development-identity` / `resolveBrand` 导入并吸收上游 `native-package-builds` 位置调整；桌面打包 README 保留「应用身份来自品牌 `desktop.appId`、文件不设 `DSH_DESKTOP_APP_ID`」的 fork 事实，同时吸收上游的 .NET SDK、`windows:cua-helper` 与 `windows:app-cast-helper` 阶段说明。
+* **`container-release.yml` 修复通道取并集**：保留 fork 通用化的 `repair-artifacts` / `repair-runs` 工件对与 `repair-rebuild-{desktop,container-image}` 家族重建开关，并把上游新增的 `repair-desktop-run`（一次替换全部六个 desktop lane）映射为六组工件对，两种修复形态共用同一套校验与替换循环。
+* **桌面 CLI 启动器**：`apps/desktop/cli/daxuedazi` 保留 fork 的可执行名与 `@BRAND_*` 注入，并入上游的 Linux 分支（`Linux) executable="$resources/../daxuedazi"`）；`cli-launcher.spec.ts` 同步改为三平台表驱动。
+* **发布 pin 双记录零漂移**：`agent.workflow.json` 与 `scripts/sdkwork-sources.manifest.json` 共 44 条 sibling 固定提交逐项一致（`repositories` 41 + `rustRepositories` 3）；`sdkwork-database`、`sdkwork-id` 采用上游已验证且等于本机 checkout 的提交，`sdkwork-web-framework` 固定到本机已推送的 `d4555d84`（领先上游 `cdc35fd6` 两个提交，避免 `ERR_PNPM_OUTDATED_LOCKFILE`）。
+* **子模块安全合并**：`ds-harness-remote` 前移到 `2e674801`（已验证包含 fork 原引脚 `b57893f0`，其 headless identity 变更保留）；`dsh-better-sidebar` `168ac344`、`dsh-ui-usage-billing` `b81d8539`、`sdkwork-OpenMausBot` `a85501528a`、`sdkwork-mcp-connector` `578638b6` 均保持不变；`.gitmodules` 保留 fork 的 5 条注册，其中 `dsh-skill-market`（`14be569a17`）不因上游删除其注册而丢失。
+* **无误删**：本次合并删除的 115 个路径全部为上游自身的改名/移除（如 `experimental/environment*` → `exec-host*`、`ui-jobs` 的 `JobsSection` 由上游 `JobActivityViews` 取代），逐个核对无一涉及 fork 修改过的文件；上游自基底以来新增的文件在合并树中 0 缺失。
+* **生成物与文档重生成**：`slot-catalog.ts`、`pnpm-lock.yaml`、双语配对 `README.i18n.yaml` 均以合并后源码重算（生成物不手工挑选，由生成器把 fork 与上游条目重新并成一份）。
+* **按快速交付要求**：本轮以「代码同步正确、fork 能力不丢」为交付目标，未把全量编译与测试作为合并前置，合并后的类型/运行时问题留待后续单独收口。
 
 ### 上游同步要点
 
@@ -20,7 +33,7 @@
 
 ### fork 侧保留与适配
 
-* **品牌与图标不被覆盖**：`apps/web/public/favicon.png` 及派生图标、`BirdLogo` / `BirdWordmark` / `LoginPanel` / `boot-brand`、`apps/desktop/cli/birdcoder`（含 `@BRAND_*` 环境注入）全部保留 fork 版；`apps/desktop/cli/dsh` 保持 fork 的删除意图，仅把上游新增的 Linux 分支并入 `birdcoder` 启动器（`Linux) executable="$resources/../birdcoder"`）。
+* **品牌与图标不被覆盖**：`apps/web/public/favicon.png` 及派生图标、`BirdLogo` / `BirdWordmark` / `LoginPanel` / `boot-brand`、`apps/desktop/cli/daxuedazi`（含 `@BRAND_*` 环境注入）全部保留本仓库版；`apps/desktop/cli/dsh` 保持本仓库的删除意图，仅把上游新增的 Linux 分支并入 `daxuedazi` 启动器（`Linux) executable="$resources/../daxuedazi"`）。
 * **六目标桌面发布不变**：`package-target.ts`、`desktop-build-paths.{mjs,d.mts}`、`desktop-upload-plan.ts`、`electron-builder-config.mjs`、`electron-builder.config.d.mts`、`smoke-packaged-runtime.ts` 取 fork 侧，`DESKTOP_TARGET_NAMES` 仍是 `mac-arm64 / mac-x64 / win-x64 / win-arm64 / linux-x64 / linux-arm64`，`DSH_DESKTOP_BUILD_ROOT` 与 `WINDOWS_PATH_LIMIT` 深度校验保留；`desktopTargetPlatform` 的类型面放宽为六目标条件类型，`desktop-upload-plan` 补入 `linux-x64` 条目以对齐上游扩到四目标的 `DesktopAutoUpdateTarget`。上游新增的 `unpackedDesktopPaths`、`preparedElectronExecutable` 助手照收。`prepare-runtime.ts` 以上游版为底、再并回 fork 的两个阶段（见「合并后校正」）。
 * **Linux 打包与 OEM 策略**：`desktop-package-environment.mjs` 保留 fork 的 `packaging/<platform>.env` 布局（ENVIRONMENT_SPEC 5.1.7），并补 `linux.env` 与上游的 `PUBLIC_SETTING` 判定；`main.ts` 的 `policyPlatform`（Linux 无策略线上身份）与 `deepseek-account` 的 `applicationOrigins` + 四参 `platformOrigin` 保留，同时接受上游的 `'linux'` 平台与 `allowLoopbackHttp` 字段。
 * **SDKWork 能力面**：`packages/client/ui-sdkwork-*`、`packages/host/sdkwork-*`、`dsh-birdcoder-account`、`dsh-tool-sdkwork-*`、`ui-sdkwork-*` 槽位与组合行全部保留；`bundle/base`、`bundle/web-app` 的依赖表按并集处理（`dsh-sdkwork-oem` + `dsh-working-directory-context`，`ui-sdkwork-sidebar` 等 + `dsh-deepseek-chat-import`）。
