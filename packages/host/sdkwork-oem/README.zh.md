@@ -157,17 +157,17 @@ DeepSeek API Key vendor（`llm-deepseek`）不在本表内：它仍使用 DeepSe
 - 浏览器回调源仅限 `application.origins` 与回环路径。不得把 `loginOrigin` 放宽为任意源；托管部署的公开源必须写入配置，而不是从请求头推断。
 - 不得让 DeepSeek API Key vendor（`llm-deepseek`）或其展示端点走 OEM 配置；OEM 自有模型网关应作为独立 provider 路由。OEM 可配置面限定为账号路由与 DeepSeek Search/Fetch。
 - SDKWork IAM 客户端的所有 PC 路径都由生成 SDK 基于 `sdkwork.iamBaseUrl` 派生；不得在 `ui-sdkwork-iam` 中拼写 IAM API 路径或第二个 IAM 源。桌面流程保持 `/iam/v3/oauth/authorize` 与 `/oauth/desktop/launch` 原样；其 `client_id` 与 `redirect_uri` 来自 `sdkwork.iamClientId` 与 `sdkwork.iamRedirectUri`，深链接收端按该重定向精确匹配，而不是接受共享该 scheme 的任意 URL。
-- 端点字面量——出厂 aidaxuesheng 默认值（`https://platform.aidaxuesheng.com`、`https://api.aidaxuesheng.com`）与部署可显式恢复的官方值（`https://platform.deepseek.com`、`https://api.deepseek.com`）——只允许出现在具名默认常量（`PUBLIC_BASE_URL`、`DEEPSEEK_DEFAULT_BASE_URL`、`DEEPSEEK_WEB_API_BASE_URL`、本解析器的 `DEFAULT_*`/`OFFICIAL_*`）、测试，以及 `deepseek-account-platform/src/index.ts` 中记录在案的官方 API issuer 守卫里。修改出厂默认值属于产品变更，不是上游同步。
+- 端点字面量——出厂 aidaxuesheng 默认值（`https://platform.aidaxuesheng.com`、`https://api.aidaxuesheng.com`）与部署可显式恢复的官方值（`https://platform.deepseek.com`、`https://api.deepseek.com`）——只允许出现在具名默认常量（`PUBLIC_BASE_URL`、`DEEPSEEK_DEFAULT_BASE_URL`、`DEEPSEEK_WEB_API_BASE_URL`、本解析器的 `DEFAULT_*`/`OFFICIAL_*`）、测试，以及 `account/deepseek-account/src/index.ts` 中记录在案的官方 API issuer 守卫里。修改出厂默认值属于产品变更，不是上游同步。
 - 新的品牌文案通过 `LocaleRuntime.setBrand`（客户端）或 `resolveDesktopLocale(locale, brand)`（桌面端）渲染；显示文案中新增字面量 "AI学伴" 即回归。构建期标识（`productName`、应用标识、操作系统 URL scheme、`daxuedazi` 命令、安装器位图、Web manifest、文档站标识）不进入运行期配置；`sdkwork.iamRedirectUri` 在品牌自有的两种 scheme（产品 scheme 或应用 id）之间选择回调，不能引入第三种。
 - 新端点必须加入 OEM schema、从 `inferenceOrigin` 派生，并在 `packages/bundle/base/tests/base.spec.ts` 中断言。
 
 每次上游合并后重新验证（第一条 grep 只允许匹配上述常量与守卫；两个计数必须成立）：
 
 ```sh
-grep -rn "platform.deepseek.com\|api.deepseek.com" packages/credentials/deepseek-account-platform/src packages/llm/llm-deepseek/src packages/llm/llm-deepseek-api-key/src packages/llm/llm-deepseek-account/src packages/web
-grep -c "^      inject: \[oem\]" packages/bundle/base/cordis.patch.yml   # 4: account + account route + two search providers; never the DeepSeek API-key vendor
+grep -rn "platform.deepseek.com\|api.deepseek.com" packages/account/deepseek-account/src packages/llm/llm-deepseek/src packages/llm/llm-deepseek-api-key/src packages/llm/llm-deepseek-account/src packages/web
+grep -c "^      inject: \[oem\]" packages/bundle/base/cordis.patch.yml   # 3: deepseek-account + llm-deepseek-account + web-search-deepseek；不得是 DeepSeek API-key vendor 或保持 provider 中立的 web-fetch-http 行
 grep -c "applicationName: desktopBrandName()" apps/desktop/src/main.ts   # 1
-pnpm exec vitest run packages/host/sdkwork-oem packages/credentials/deepseek-account-platform/tests packages/client/ui-sdkwork-oem packages/client/ui-primitives/tests/oem-brand.client.spec.tsx apps/desktop/tests/locale.spec.ts
+pnpm exec vitest run packages/host/sdkwork-oem packages/account/deepseek-account/tests packages/client/ui-sdkwork-oem packages/client/ui-primitives/tests/oem-brand.client.spec.tsx apps/desktop/tests/locale.spec.ts
 ```
 
 <a id="model-experience"></a>

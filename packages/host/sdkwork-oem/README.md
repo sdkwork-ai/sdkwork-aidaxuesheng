@@ -152,17 +152,17 @@ Upstream syncs must preserve these rules:
 - The browser callback origin is `application.origins` plus the loopback path. Never widen `loginOrigin` to an arbitrary origin, and keep a hosted deployment's public origin in the profile rather than inferring it from request headers.
 - Never route the DeepSeek API-key vendor (`llm-deepseek`) or its displayed endpoint through the profile; an OEM model gateway is a separate provider route. The account route and DeepSeek Search/Fetch remain the OEM-configurable surfaces.
 - The SDKWork IAM client derives every PC path from the generated SDK under `sdkwork.iamBaseUrl`; never spell an IAM API path or a second IAM origin in `ui-sdkwork-iam`. The desktop flow keeps `/iam/v3/oauth/authorize` and `/oauth/desktop/launch` verbatim; its `client_id` and `redirect_uri` come from `sdkwork.iamClientId` and `sdkwork.iamRedirectUri`, and the deep-link receiver matches that redirect exactly rather than any URL sharing the scheme.
-- Endpoint literals — the shipped BirdCoder defaults (`https://platform.aidaxuesheng.com`, `https://api.aidaxuesheng.com`) and the official values a deployment can restore (`https://platform.deepseek.com`, `https://api.deepseek.com`) — live only in named default constants (`PUBLIC_BASE_URL`, `DEEPSEEK_DEFAULT_BASE_URL`, `DEEPSEEK_WEB_API_BASE_URL`, this resolver’s `DEFAULT_*`/`OFFICIAL_*`), tests, and the documented public-API issuer guard in `deepseek-account-platform/src/index.ts`. A merge that changes a shipped default is a product change, not a sync.
+- Endpoint literals — the shipped BirdCoder defaults (`https://platform.aidaxuesheng.com`, `https://api.aidaxuesheng.com`) and the official values a deployment can restore (`https://platform.deepseek.com`, `https://api.deepseek.com`) — live only in named default constants (`PUBLIC_BASE_URL`, `DEEPSEEK_DEFAULT_BASE_URL`, `DEEPSEEK_WEB_API_BASE_URL`, this resolver’s `DEFAULT_*`/`OFFICIAL_*`), tests, and the documented public-API issuer guard in `account/deepseek-account/src/index.ts`. A merge that changes a shipped default is a product change, not a sync.
 - New branded copy renders through `LocaleRuntime.setBrand` (client) or `resolveDesktopLocale(locale, brand)` (Desktop); a new literal "BirdCoder" in display copy is the regression. Build-time identity (`productName`, application identifier, the OS URL scheme, `birdcoder` command, installer rasters, web manifest, docs site name) stays out of runtime config; `sdkwork.iamRedirectUri` selects the callback on one of the brand's own schemes (the product scheme or the application id) but cannot introduce a third.
 - A new endpoint joins the OEM schema, derives from `inferenceOrigin`, and is asserted in `packages/bundle/base/tests/base.spec.ts`.
 
 Re-verify after every upstream merge (the first grep must match only the constants and guard named above; the two counts must hold):
 
 ```sh
-grep -rn "platform.deepseek.com\|api.deepseek.com" packages/credentials/deepseek-account-platform/src packages/llm/llm-deepseek/src packages/llm/llm-deepseek-api-key/src packages/llm/llm-deepseek-account/src packages/web
-grep -c "^      inject: \[oem\]" packages/bundle/base/cordis.patch.yml   # 4: account + account route + two search providers; never the DeepSeek API-key vendor
+grep -rn "platform.deepseek.com\|api.deepseek.com" packages/account/deepseek-account/src packages/llm/llm-deepseek/src packages/llm/llm-deepseek-api-key/src packages/llm/llm-deepseek-account/src packages/web
+grep -c "^      inject: \[oem\]" packages/bundle/base/cordis.patch.yml   # 3: deepseek-account + llm-deepseek-account + web-search-deepseek; never the DeepSeek API-key vendor or the provider-neutral web-fetch-http row
 grep -c "applicationName: desktopBrandName()" apps/desktop/src/main.ts   # 1
-pnpm exec vitest run packages/host/sdkwork-oem packages/credentials/deepseek-account-platform/tests packages/client/ui-sdkwork-oem packages/client/ui-primitives/tests/oem-brand.client.spec.tsx apps/desktop/tests/locale.spec.ts
+pnpm exec vitest run packages/host/sdkwork-oem packages/account/deepseek-account/tests packages/client/ui-sdkwork-oem packages/client/ui-primitives/tests/oem-brand.client.spec.tsx apps/desktop/tests/locale.spec.ts
 ```
 
 ## Model Experience
