@@ -42,105 +42,21 @@
     {
       "path": "apps/desktop-host/tests/office-engine.spec.ts",
       "reason": "Spec of the kept fork Office engine; it covers apps/desktop-host/src/office-engine.ts."
+    },
+    {
+      "path": "packages/client/ui-sdkwork-template-library/",
+      "reason": "Fork-only client package (template library UI + host bridge): no upstream counterpart exists in any tree, so it is kept rather than merged. Registered as a subtree entry so the next sync stops listing its 20 files one by one. Credential transport goes through the injected sdkworkTokenManager service, per packages/client/AGENTS.md."
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/LocalChangesCard.tsx",
+      "reason": "Fork-added local-changes card for the forge panel (file counts and paths open the local changes view); no upstream counterpart. Note: it currently has no importer in either tree, so it is retained as fork content rather than as live wiring."
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/ForgeTab.module.css",
+      "reason": "Stylesheet belonging to the fork-added forge files; no upstream counterpart and, like them, currently unimported."
     }
   ],
   "deletedByFork": [
-    {
-      "path": ".github/workflows/release-publish.yml",
-      "reason": "The fork does not publish packages to npm (965e992151); the whole npm release chain is fork-removed."
-    },
-    {
-      "path": ".github/workflows/release-vendor-publish.yml",
-      "reason": "Part of the removed npm/vendor publication chain."
-    },
-    {
-      "path": "scripts/release/publish.ts",
-      "reason": "Part of the removed npm publication chain."
-    },
-    {
-      "path": "scripts/release/publish.spec.ts",
-      "reason": "Part of the removed npm publication chain."
-    },
-    {
-      "path": "apps/desktop/cli/dsh",
-      "reason": "Replaced by the packaged Electron application identity instead of a CLI shim (ff7c96d869)."
-    },
-    {
-      "path": "apps/desktop/cli/dsh.cmd",
-      "reason": "Windows twin of the same removed CLI shim (ff7c96d869)."
-    },
-    {
-      "path": "apps/web/public/favicon.svg",
-      "reason": "Upstream (fish) artwork; the BirdCoder raster apps/web/public/favicon.png is the only brand source here."
-    },
-    {
-      "path": "apps/web/public/favicon-dark.svg",
-      "reason": "Upstream (fish) artwork; dark-mode icon derives from the same BirdCoder raster."
-    },
-    {
-      "path": "website/public/favicon.svg",
-      "reason": "Upstream artwork; the docs site links the BirdCoder favicon.png."
-    },
-    {
-      "path": "website/public/wordmark.svg",
-      "reason": "Its glyph paths spell the upstream product name; the docs nav lockup is built from the bird mark plus the fork's name as text."
-    },
-    {
-      "path": "apps/desktop/resources/icon.svg",
-      "reason": "Upstream whale designer original; the committed PNG/ICO/ICNS rasters are generated from the BirdCoder favicon instead."
-    },
-    {
-      "path": "apps/desktop/resources/icon-macos.svg",
-      "reason": "Same removed upstream artwork original."
-    },
-    {
-      "path": "apps/desktop/resources/icon-windows.svg",
-      "reason": "Same removed upstream artwork original."
-    },
-    {
-      "path": "docs/postmortem/0003-web-agent-gui-feedback-loop.md",
-      "reason": "Fork renamed this postmortem to 0003-web-agent-gui-sdkwork-feedback-loop.md."
-    },
-    {
-      "path": "docs/postmortem/0003-web-agent-gui-feedback-loop.zh.md",
-      "reason": "Chinese side of the same renamed postmortem."
-    },
-    {
-      "path": "docs/postmortem/0003-web-agent-gui-feedback-loop.i18n.yaml",
-      "reason": "Pairing record of the same renamed postmortem."
-    },
-    {
-      "path": "apps/web/scripts/render-app-icons.ts",
-      "reason": "Added upstream in the 2839c53971 range; renders the upstream whale app-icon set. The fork's manifest declares the single BirdCoder favicon.png instead, so the renderer is fork-removed."
-    },
-    {
-      "path": "apps/web/tests/app-icons.spec.ts",
-      "reason": "Spec of that removed renderer; asserts the upstream icon set the fork does not ship."
-    },
-    {
-      "path": "apps/web/public/apple-touch-icon.png",
-      "reason": "Output of the removed upstream icon renderer (whale); the fork manifest points iOS at the BirdCoder raster."
-    },
-    {
-      "path": "apps/web/public/icon-192.png",
-      "reason": "Output of the removed upstream icon renderer (whale); the fork manifest ships one favicon.png entry."
-    },
-    {
-      "path": "apps/web/public/icon-512.png",
-      "reason": "Output of the removed upstream icon renderer (whale); the fork manifest ships one favicon.png entry."
-    },
-    {
-      "path": "apps/web/public/icon-maskable-512.png",
-      "reason": "Output of the removed upstream icon renderer (whale); the fork manifest declares the BirdCoder raster without a maskable variant."
-    },
-    {
-      "path": ".github/workflows/ci-python.yml",
-      "reason": "Added upstream in the f313e7911b range (CI split into per-platform files). The fork keeps its own single ci.yml targeting the self-hosted sdkwork runner pool, so the split files are fork-removed."
-    },
-    {
-      "path": ".github/workflows/ci-windows.yml",
-      "reason": "Same upstream CI split; fork-removed for the single ci.yml."
-    },
     {
       "path": "apps/desktop/scripts/installed-update-builder.ts",
       "reason": "Upstream removed the whole installed-update qualification suite (42cac852662), and a later Upstream merge resurrected these files while their sibling modules stayed deleted, leaving dangling imports. The fork re-applies the removal so apps/desktop type-checks and the OEM gate no longer names a script that cannot build."
@@ -166,36 +82,12 @@
       "reason": "Upstream removed the whole installed-update qualification suite (42cac852662), and a later Upstream merge resurrected these files while their sibling modules stayed deleted, leaving dangling imports. The fork re-applies the removal so apps/desktop type-checks and the OEM gate no longer names a script that cannot build."
     },
     {
-      "path": "apps/desktop/tests/installed-update-distribution.spec.ts",
-      "reason": "Upstream removed the whole installed-update qualification suite (42cac852662), and a later Upstream merge resurrected these files while their sibling modules stayed deleted, leaving dangling imports. The fork re-applies the removal so apps/desktop type-checks and the OEM gate no longer names a script that cannot build."
-    },
-    {
       "path": "apps/desktop/tests/installed-update-package-content.spec.ts",
-      "reason": "Upstream removed the whole installed-update qualification suite (42cac852662), and a later Upstream merge resurrected these files while their sibling modules stayed deleted, leaving dangling imports. The fork re-applies the removal so apps/desktop type-checks and the OEM gate no longer names a script that cannot build."
-    },
-    {
-      "path": "apps/desktop/tests/installed-update-publication.spec.ts",
       "reason": "Upstream removed the whole installed-update qualification suite (42cac852662), and a later Upstream merge resurrected these files while their sibling modules stayed deleted, leaving dangling imports. The fork re-applies the removal so apps/desktop type-checks and the OEM gate no longer names a script that cannot build."
     },
     {
       "path": "apps/desktop/tests/installed-update/",
       "reason": "Upstream removed the whole installed-update qualification suite (42cac852662), and a later Upstream merge resurrected these files while their sibling modules stayed deleted, leaving dangling imports. The fork re-applies the removal so apps/desktop type-checks and the OEM gate no longer names a script that cannot build."
-    },
-    {
-      "path": "apps/desktop/.env.macos.example",
-      "reason": "Replaced by the fork's per-deployment environment files (apps/desktop/renderer/assets/.env.<profile>.<environment>), which keep bootstrap credentials in the user-private bundle (62cbdce890b)."
-    },
-    {
-      "path": "apps/desktop/.env.windows.example",
-      "reason": "Same per-deployment replacement as .env.macos.example."
-    },
-    {
-      "path": "apps/desktop/renderer/assets/welcome-brand.svg",
-      "reason": "Upstream welcome-window wordmark (its glyph paths spell the upstream name). The fork renders the BirdCoder raster lockup welcome-bird.png / welcome-bird-2x.png instead (AGENTS.md, \"BirdCoder brand assets\")."
-    },
-    {
-      "path": ".agents/notes/implemented/testing/2026-09-14-desktop-installed-update-materials.i18n.yaml",
-      "reason": "Retired together with the installed-update manual qualification suite (42cac85266, reason recorded on apps/desktop/scripts/installed-update-qualification.ts); upstream keeps shipping it, so every sync resurrects the files and the fork deletes them again."
     },
     {
       "path": "apps/desktop/scripts/build-installed-update-worker.mjs",
@@ -262,32 +154,12 @@
       "reason": "Retired together with the installed-update manual qualification suite (42cac85266, reason recorded on apps/desktop/scripts/installed-update-qualification.ts); upstream keeps shipping it, so every sync resurrects the files and the fork deletes them again."
     },
     {
-      "path": "apps/desktop/tests/installed-update-bootstrap.spec.ts",
-      "reason": "Retired together with the installed-update manual qualification suite (42cac85266, reason recorded on apps/desktop/scripts/installed-update-qualification.ts); upstream keeps shipping it, so every sync resurrects the files and the fork deletes them again."
+      "path": "apps/desktop/cli/birdcoder",
+      "reason": "Upstream ships this launcher under the product name; the fork renames it to `apps/desktop/cli/daxuedazi` (git detects it as R090 from the base revision). Upstream did not modify the file in this range, so the rename carries no upstream change."
     },
     {
-      "path": "apps/desktop/tests/installed-update-cos.spec.ts",
-      "reason": "Retired together with the installed-update manual qualification suite (42cac85266, reason recorded on apps/desktop/scripts/installed-update-qualification.ts); upstream keeps shipping it, so every sync resurrects the files and the fork deletes them again."
-    },
-    {
-      "path": "apps/desktop/tests/installed-update-network.spec.ts",
-      "reason": "Retired together with the installed-update manual qualification suite (42cac85266, reason recorded on apps/desktop/scripts/installed-update-qualification.ts); upstream keeps shipping it, so every sync resurrects the files and the fork deletes them again."
-    },
-    {
-      "path": "apps/desktop/tests/installed-update-packaging.spec.ts",
-      "reason": "Retired together with the installed-update manual qualification suite (42cac85266, reason recorded on apps/desktop/scripts/installed-update-qualification.ts); upstream keeps shipping it, so every sync resurrects the files and the fork deletes them again."
-    },
-    {
-      "path": "apps/desktop/tests/installed-update-qualification.spec.ts",
-      "reason": "Retired together with the installed-update manual qualification suite (42cac85266, reason recorded on apps/desktop/scripts/installed-update-qualification.ts); upstream keeps shipping it, so every sync resurrects the files and the fork deletes them again."
-    },
-    {
-      "path": "apps/desktop/tests/installed-update-runtime.spec.ts",
-      "reason": "Retired together with the installed-update manual qualification suite (42cac85266, reason recorded on apps/desktop/scripts/installed-update-qualification.ts); upstream keeps shipping it, so every sync resurrects the files and the fork deletes them again."
-    },
-    {
-      "path": "apps/desktop/tests/installed-update-signature.spec.ts",
-      "reason": "Retired together with the installed-update manual qualification suite (42cac85266, reason recorded on apps/desktop/scripts/installed-update-qualification.ts); upstream keeps shipping it, so every sync resurrects the files and the fork deletes them again."
+      "path": "apps/desktop/cli/birdcoder.cmd",
+      "reason": "Windows twin of the same rename (R088): the fork ships `daxuedazi.cmd`."
     }
   ],
   "modifiedByFork": [

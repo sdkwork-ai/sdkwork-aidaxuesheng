@@ -272,7 +272,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/host/sdkwork-oem': { kind: 'none', reason: 'Deployment endpoints and a display brand affect configuration and copy only; the package registers no model context, tool, or Session event.' },
   'packages/client/ui-sdkwork-oem': { kind: 'none', reason: 'Applies the published display brand to locale copy and the document title; it contributes no model-visible content.' },
   'packages/host/sdkwork-scaffold-install': { kind: 'none', reason: 'The capability moves caller-supplied bytes to caller-picked paths; it registers no prompt, schema, or result presentation of its own.' },
-  'packages/api/sdkwork-scaffold-install-controller': { kind: 'none', reason: 'Validation and pass-through wire face over the template-install seam; the seam registers no model-visible effect.' },
+  'packages/api/sdkwork-scaffold-install-controller': { kind: 'none', reason: 'Validation and pass-through wire face over the scaffold-install seam; the seam registers no model-visible effect.' },
   'packages/client/ui-sdkwork-common-app-header': { kind: 'none', reason: 'Window-title projection for non-code modes; it writes document.title and registers no prompt, schema, event, or result text.' },
   'packages/client/ui-sdkwork-workspace-row-menus': { kind: 'none', reason: 'Browser-side row menus; the host.openPath/host.openTerminal RPCs they dispatch carry a filesystem path and register no prompt, schema, or result text.' },
   'packages/client/ui-sdkwork-updater': { kind: 'none', reason: 'Desktop update presentation and preferences; the package adds no session event and changes no model request.' },
