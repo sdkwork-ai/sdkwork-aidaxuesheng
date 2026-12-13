@@ -31,7 +31,7 @@ import { selectDevelopmentHome } from './development-home.ts'
 import { UPSTREAM_DSH_HOME_DIR_NAME, brandHomePath, resolveRuntimeBrand } from '../src/brand.ts'
 import { applyDevelopmentGateway, resolveDevelopmentGateway } from './development-gateway.ts'
 import { parseDevelopmentArguments, type DevelopmentArguments } from './development-arguments.ts'
-import { assertDevelopmentLanePortFree, type DevelopmentLane } from './development-ports.ts'
+import { assertDevelopmentLanePortFree } from './development-ports.ts'
 import {
   acquireDevelopmentLauncherLock,
   claimDevelopmentLane,
