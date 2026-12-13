@@ -3,7 +3,7 @@
 	url = https://github.com/omdsh-dev/DSH-better-sidebar.git
 	# Advance the pin with `git submodule update --remote plugins/dsh-better-sidebar`,
 	# which follows this branch; the committed gitlink stays the release pin
-	# (currently `168ac344`, the `v0.34.0-alpha.4` release tag on `main`).
+	# (currently `54db4a80`, the `v0.35.1` release tag on `main`).
 	# Upstream's `dev` is its integration line and does not commit `lib/`, so the
 	# pin follows `main`, where releases land, instead of an unreleased `dev` tip.
 	branch = main
@@ -53,9 +53,10 @@
 	url = https://github.com/sdkwork-ai/sdkwork-dsh-harness-remote.git
 	# Advance the pin with `git submodule update --remote plugins/ds-harness-remote`,
 	# which follows this branch; the committed gitlink stays the release pin
-	# (currently `2e674801` on `main`: `0.6.10` plus the fork's headless
+	# (currently `b70eb91e` on `main`: `0.6.10` plus the fork's headless
 	# host-owned identity change, which drops every plugin-rendered UI surface,
 	# consumes the shared `sdkworkTokenManager` dual tokens and keeps device
 	# onboarding, and the page-console connection diagnostics that mirror the
-	# Host plugin log tail next to the page WebSocket lifecycle).
+	# Host plugin log tail next to the page WebSocket lifecycle; `b70eb91e` adds
+	# the int64 wire standard note and nothing else).
 	branch = main

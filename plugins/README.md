@@ -112,7 +112,7 @@ other's rows rather than editing either package.
 patch. Every page, route and service it owns goes with it; the left column's
 `ctx.sdkworkSidebar` registry is independent and keeps working.
 
-**Pin.** The gitlink is `168ac344`, the `v0.34.0-alpha.4` release tag on `main`
+**Pin.** The gitlink is `54db4a80`, the `v0.35.1` release tag on `main`
 (`dev` merged in by the release PR). Upstream does not commit `lib/`, so the pin
 must be a revision whose tagged source this repository's install builds
 successfully — prefer a release tag over a `dev` tip.

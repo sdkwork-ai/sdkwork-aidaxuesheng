@@ -64,7 +64,7 @@ fork 的左栏（`packages/client/ui-sdkwork-sidebar`）通过 `ctx.sdkworkSideb
 
 **关闭它。** 在更上层的 patch 中禁用该行（`- id: better-sidebar` 加 `disabled: true`），或从 web-app patch 中删除该行。它拥有的每个页面、路由与 service 都随之移除；左栏的 `ctx.sdkworkSidebar` 注册表独立存在，继续工作。
 
-**Pin。** gitlink 为 `168ac344`，即上游 `main` 上的 `v0.34.0-alpha.4` 发布 tag（`dev` 已由发版 PR 合入）。与 `dsh-im` 不同，上游不提交 `lib/`，因此 pin 必须是其源码能被本仓库 install 成功构建的修订——优先选择发布 tag 而非 `dev` 顶端。
+**Pin。** gitlink 为 `54db4a80`，即上游 `main` 上的 `v0.35.1` 发布 tag（`dev` 已由发版 PR 合入）。与 `dsh-im` 不同，上游不提交 `lib/`，因此 pin 必须是其源码能被本仓库 install 成功构建的修订——优先选择发布 tag 而非 `dev` 顶端。
 
 **更新。**
 

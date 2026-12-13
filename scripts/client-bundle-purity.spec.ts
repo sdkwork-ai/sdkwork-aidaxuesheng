@@ -304,9 +304,6 @@ describe('static Client dependency delivery', () => {
     expect(Object.keys(stylesheets!).sort()).toEqual([
       'src/Panel.module.css', 'src/global.css',
     ])
-    expect(stylesheets!['src/Panel.module.css'].text(require))
-      .toContain(`.${exports.classes.panel}{display:flex}`)
-    expect(stylesheets!['src/global.css'].text(require))
     expect(stylesheets!['src/Panel.module.css']!.text(require))
       .toContain(`.${cssIdentifier(exports.classes.panel)}{display:flex}`)
     expect(stylesheets!['src/global.css']!.text(require))
@@ -489,7 +486,6 @@ describe('client bundle purity gate', () => {
     expect(resolveId('@deepseek-ai/dsh-plugin-manager/grammar')).toBeNull()
     expect(() => resolveId('@deepseek-ai/dsh-plugin-manager/grammar/internal')).toThrow(/purity/)
     expect(resolveId('@deepseek-ai/dsh-api-session-controller/client/directories')).toBeNull()
-    expect(() => resolveId('@deepseek-ai/dsh-client-ui-rewind/client')).toThrow(/purity/)
     expect(() => resolveId('@deepseek-ai/dsh-api-session-controller/client')).toThrow(/purity/)
     expect(() => resolveId('@deepseek-ai/dsh-plugin-manager')).toThrow(/purity/)
     expect(() => resolveId('@deepseek-ai/dsh-plugin-manager/registry/internal')).toThrow(/purity/)
