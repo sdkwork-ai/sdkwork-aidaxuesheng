@@ -9,11 +9,11 @@
 ### 上游同步要点
 
 * **移除 `@deepseek-ai/dsh-client-ui-rewind`（`3b13fbfb3b`，breaking）**：整包与 `apps/web/tests/rewind.e2e.ts` 随上游删除，升级指南落在 `docs/upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed/`。本轮 31 个删除路径全部落在该包及其 e2e 上，`tsconfig*`、cordis 配置与源码中已无任何引用（本仓库全树检索确认 0 命中）。
-* **CUA 偏好拆分与操作动画开关（`d73cdb6d19`）**：`experimental/cua` 把偏好分出独立一层，面板新增「操作动画」开关并打磨设置文案；`api-catalog` 随服务面更新。
+* **CUA 偏好拆分与操作动画开关（`d73cdb6d19`）**：`experimental/cua` 把偏好分出独立一层，面板新增「操作动画」（Show operation animations）开关——底层即 `cua-animations` 的 `reducedMotion` 配置（`cua` 侧以 `animationsAvailable()` 判断插件是否可提供该偏好），并打磨设置文案；`api-catalog` 随服务面更新。
 * **CUA 动画收敛（`56f9741c46`、`23bdbd78c1`）**：回合结束后窗口边框与虚拟指针淡出；移除窗口轮询、简化反馈行为（`cua-animations`、Windows `Win32.cs` / `WindowFeedback.cs`、macOS `WindowFeedback.swift`）。
-* **桌面自动更新后终止 CUA helper（`75dacaaed4`）**：`cua-windows` 引入 Windows Job 对象（新增 `native/entry/SharedJob.cs` 与 `SharedJobChecks.cs`），辅助程序新增 `--host-pid`；更新换代后旧 helper 不再滞留占用安装目录，并补 `apps/desktop/tests/windows-update-cua-helper.md`。
+* **桌面自动更新后终止 CUA helper（`75dacaaed4`）**：`cua-windows` 引入 Windows Job 对象（新增 `native/entry/SharedJob.cs` 与核对用的 `native/tests/SharedJobChecks.cs`），辅助程序新增 `--host-pid`；更新换代后旧 helper 不再滞留占用安装目录，并补 `apps/desktop/tests/windows-update-cua-helper.md`。
 * **app-cast 预览窗口按会话记忆关闭（`64d71e4d83` + `de88f43e78` / `0e1a18acf7` / `2e9570062f`）**：Host 侧在内存里记住被关闭的预览窗口（会话作用域），wire 上去掉 `visit` 字段、重试 RPC 简化，JSDoc/README/浮层说明与测试同步对齐。
-* **会话面板活动项动作槽（`0d2c7cba36`）**：`ui-subagent` 新增 `SubagentRowActions.tsx` 与 `subagent.activity-item.actions` 槽位，恢复「在侧栏打开 subagent」。
+* **会话面板活动项动作槽（`0d2c7cba36`）**：`ui-subagent` 新增 `SubagentRowActions.tsx`，在 `conversation.session.panel.activity.item.actions` 槽位以 `subagents` 条目注册行尾「在侧栏打开 subagent」按钮（取代右上角跳转箭头），并随 slot catalog 重生成（`d010b24ae1`）。
 * **专家发言与会话（`3c22348d7a`）**：被召唤的专家代表当前会话发言，过程记录落在 `.agents/notes/implemented/bug-fix/2026-12-13-summoned-expert-speaks-for-conversation`。
 * **插件排序与快照（`876cd78c6d`、`bbe35c3c63`）**：Experimental 插件列表把 Computer use 排在最前；删掉冗余排序测试并修正 Linux web 快照。
 * **CUA 系统输入提示（`44006be365`）**：设置文案与文档明确「系统级输入被用户自己关闭后需在设置里重新开启」。
@@ -29,7 +29,7 @@
 * **冲突解决（6 个文件，fork-first）**：`.gitmodules` 子模块注释随 pin 前移；`agent.workflow.json` / `scripts/sdkwork-sources.manifest.json` 的 sibling pin 取上游新提交并保持 fork 的条目顺序；`packages/client/ui-sdkwork-feedback/package.json` 保留 fork 的 OEM 域名描述（`api.aidaxuesheng.com`）、版本取上游 `0.3.0-rc.1`；`pnpm-lock.yaml` 取上游版后按合并后清单重算；`CHANGELOG.md` 按本文件约定重写为单一当前版本。
 * **发布 pin 双记录零漂移**：`agent.workflow.json` 与 `scripts/sdkwork-sources.manifest.json` 共 **44 条 sibling 固定提交逐项一致**（`repositories` 41 + `rustRepositories` 3），且每条都等于本机对应 checkout 的已推送 HEAD（`sdkwork-web-framework` 由 `d4555d84` 前移到 `444e6511`、`sdkwork-id` 由 `a6f4f050` 前移到 `8c3f95d4`，均为上游同批推进的 int64 wire 标准提交），CI 与本地看到同一批代码。
 * **子模块 pin 随上游前移（3 个）**：`ds-harness-remote` `2e674801` → `b70eb91e`（已验证 `2e674801` 是 `b70eb91e` 的祖先且无独有提交，fork 原引脚 `b57893f0` 与其 headless identity 变更均包含在内）、`dsh-better-sidebar` `168ac344`（`v0.34.0-alpha.4`）→ `54db4a80`（`v0.35.1`，`engines.dsh` 收紧到 `>=0.3.0-rc.1 <0.4.0`）、`sdkwork-OpenMausBot` `a8550152` → `5de107f4`；`dsh-ui-usage-billing`、`sdkwork-mcp-connector`、`dsh-skill-market`（fork 独有注册）pin 未动。`.gitmodules` 注释与 `plugins/README.{md,zh.md}` 的 Pin 段同步到新 pin，锁文件随后按新 pin 重录。
-* **版本族一次对齐**：root 升到 `0.3.0-rc.1` 后，唯一滞后的 fork 独有成员 `ui-sdkwork-template-library`（上游无对应文件、永不冲突）由 `0.3.0-alpha.1` 补齐到 `0.3.0-rc.1`，603 个可发布 manifest 0 处漂移，避免 `DshFamily.verifyVersions` 在打包前否决整条发布。
+* **版本族一次对齐**：root 升到 `0.3.0-rc.1` 后，唯一滞后的 fork 独有成员 `ui-sdkwork-template-library`（上游无对应文件、永不冲突）由 `0.3.0-alpha.1` 补齐到 `0.3.0-rc.1`；603 个可发布 manifest 中除 app SDK 按其自身 `0.1.0` 独立版本（与上游一致、不在 release family 内）外全部为 `0.3.0-rc.1`，0 处漂移，避免 `DshFamily.verifyVersions` 在打包前否决整条发布。
 * **锁文件以合并后清单重算**：`pnpm-lock.yaml` 由 `pnpm install --lockfile-only` 重录（不手写、不挑行），`verify-react-types-convergence` 复核 react 家族在锁文件中收敛为单一版本。
 * **无误删**：31 个删除路径全部是上游自身删除的 `client-ui-rewind` 与其 e2e，无一涉及 fork 修改过的文件；上游本轮新增的 11 个路径在合并树中全部存在。
 * **按快速交付要求**：本轮以「代码同步正确、fork 能力不丢」为交付目标，未把全量编译与测试作为合并前置，合并后的类型/运行时问题留待后续单独收口。
