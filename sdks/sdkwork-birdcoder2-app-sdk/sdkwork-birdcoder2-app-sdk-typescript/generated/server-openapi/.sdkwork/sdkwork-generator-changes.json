@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "@sdkwork/birdcoder2-app-sdk"
   },
-  "changeFingerprint": "6d99c7a4d0787425080d7bd814e12a5d71c0a7c4fcaa26e64aaebf6b36cd042e",
+  "changeFingerprint": "dc0461a3069ecc2e0f547a605843d067fcc4f6c78c61e3a026d0cf191a84980e",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -216,7 +216,7 @@
         "title": "Unified package check",
         "required": true,
         "rationale": "Validate the generated package with the unified publish helper. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "D:\\sdkwork-space\\sdkwork-birdcoder2\\sdks\\sdkwork-birdcoder2-app-sdk\\sdkwork-birdcoder2-app-sdk-typescript\\generated\\server-openapi",
+        "workingDirectory": "D:\\sdkwork-space\\sdkwork-daxuedazi\\sdks\\sdkwork-birdcoder2-app-sdk\\sdkwork-birdcoder2-app-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
@@ -234,7 +234,7 @@
         "title": "Unified package build",
         "required": true,
         "rationale": "Run the full package build because this language uses a lighter check path than the final build. Triggered by: api-surface, models, runtime, build-metadata, publish-workflow, documentation, custom-scaffold, unknown.",
-        "workingDirectory": "D:\\sdkwork-space\\sdkwork-birdcoder2\\sdks\\sdkwork-birdcoder2-app-sdk\\sdkwork-birdcoder2-app-sdk-typescript\\generated\\server-openapi",
+        "workingDirectory": "D:\\sdkwork-space\\sdkwork-daxuedazi\\sdks\\sdkwork-birdcoder2-app-sdk\\sdkwork-birdcoder2-app-sdk-typescript\\generated\\server-openapi",
         "command": "node",
         "args": [
           "./bin/publish-core.mjs",
