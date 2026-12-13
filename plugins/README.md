@@ -112,15 +112,15 @@ other's rows rather than editing either package.
 patch. Every page, route and service it owns goes with it; the left column's
 `ctx.sdkworkSidebar` registry is independent and keeps working.
 
-**Pin.** The gitlink is `b0e0fab`, the `v0.28.2` release commit (`dev` merged for
-the cold-cwd read fix). Upstream does not commit `lib/`, so the pin must be a
-revision whose tagged source this repository's install builds successfully —
-prefer a release tag over a `dev` tip.
+**Pin.** The gitlink is `168ac344`, the `v0.34.0-alpha.4` release tag on `main`
+(`dev` merged in by the release PR). Upstream does not commit `lib/`, so the pin
+must be a revision whose tagged source this repository's install builds
+successfully — prefer a release tag over a `dev` tip.
 
 **Update.**
 
 ```sh
-git submodule update --remote plugins/dsh-better-sidebar   # follows `branch = dev`
+git submodule update --remote plugins/dsh-better-sidebar   # follows `branch = main`
 cd plugins/dsh-better-sidebar && git checkout vX.Y.Z       # prefer a release tag
 cd ../.. && pnpm install                                   # relink, rebuild, refresh the lockfile
 pnpm exec vitest run packages/client/ui-sdkwork-sidebar/tests packages/bundle/web-app/tests
