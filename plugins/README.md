@@ -275,11 +275,11 @@ runs those committed artifacts instead of rebuilding them — the same shape as
 `dsh-ui-usage-billing`, and the reason an upgrade here is a pin bump rather than
 a merge of source changes.
 
-**Pin.** The gitlink is `2e674801`, the `0.6.10` line's head on `main`. Its peer
-ranges name this fork's harness line explicitly — every `@deepseek-ai/dsh-*`
-alternative admits `>=0.3.0-0 <0.4.0-0`, the line `2e674801` added because the
-`0.2.x` boundaries alone stopped the pin from loading against a `0.3.0-alpha.1`
-harness.
+**Pin.** The gitlink is `b70eb91e`, the `0.6.10` line's head on `main` (`2e674801`
+plus the int64 wire standard note and nothing else). Its peer ranges name this
+fork's harness line explicitly — every `@deepseek-ai/dsh-*` alternative admits
+`>=0.3.0-0 <0.4.0-0`, the line `2e674801` added because the `0.2.x` boundaries
+alone stopped the pin from loading against a `0.3.0-alpha.1` harness.
 
 **Identity is host-owned and headless.** This pin removes every visual surface
 the plugin used to contribute (settings card, sidebar panel, mode dialog, header
