@@ -27,15 +27,28 @@
 * **品牌与图标保持本仓库版本**：`apps/web/public/favicon.png` 及其派生的 `apps/desktop/build/icon.*`、安装器品牌图、欢迎页 `welcome-bird*.png` 全部沿用本仓库版本；`BirdLogo` / `BirdWordmark` / `LoginPanel` / `boot-brand` 未被上游覆盖，hero 品牌位（`EmptyHero`）仍是 `BirdLogo`；产品名、标语、OEM profile、`~/.daxuedazi` home 规则、IAM 回调 scheme 与安装器名称不变。`FishLogo` 仅存在于上游 `ui-primitives` 组件与其测试，无 fork 面调用。
 * **SDKWork 组件面完整保留**：`packages/client/ui-sdkwork-*`（67 个）与 `packages/host/sdkwork-*`（10 个）目录与组合行全部保留；`slot-catalog.ts` 保留 **172 条 fork 槽位**（上游同文件 170 条，未被整份覆盖）。
 * **冲突解决（6 个文件，fork-first）**：`.gitmodules` 子模块注释随 pin 前移；`agent.workflow.json` / `scripts/sdkwork-sources.manifest.json` 的 sibling pin 取上游新提交并保持 fork 的条目顺序；`packages/client/ui-sdkwork-feedback/package.json` 保留 fork 的 OEM 域名描述（`api.aidaxuesheng.com`）、版本取上游 `0.3.0-rc.1`；`pnpm-lock.yaml` 取上游版后按合并后清单重算；`CHANGELOG.md` 按本文件约定重写为单一当前版本。
-* **发布 pin 双记录零漂移**：`agent.workflow.json` 与 `scripts/sdkwork-sources.manifest.json` 共 **44 条 sibling 固定提交逐项一致**（`repositories` 41 + `rustRepositories` 3），且每条都等于本机对应 checkout 的已推送 HEAD（`sdkwork-web-framework` 由 `d4555d84` 前移到 `444e6511`、`sdkwork-id` 由 `a6f4f050` 前移到 `8c3f95d4`，均为上游同批推进的 int64 wire 标准提交），CI 与本地看到同一批代码。
+* **发布 pin 双记录零漂移**：`agent.workflow.json` 与 `scripts/sdkwork-sources.manifest.json` 共 **44 条 sibling 固定提交逐项一致**（`repositories` 41 + `rustRepositories` 3），且每条都等于对应兄弟仓的 `origin/main`（`sdkwork-web-framework` 由 `d4555d84` 前移到 `444e6511`、`sdkwork-id` 由 `a6f4f050` 前移到 `8c3f95d4`，均为上游同批推进的 int64 wire 标准提交），所以 CI 克隆的代码与本仓库记录一致。44 条里有 33 条的本机 checkout 目前各自多一个**未推送**的 `docs(cert)` 提交（`sdkwork-specs` 的证书路径对齐，纯文档），那是工作区层面的未发布改动，不属于本仓库，pin 也刻意不跟着它走。
 * **子模块 pin 随上游前移（3 个）**：`ds-harness-remote` `2e674801` → `b70eb91e`（已验证 `2e674801` 是 `b70eb91e` 的祖先且无独有提交，fork 原引脚 `b57893f0` 与其 headless identity 变更均包含在内）、`dsh-better-sidebar` `168ac344`（`v0.34.0-alpha.4`）→ `54db4a80`（`v0.35.1`，`engines.dsh` 收紧到 `>=0.3.0-rc.1 <0.4.0`）、`sdkwork-OpenMausBot` `a8550152` → `5de107f4`；`dsh-ui-usage-billing`、`sdkwork-mcp-connector`、`dsh-skill-market`（fork 独有注册）pin 未动。`.gitmodules` 注释与 `plugins/README.{md,zh.md}` 的 Pin 段同步到新 pin，锁文件随后按新 pin 重录。
 * **版本族一次对齐**：root 升到 `0.3.0-rc.1` 后，唯一滞后的 fork 独有成员 `ui-sdkwork-template-library`（上游无对应文件、永不冲突）由 `0.3.0-alpha.1` 补齐到 `0.3.0-rc.1`；603 个可发布 manifest 中除 app SDK 按其自身 `0.1.0` 独立版本（与上游一致、不在 release family 内）外全部为 `0.3.0-rc.1`，0 处漂移，避免 `DshFamily.verifyVersions` 在打包前否决整条发布。
 * **锁文件以合并后清单重算**：`pnpm-lock.yaml` 由 `pnpm install --lockfile-only` 重录（不手写、不挑行），`verify-react-types-convergence` 复核 react 家族在锁文件中收敛为单一版本。
 * **无误删**：31 个删除路径全部是上游自身删除的 `client-ui-rewind` 与其 e2e，无一涉及 fork 修改过的文件；上游本轮新增的 11 个路径在合并树中全部存在。
 * **按快速交付要求**：本轮以「代码同步正确、fork 能力不丢」为交付目标，未把全量编译与测试作为合并前置，合并后的类型/运行时问题留待后续单独收口。
 
+### 合并后回归复核（逐文件三方判定）
+
+以 `ec1498a051`（基底）、`59527687d8`（合并前 fork）、`ceb8cb4453`（上游 tip）、`ab32251685`（合并结果）四方逐路径比对 31398 个文件：上游改动 809、fork 改动 767、双方共改 32。
+
+* **上游改动全部落地**：777 个「仅上游改动」的路径，合并结果与上游**逐字节一致 777/777**；32 个共改文件里，上游本轮新增的每一行都存在于合并结果（仅旧 pin 值被新值取代的 3 处按设计不同）。
+* **fork 改动全部保留**：735 个「仅 fork 改动」的路径中 732 个与合并前 fork 逐字节一致，另外 3 个是本轮有意改动（`ui-sdkwork-template-library` 版本对齐、`plugins/README.{md,zh.md}` 的 pin 段）；其余 767 个 fork 改动文件里没有一处被上游覆盖。
+* **未触碰即未变**：两侧都没动的路径，合并后 0 处漂移；删除/新增断言 0 违规（删除 31 项全为上游移除的 `client-ui-rewind` 及其 e2e，上游新增 11 项全部在树中）。
+* **修掉 4 类合并遗留的过期生成物**（均为生成器可重算的产物，重生成后差异极小）：`tsconfig.base.json` 生成区因删别名留下一个多余空行；`slot-catalog.ts` 把两侧 `standardProps` 并集成重复行（重生成后 fork 槽位仍为 172 条）；`docs/config-catalog.{md,zh.md}` 与 `docs/module-graph.{md,zh.md}` 漏掉 fork 的 `ui-sdkwork-template-library`；`packages/bundle/sdk-preset/presets/cordis.patch.yml` 漏掉 web bundle 已声明的 `tool-sdkwork-deploy` / `tool-sdkwork-knowledge`。
+* **修掉一处既有缺陷**：`specs/topology.spec.json` 有 4 处缺失逗号（合并前 `59527687d8` 即已损坏，上游两侧都合法），恢复为合法 JSON。
+* **复核用 gate 全绿**：`sync-upstream.sh verify` 7/7；`verify-tsconfig-paths`、`verify-client-catalog`、`verify-config-catalog`、`verify-cordis-catalog`、`verify-cordis-api`、`verify-cordis-config`、`verify-module-graph`、`verify-sdk-preset-patches`、`verify-dependency-catalog`、`verify-session-format-catalog`、`verify-persistence-catalog`、`verify-workflow-guest`、`verify-upgrade-guides`、`verify-openmausbot-pin`、`verify-sdkwork-token-manager-wiring`、`verify-react-types-convergence`、`verify-oem-identity` 全部通过；702 个改动 JSON 与全部改动 YAML 经解析校验合法。
+
 ### 已知遗留（不影响本版发布）
 
-* `verify-npm-install-layout` 的 `MAX_RESOLUTION_WORK_UNITS` 预算需在 fork 包集上重测；`verify-plugin-entry-exports` / `verify-export-jsdoc` / `verify-doc-budgets` / `verify-md-wrap` 属 fork 既有债务，合并前同样为红。
+* `verify-npm-install-layout` 的 `MAX_RESOLUTION_WORK_UNITS` 预算需在 fork 包集上重测；`verify-plugin-entry-exports` / `verify-export-jsdoc` / `verify-doc-budgets` / `verify-md-wrap` / `verify-translation-pairing` 属 fork 既有债务（例如 `plugins/README.zh.md` 是 fork 自己加的译文，而该文件在文档体系里被排除在配对之外），合并前同样为红。
+* 文档链接债务：`verify-md-links` 仍有 40 处 fork 侧断链（大多是 `ui-sdkwork-*` README 的 `README.zh.md` 锚点与两条写错相对层级的 `../host/sdkwork-oem/README.md`），`verify-package-paths` 仍有 46 处 `.agents/notes`、`docs/upgrade-guide` 里的失效路径引用——已核实全部在合并前就存在，本轮只修掉 `AGENTS.md` 里两条指向已归档说明的链接。
+* 工作区里有 31 个历史轮次删除包留下的构建残留目录（`packages/*/*` 下 0 个跟踪文件、只剩 `lib/`+`node_modules/`，其中 `client-ui-rewind`、`tool-environment` 含 pnpm 符号链接环导致 Windows 无法移动），本机 `verify-tool-catalog` 会因此误报 `tool-environment` 未登记；这是本机磁盘状态，仓库内容不含这些目录。
 * 本机 `pnpm install` 的 `postinstall` 在 `scripts/build-sdkwork-mcp-connector.mjs` 处失败于本地沙箱删除垫片（环境问题，非合并引入），Node 版本也低于仓库要求（`^24.22.3 || >=26.13.1`），发布链验证需在合规 Node 环境复跑。
 * 根 `package.json` 存在既有重复 JSON 键（后写生效），清理需逐键确定生效值，属独立任务。

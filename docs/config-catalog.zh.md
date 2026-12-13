@@ -7347,6 +7347,7 @@ export interface Config {
 | `@deepseek-ai/dsh-client-ui-sdkwork-settings-menu` | — | [`packages/client/ui-sdkwork-settings-menu/src/index.ts`](../packages/client/ui-sdkwork-settings-menu/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-sdkwork-share` | — | [`packages/client/ui-sdkwork-share/src/index.ts`](../packages/client/ui-sdkwork-share/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-sdkwork-sidebar` | — | [`packages/client/ui-sdkwork-sidebar/src/index.ts`](../packages/client/ui-sdkwork-sidebar/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-sdkwork-template-library` | — | [`packages/client/ui-sdkwork-template-library/src/index.ts`](../packages/client/ui-sdkwork-template-library/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-sdkwork-token-plan` | — | [`packages/client/ui-sdkwork-token-plan/src/index.ts`](../packages/client/ui-sdkwork-token-plan/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-sdkwork-updater` | — | [`packages/client/ui-sdkwork-updater/src/index.ts`](../packages/client/ui-sdkwork-updater/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-sdkwork-video-preview` | — | [`packages/client/ui-sdkwork-video-preview/src/index.ts`](../packages/client/ui-sdkwork-video-preview/src/index.ts) |

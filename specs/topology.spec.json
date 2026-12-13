@@ -96,7 +96,7 @@
             "birdcoder2-dev.offer86.com",
             "birdcoder2-dev.offer86.cn",
             "birdcoder2-dev.86offer.com",
-            "birdcoder2-dev.86offer.cn"
+            "birdcoder2-dev.86offer.cn",
             "harness-dev.aidaxuesheng.com"
           ]
         },
@@ -117,7 +117,7 @@
             "birdcoder2-test.offer86.com",
             "birdcoder2-test.offer86.cn",
             "birdcoder2-test.86offer.com",
-            "birdcoder2-test.86offer.cn"
+            "birdcoder2-test.86offer.cn",
             "harness-test.aidaxuesheng.com"
           ]
         },
@@ -138,7 +138,7 @@
             "birdcoder2-staging.offer86.com",
             "birdcoder2-staging.offer86.cn",
             "birdcoder2-staging.86offer.com",
-            "birdcoder2-staging.86offer.cn"
+            "birdcoder2-staging.86offer.cn",
             "harness-staging.aidaxuesheng.com"
           ]
         },
@@ -159,7 +159,7 @@
             "birdcoder2-demo.offer86.com",
             "birdcoder2-demo.offer86.cn",
             "birdcoder2-demo.86offer.com",
-            "birdcoder2-demo.86offer.cn"
+            "birdcoder2-demo.86offer.cn",
             "harness-demo.aidaxuesheng.com"
           ]
         }
@@ -180,7 +180,7 @@
         "birdcoder2.offer86.com",
         "birdcoder2.offer86.cn",
         "birdcoder2.86offer.com",
-        "birdcoder2.86offer.cn"
+        "birdcoder2.86offer.cn",
         "harness.aidaxuesheng.com"
       ]
     },
