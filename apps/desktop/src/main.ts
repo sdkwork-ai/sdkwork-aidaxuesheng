@@ -119,6 +119,7 @@ import { DesktopUpdateOverlays } from './update-overlay.ts'
 import { DesktopQuitConfirmation } from './quit-confirmation.ts'
 import { DesktopTray } from './tray.ts'
 import { DesktopBackgroundNotice } from './background-notice.ts'
+import { stopComputerUseService } from './computer-use-service.ts'
 import { applyBrandBootstrap, hostWebPort, resolveRuntimeBrand } from './brand.ts'
 import {
   INSECURE_TLS_ARGUMENT,
@@ -423,6 +424,22 @@ function runtimeResources(): RuntimeResources {
   const nativeRoot = development ? app.getAppPath() : join(process.resourcesPath, 'app.asar.unpacked')
   const frameReceiverPath = join(nativeRoot, 'lib', 'native', `${process.platform}-${process.arch}`, 'frame-forwarding.node')
   return { node, nodeBin, pnpm, dsh, frameReceiverPath }
+}
+
+/**
+ * Stop the shared Computer Use service this build started.
+ *
+ * The helper outlives its Host by design and keeps its assemblies open from the payload directory.
+ * Windows refuses to rename a directory that holds an open file, so the installer cannot replace the
+ * tree until that service is gone. Every quit stops it, including the installation handoff that ends
+ * in one, and the exit is observed before the directory is handed to setup.
+ * @returns Whether a service was running and stopped; no failure rejects, because quitting must not
+ * depend on cleanup that can no longer help it.
+ */
+function stopComputerUse(): Promise<boolean> {
+  if (process.platform !== 'win32') return Promise.resolve(false)
+  const nativeRoot = app.isPackaged ? join(process.resourcesPath, 'app.asar.unpacked') : app.getAppPath()
+  return stopComputerUseService(nativeRoot, process.arch).catch(() => false)
 }
 
 function developmentPrimaryRuntime(): string {
@@ -852,7 +869,7 @@ async function main(): Promise<void> {
     return next.promise
   }
   const platformView = new DesktopPlatformView(join(app.getAppPath(), 'lib', 'preload-platform-account.cjs'),
-    () => locale.id === 'zh-CN' ? 'zh_CN' : 'en_US', process.platform === 'win32' ? 'win32' : 'darwin',
+    () => locale.id === 'zh-CN' ? 'zh_CN' : 'en_US', process.platform === 'win32' || process.platform === 'linux' ? process.platform : 'darwin',
     owner => isMandatory() || updateOverlays.input(owner).blocked)
   const backend = new DesktopBackendController((onFailure) => {
     const host = new DesktopHostProcess(resources.node, resources.dsh, activeProject, {
@@ -1121,6 +1138,9 @@ async function main(): Promise<void> {
         requireCleanStop = true
         updateStopFailure = undefined
         await Promise.all([backend.stop(), stopOperationReports()])
+        // The shared Computer Use service outlives the Host and keeps the payload directory open;
+        // setup replaces that directory by renaming it, so it must be gone before the handoff.
+        await stopComputerUse()
         updateStoppedHost = true
         // The backend's async cleanup callback can assign this after the reset above.
         const stopFailure = updateStopFailure as DesktopHostUncleanExitError | undefined
@@ -2280,7 +2300,11 @@ async function main(): Promise<void> {
     updateDialog.dispose()
     mandatoryUI?.dispose()
     void Promise.all([stopOperationReports(), Promise.resolve(mandatoryPolicy?.dispose()).then(() => policyAuth?.dispose()),
-      backend.close().then(async () => { await operationJournal?.drain(500) }, async (error: unknown) => {
+      backend.close().then(async () => {
+        await stopComputerUse()
+        await operationJournal?.drain(500)
+      }, async (error: unknown) => {
+        await stopComputerUse()
         await operationJournal?.drain(500)
         throw error
       }),
@@ -2335,8 +2359,10 @@ async function main(): Promise<void> {
         (event) => { console.info(`desktop policy authentication: ${event}`); updateJournal?.action(`policy-login-${event}`) },
         resolveWindowIcon(app.getAppPath()))
     }
+
     let wasBlocking = false
     mandatoryPolicy = new DesktopMandatoryUpdatePolicy(policyConfig, {
+
       platform: policyPlatform, arch: process.arch as 'x64' | 'arm64',
       get channel() { return updates.selectedChannel },
       bundledDshVersion: readBundledDshVersion(),

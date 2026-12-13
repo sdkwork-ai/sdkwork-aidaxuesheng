@@ -18,9 +18,11 @@ on:
       # reuse every successful artifact from the base run and replace only the
       # failed lanes' artifacts, so a green lane is never rebuilt. Base run and
       # replacements must be supplied together; ordinary tag pushes leave them
-      # empty and package all lanes exactly as before.
+      # empty and package all lanes exactly as before. Upstream's
+      # `repair-desktop-run` form (one run supplying all six dsh-desktop-*
+      # lanes) is accepted and mapped onto those artifact/run pairs.
       repair-base-run:
-        description: Run id whose successful artifacts are reused
+        description: Run id whose successful artifacts are reused as the base
         required: false
         type: string
       repair-artifacts:
@@ -46,7 +48,11 @@ on:
         default: false
       # Legacy single-lane input kept for compatibility with earlier repair runs.
       repair-mac-x64-run:
-        description: Run id providing a replacement dsh-desktop-macos-x64 artifact
+        description: Run id providing a replacement dsh-desktop-macos-x64 artifact (single-lane legacy form)
+        required: false
+        type: string
+      repair-desktop-run:
+        description: Run id providing replacement dsh-desktop-* artifacts for all six desktop lanes
         required: false
         type: string
 
@@ -96,6 +102,7 @@ jobs:
           REPAIR_MAC_X64_RUN: ${{ inputs.repair-mac-x64-run }}
           REPAIR_REBUILD_DESKTOP: ${{ inputs.repair-rebuild-desktop }}
           REPAIR_REBUILD_CONTAINER_IMAGE: ${{ inputs.repair-rebuild-container-image }}
+          REPAIR_DESKTOP_RUN: ${{ inputs.repair-desktop-run }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
@@ -116,12 +123,21 @@ jobs:
           # A repair only makes sense from a tag dispatch; a partial repair
           # would otherwise publish artifacts from unrelated runs. Each failed
           # lane is named by its artifact and the run that rebuilt it, so green
-          # lanes stay untouched. The legacy mac-x64 input maps onto that pair.
+          # lanes stay untouched. The legacy mac-x64 input maps onto that pair,
+          # and upstream's whole-desktop input maps onto all six desktop lanes.
           if [[ -n "$REPAIR_MAC_X64_RUN" && -z "$REPAIR_ARTIFACTS" && -z "$REPAIR_RUNS" ]]; then
             REPAIR_ARTIFACTS='dsh-desktop-macos-x64'
             REPAIR_RUNS="$REPAIR_MAC_X64_RUN"
           fi
-          if [[ -n "$REPAIR_BASE_RUN" || -n "$REPAIR_ARTIFACTS" || -n "$REPAIR_RUNS" || -n "$REPAIR_MAC_X64_RUN" ]]; then
+          if [[ -n "$REPAIR_DESKTOP_RUN" && -z "$REPAIR_ARTIFACTS" && -z "$REPAIR_RUNS" ]]; then
+            test -z "$REPAIR_MAC_X64_RUN" || {
+              echo "repair-desktop-run and repair-mac-x64-run are mutually exclusive" >&2
+              exit 1
+            }
+            REPAIR_ARTIFACTS='dsh-desktop-macos-arm64,dsh-desktop-macos-x64,dsh-desktop-windows-arm64,dsh-desktop-windows-x64,dsh-desktop-linux-arm64,dsh-desktop-linux-x64'
+            REPAIR_RUNS="$REPAIR_DESKTOP_RUN,$REPAIR_DESKTOP_RUN,$REPAIR_DESKTOP_RUN,$REPAIR_DESKTOP_RUN,$REPAIR_DESKTOP_RUN,$REPAIR_DESKTOP_RUN"
+          fi
+          if [[ -n "$REPAIR_BASE_RUN" || -n "$REPAIR_ARTIFACTS" || -n "$REPAIR_RUNS" || -n "$REPAIR_MAC_X64_RUN" || -n "$REPAIR_DESKTOP_RUN" ]]; then
             test "$GITHUB_EVENT_NAME" = workflow_dispatch
             test -n "$REPAIR_BASE_RUN" || {
               echo "repair needs repair-base-run" >&2
@@ -623,14 +639,19 @@ jobs:
       # download-artifact accepts ONE glob per step, so each family downloads
       # in its own step into the same artifacts directory.
       # A normal run assembles artifacts from itself. A repair run reads every
-      # green lane from the base run and replaces only the repackaged lane.
-      - uses: actions/download-artifact@v4
+      # green lane from the base run and replaces only the repackaged lanes.
+      # Two repair forms: legacy single-lane (base + mac-x64 override) and
+      # modern full-desktop (desktop-run supplies all six dsh-desktop-*).
+      - name: Download desktop artifacts
+        uses: actions/download-artifact@v4
         with:
           pattern: dsh-desktop-*
           path: artifacts
           run-id: ${{ needs.resolve.outputs.repair == 'true' && needs.resolve.outputs.rebuild-desktop != 'true' && inputs.repair-base-run || github.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      # Both upstream repair forms (legacy mac-x64 and whole-desktop) arrive here
+      # as artifact/run pairs, so one loop swaps exactly the rebuilt lanes.
       - name: Replace only the repaired artifacts
         if: needs.resolve.outputs.repair == 'true'
         shell: bash

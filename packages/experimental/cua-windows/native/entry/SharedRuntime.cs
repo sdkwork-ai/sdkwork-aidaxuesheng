@@ -1,4 +1,3 @@
-// A managed Host connector leases an Explorer-launched service outside the Host's kill-on-close Job.
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
@@ -37,11 +36,18 @@ internal static class SharedRuntime
         try { pipe.Connect(0); }
         catch (TimeoutException)
         {
-            await using var sta = new StaDispatcher();
+            deadline.Token.ThrowIfCancellationRequested();
             var executable = Environment.ProcessPath!;
-            await sta.Invoke(() => ShellBroker.Launch(executable,
-                $"--shared-server --runtime-key {runtime} --connect-timeout-ms {timeoutMs} --grace-ms {graceMs}", 0,
-                SharedDirectory()), deadline.Token);
+            using var process = Process.Start(new ProcessStartInfo
+            {
+                FileName = executable,
+                Arguments = $"--shared-server --runtime-key {runtime} --connect-timeout-ms {timeoutMs} --grace-ms {graceMs}",
+                // The service outlives its Host: never start it inside the application directory, which the
+                // Windows installer replaces by renaming the tree (refused while a working directory sits there).
+                WorkingDirectory = SharedDirectory(),
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            }) ?? throw new NativeFailure("NATIVE_STARTUP", "The Windows desktop service could not be started");
             await pipe.ConnectAsync(deadline.Token);
         }
         var pid = VerifyServer(pipe, runtime);
@@ -114,6 +120,23 @@ internal static class SharedRuntime
         if (!acquired) return;
         try { NativeServer.Run(Guid.NewGuid().ToString("N"), runtime, timeoutMs, graceMs).GetAwaiter().GetResult(); }
         finally { mutex.ReleaseMutex(); }
+    }
+
+    // The service outlives its Host by design, so quitting the Desktop application would otherwise leave a
+    // helper running from the application directory. Its assemblies stay open from that directory for its
+    // whole lifetime, and Windows refuses to rename a directory that holds an open file, so the installer
+    // cannot replace the tree while the service idles. The pipe's server is matched to this build's bytes
+    // before it is stopped; a build that is already gone is not an error.
+    internal static void StopSharedServer(string runtime, int timeoutMs)
+    {
+        using var pipe = new NamedPipeClientStream(".", PipeName(runtime), PipeDirection.InOut, PipeOptions.Asynchronous);
+        try { pipe.Connect(0); }
+        catch (TimeoutException) { return; }
+        var pid = checked((int)VerifyServer(pipe, runtime));
+        using var server = Process.GetProcessById(pid);
+        server.Kill();
+        if (!server.WaitForExit(Math.Max(1, timeoutMs)))
+            throw new NativeFailure("NATIVE_CLEANUP", "The shared desktop service did not exit after a stop request");
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]

@@ -14,8 +14,13 @@ internal static class NativeServer
     {
         if (!Guid.TryParseExact(instance, "N", out _)) throw new NativeFailure("INVALID_ARGUMENT", "A Host instance identifier is required");
         var executable = Environment.ProcessPath ?? throw new NativeFailure("NATIVE_STARTUP", "The executable identity is unavailable");
-        using var source = File.OpenRead(executable);
-        var runtime = Convert.ToHexStringLower(SHA256.HashData(source));
+        // The service outlives its Host and the Windows installer replaces the application directory by
+        // renaming it, which Windows refuses while a file inside that tree is open. Hash the identity and
+        // close the image again before serving; a reader of our own executable would otherwise occupy the
+        // application directory for the service's whole lifetime.
+        string runtime;
+        using (var source = File.OpenRead(executable))
+            runtime = Convert.ToHexStringLower(SHA256.HashData(source));
         if (runtime != expectedRuntime) throw new NativeFailure("NATIVE_STARTUP", "The helper executable changed before startup");
         var pipeName = SharedRuntime.PipeName(runtime);
         using var lifetime = new CancellationTokenSource();
@@ -24,7 +29,11 @@ internal static class NativeServer
         await using var sta = new StaDispatcher();
         await sta.Invoke(() => { }, lifetime.Token);
         await mta.Invoke(() => true, lifetime.Token);
-        await using var executor = new DesktopExecutor(mta, sta);
+        // Observation owns a message pump independent of blocking clipboard and UIA work.
+        await using var inputThread = new StaDispatcher("dsh-cua-input");
+        var activity = new WindowActivity(DesktopActivity.GetTickCount64);
+        var observation = await inputThread.Invoke(_ => new DesktopActivity(activity), lifetime.Token);
+        await using var executor = new DesktopExecutor(mta, sta, observation, inputThread, activity);
         var clients = new ConcurrentDictionary<Task, byte>();
         NamedPipeServerStream? listener = null;
         var membership = new object();
@@ -124,7 +133,9 @@ internal static class NativeServer
                     || hello.GetProperty("type").GetString() != "hello" || hello.GetProperty("protocol").GetInt32() != 1 || hello.GetProperty("runtimeKey").GetString() != runtime)
                     throw new NativeFailure("INVALID_REQUEST", "The native handshake did not match this helper");
                 var config = NativeConfig.Parse(hello.GetProperty("config"));
+                executor.Connect(state, config);
                 cleanupTimeoutMs = config.GraceMs;
+                state.OperationPrepare = new(frame => Interim(pipe, writer, frame, config, lifetime.Token));
                 await Write(pipe, writer, new { type = "ready", protocol = 1, runtimeKey = runtime, pid = Environment.ProcessId, instanceId = instance }, 8192, config.GraceMs, lifetime.Token);
                 while ((line = await reader.ReadAsync(config.MaxRequestBytes, lifetime.Token)) is not null)
                 {
@@ -133,6 +144,7 @@ internal static class NativeServer
                     {
                         var control = NativeControlFrame.Parse(value, latestRequest.Id, active?.IsCompleted != false);
                         if (control == NativeControl.Close) { closeRequested = true; break; }
+                        if (control == NativeControl.Dispatch) { state.OperationPrepare?.Dispatch(); continue; }
                         // The client discards the matching reply even when it has already been written.
                         discardCancelledRead = latestRequest.IsRead;
                         if (control == NativeControl.Cancel) cancellation!.Cancel();
@@ -249,6 +261,10 @@ internal static class NativeServer
         if (failure.IsCompleted) throw await failure;
         return await operation;
     }
+
+    /// <summary>Writes an interim frame, which the helper sends about the request in progress before that request's reply.</summary>
+    private static Task Interim(Stream pipe, SemaphoreSlim writer, object frame, NativeConfig config, CancellationToken connection) =>
+        Write(pipe, writer, frame, config.MaxResponseBytes, config.GraceMs, connection);
 
     private static async Task Write(Stream pipe, SemaphoreSlim writer, object value, int maximum, int timeoutMs, CancellationToken cancellation)
     {
