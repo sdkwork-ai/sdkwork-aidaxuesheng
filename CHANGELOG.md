@@ -2,9 +2,19 @@
 
 本文件只记录**当前版本**——`##` 标题就是本次发布打的 tag，不累积历史版本条目；往期条目随各自版本的提交保留在 git 历史里（`git log -p CHANGELOG.md`）。Release notes 只取当前版本这一节，不含历史版本。
 
-## 0.3.0-rc.1（2026-12-13）
+## 0.3.0-rc.1（2026-12-14 重打包）
 
 本版把 `sdkwork-ai/sdkwork-birdcoder2` 的 **0.3.0-rc.1 发布工作线**（其中包含它自身对 `deepseek-ai/deepseek-harness` 的同步 merge `66324e85ee`：`dsh-v0.3.0-alpha.1`（`741a7ae1a5`）→ `dsh-v0.3.0-rc.1`（`bb6cdc3826`），21 提交 / 693 文件 / +3437 −3736）以真实 merge commit（`--no-ff`，非 squash、非 rebase，上游提交记录、commit message 与代码注释原样保留）合入本仓库：合并基底为上一轮 anchor `ec1498a051`（tag `birdcoder-v0.3.0-alpha.1`），上游 tip `ceb8cb4453`（tag `birdcoder-v0.3.0-rc.1`）：上游区间 **32 个提交**、相对基底改动 **809 个路径 / +4040 −4140**（新增 11、删除 31），落地到本仓库的合并差异为 **806 个路径 / +4560 −5504**（相对合并前 fork 计；差额来自冲突解决保留的 fork 内容与按合并后清单重算的产物，如 `pnpm-lock.yaml`、生成器输出）。6 个冲突全部人工解析（fork-first），合并后冲突标记 0、未解决路径 0。根 `package.json` 与 dsh release family 对齐到 `0.3.0-rc.1`，六个平台桌面产物、两套容器镜像与 Compose/K8s 部署包按 tag `birdcoder-v0.3.0-rc.1` 一并发布。
+
+### 重打包增量（2026-12-14，替换同 tag 首次发布）
+
+本次按 tag `birdcoder-v0.3.0-rc.1` 重建产物并替换既有 Release，增量如下（首次发布的同步内容见下文章节）：
+
+* **template-library 凭据传输改为注入服务**：`ui-sdkwork-template-library` 不再运行时导入 `ui-sdkwork-iam` 的 `getSdkworkGlobalTokenManager()`，改为声明并读取 `sdkworkTokenManager` Cordis 服务（由 ui-sdkwork-iam 发布的共享传输），`inject` 数组、宿主适配器（`ConfigureTemplateLibraryHostOptions.tokenManager` / `TemplateLibraryHostRuntime.readTokenManager()`）与嵌入式面板绑定同步更新——一个功能插件运行时导入另一个插件的值会同时复制管理器实例并触发 client bundle 纯净性门禁；相关 spec（`apply.client.spec.ts`、`template-library-host.client.spec.ts`）同步改写，4 个测试文件 29 个用例全部通过。
+* **依赖 pin 双记录整体前移到各兄弟仓 `origin/main`**：`agent.workflow.json` 与 `scripts/sdkwork-sources.manifest.json` 的 44 条 sibling 固定提交全部刷新——首轮 33 条落后（`sdkwork-appbase`、`sdkwork-iam`、`sdkwork-appstore` 等），二次校验又追平了校验期间继续推进的 `sdkwork-iam`、`sdkwork-membership`、`sdkwork-drive`，最终 44/44 与各自 `origin/main` 逐条一致且双记录零漂移；CI 发布 lane 克隆的代码与本地验证完全一致。
+* **子模块 pin 前移（2 个）**：`plugins/dsh-better-sidebar` `54db4a80` → `4306b053`（仍是 release `v0.35.1`，版本与 `engines.dsh` 未变，仅合入 5 个 PR merge）、`plugins/dsh-skill-market` `14be569a` → `94563267`（release `v2.1.1`，含一处视图标签与面板动作同行的界面修复）；其余 3 个子模块已在各自 `origin/main` 最新提交上。
+* **清理改名遗留文档**：合并后遗留的 4 个 `template-install` 旧名中文孤儿文件随 `7a607037e4` 删除，`verify-md-links` 40→38、`verify-translation-pairing` 50→48。
+* **锁文件与版本族复核**：`pnpm install --frozen-lockfile` 通过（无依赖变更，锁文件不动）；root 与 dsh release family 保持 `0.3.0-rc.1`，本地 Windows x64（unsigned）打包验证通过后再推送 tag 触发全平台 CI。
 
 ### 上游同步要点
 
