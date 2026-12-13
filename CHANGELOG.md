@@ -4,7 +4,7 @@
 
 ## 0.3.0-alpha.1（sdkwork-daxuedazi 同步 2026-12-13）
 
-本版本把 `sdkwork-ai/sdkwork-birdcoder2` 的 **0.3.0-alpha.1 发布工作线（含其自身对 `deepseek-ai/deepseek-harness` 的同步）**以真实 merge commit（非 squash、非 rebase，上游提交记录、commit message 与代码注释原样保留）合入本仓库：以上一轮 anchor `8c083a1c103` 为合并基底，最终核对上游 tip `20abea98b5`（tag `birdcoder-v0.3.0-alpha.1` 之后的 3 个收口提交），共 **771 个上游提交 / 3932 文件 / +162931 −38852**。25 个冲突全部人工解析（fork-first），合并后冲突标记 0、未解决路径 0、`HEAD..upstream/main` 为空。根 `package.json` 与 dsh release family 对齐到 `0.3.0-alpha.1`。
+本版本把 `sdkwork-ai/sdkwork-birdcoder2` 的 **0.3.0-alpha.1 发布工作线（含其自身对 `deepseek-ai/deepseek-harness` 的同步）**以真实 merge commit（非 squash、非 rebase，上游提交记录、commit message 与代码注释原样保留）合入本仓库：以上一轮 anchor `8c083a1c103` 为合并基底，最终核对上游 tip `20abea98b5`（tag `birdcoder-v0.3.0-alpha.1` 之后的 3 个收口提交），共 **771 个上游提交 / 3932 文件 / +162931 −38852**。25 个冲突全部人工解析（fork-first），合并后冲突标记 0、未解决路径 0、`HEAD..upstream/main` 为空。根 `package.json` 与 dsh release family 对齐到 `0.3.0-alpha.1`。此后按同一规程并入上游增量 `20abea98b5 → ec1498a051`（1 个提交：app-cast helper 适配新 MSVC；`CHANGELOG.md` 与 `app-cast/native/build.mjs` 两文件），git 自动合并，0 冲突、`HEAD..upstream/main` 再次为空。
 
 ### 本仓库（sdkwork-daxuedazi）本次更新
 
@@ -30,6 +30,7 @@
 * **连接器页面**：profile 未持有的连接器现在先在**本标签自己的页面**上展示（图标、标题、未安装、简介、功能预览与安装按钮），安装后再进入连接器详情页。
 * **LLM 与协议**：`@earendil-works/pi-ai` 升到 `^1.9.0`（`patches/` 随之换名）；`dsh-session-reference` 纳入客户端内联白名单。
 * **CLI/桌面**：`apps/desktop/cli/dsh` 增加 Linux 可执行路径分支；`preparedElectronExecutable` 统一三平台 Electron 定位；`windows:app-cast-helper` 与 `verifyAppCastHelper` 进入打包校验链。
+* **后续增量 `ec1498a051`：app-cast helper 在新 MSVC 下的硬错误**：tag 打包的 Windows lane 在编译窗口采集 helper 时，VS 2026（MSVC 14.52）把 WinRT 头文件间接引入的 `<experimental/coroutine>` 弃用升级成 `error C2338: STL1011`，`cl` 直接失败（12 个 build gate 已全绿，卡在 native helper）。helper 仍以 C++17 为目标，按微软给出的解法在 `app-cast/native/build.mjs` 的 `cl` 参数加 `/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS`，不改上游/SDK 头文件。
 
 ### fork 侧保留与适配
 
