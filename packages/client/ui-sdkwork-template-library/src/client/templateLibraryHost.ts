@@ -16,7 +16,11 @@ import {
   type AppstoreMarketsSurfaceProps,
   type AppstoreMarketsSurfaceSession,
 } from '@sdkwork/appstore-pc-embed'
-import { getSdkworkGlobalTokenManager } from '@deepseek-ai/dsh-client-ui-sdkwork-iam/sdkwork-global-token-manager'
+// Type-only: the shared credential transport arrives as an injected Cordis
+// service (see `ConfigureTemplateLibraryHostOptions.tokenManager`), never as a
+// runtime import of ui-sdkwork-iam — the client-bundle purity gate forbids one
+// feature plugin from importing another's values.
+import type { AuthTokenManager } from '@sdkwork/sdk-common'
 
 /* jscpd:ignore-start -- the SDKWork host adapter is one deliberate template
    shared with ui-sdkwork-markets' marketsHost.ts and the other SDKWork
@@ -93,6 +97,12 @@ export interface ConfigureTemplateLibraryHostOptions {
   iam: TemplateLibraryHostIam
   locale: TemplateLibraryHostLocale
   theme: TemplateLibraryHostTheme
+  /**
+   * The session transport every SDKWork client shares, read from the
+   * `sdkworkTokenManager` service ui-sdkwork-iam publishes: the embedded
+   * surface binds it so one sign-in serves every SDKWork feature.
+   */
+  tokenManager: AuthTokenManager
 }
 
 function readHostUserId(session: TemplateLibraryHostSession | null | undefined): string | undefined {
@@ -206,6 +216,11 @@ export interface TemplateLibraryHostRuntime extends TemplateLibraryHostAdapter {
   resetNavigation(): void
   /** @returns the current host session for the SDKWork session store. */
   readHostSession(): TemplateLibraryHostSessionSnapshot | null
+  /**
+   * @returns the shared credential transport the embedded surface binds, so
+   * every SDKWork client in the application uses exactly one TokenManager.
+   */
+  readTokenManager(): AuthTokenManager
   /** @returns the active SDKWork locale tag. */
   resolveHostLanguage(): string
   /** @returns the render snapshot for the embedded host component. */
@@ -264,6 +279,11 @@ class TemplateLibraryHostRuntimeImpl implements TemplateLibraryHostRuntime {
       this.options.iam.controller.getState().session,
       this.options.env.accessToken(),
     )
+  }
+
+  /** @returns the shared credential transport for the embedded surface. */
+  readTokenManager(): AuthTokenManager {
+    return this.options.tokenManager
   }
 
   /** @returns the active SDKWork locale tag. */
@@ -414,9 +434,10 @@ export function TemplateLibraryApp(props: TemplateLibraryAppProps): ReactNode {
       ...(snapshot.accessToken === '' ? {} : { accessToken: snapshot.accessToken }),
       locale: snapshot.locale,
       ...(snapshot.session === null ? { session: null } : { session: snapshot.session }),
-      // The embedded surface binds the shared global manager so every SDKWork
-      // client in the app uses exactly one TokenManager instance.
-      tokenManager: getSdkworkGlobalTokenManager(),
+      // The embedded surface binds the shared manager the IAM plugin publishes
+      // as its `sdkworkTokenManager` service, so every SDKWork client in the
+      // app uses exactly one TokenManager instance.
+      tokenManager: adapter.readTokenManager(),
       resolveHostColorScheme: () => adapter.readThemeBridge().getColorScheme(),
       subscribeHostColorScheme: (listener: (scheme: 'light' | 'dark') => void) => {
         return adapter.readThemeBridge().subscribe(() => { listener(adapter.readThemeBridge().getColorScheme()) })

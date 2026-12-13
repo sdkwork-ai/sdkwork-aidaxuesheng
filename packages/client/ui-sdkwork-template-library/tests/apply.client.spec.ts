@@ -5,6 +5,7 @@
  * cascades. The host adapter's own face is covered by the host spec. */
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it, vi } from 'vitest'
+import { DefaultAuthTokenManager } from '@sdkwork/sdk-common'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-runtime/client'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { apply, inject } from '@deepseek-ai/dsh-client-ui-sdkwork-template-library/client'
@@ -37,6 +38,10 @@ async function bench(declare = true) {
     },
   }
   ctx.provide('iam', iam)
+  // ui-sdkwork-iam publishes the one credential transport every SDKWork
+  // surface shares; the apply body reads it as a service.
+  const tokenManager = new DefaultAuthTokenManager()
+  ctx.provide('sdkworkTokenManager', tokenManager)
   const theme = {
     getTheme: () => ({ active: { colorScheme: 'light' as const } }),
   }
@@ -81,7 +86,8 @@ async function bench(declare = true) {
 
 describe('ui-sdkwork-template-library apply', () => {
   it('declares the services it uses', () => {
-    expect(inject).toEqual(['slots', 'locale', 'layout', 'env', 'iam', 'theme', 'uiWorkspace', 'deployPublish'])
+    expect(inject).toEqual(['slots', 'locale', 'layout', 'env', 'iam', 'theme', 'uiWorkspace', 'deployPublish',
+      'sdkworkTokenManager'])
   })
 
   it('registers the sidebar entry and the page keyed by the template-library mode id', async () => {

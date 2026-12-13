@@ -98,6 +98,10 @@ interface LibraryPickDirectoryFace {
 /** Services required by the Template Library plugin. */
 export const inject = [
   'slots', 'locale', 'layout', 'env', 'iam', 'theme', 'uiWorkspace', 'deployPublish',
+  // The SDKWork credential transport ui-sdkwork-iam publishes; the catalog's
+  // embedded surface binds it, and a runtime import of the IAM package's own
+  // module would both duplicate the manager and fail the bundle purity gate.
+  'sdkworkTokenManager',
 ]
 
 /**
@@ -122,6 +126,9 @@ export function apply(ctx: ClientContext): void {
     iam: ctx.get('iam') as TemplateLibraryHostIam,
     locale: ctx.locale,
     theme,
+    // Read the service, never construct a manager: every SDKWork surface in
+    // the application shares this one transport.
+    tokenManager: ctx.sdkworkTokenManager,
   })
   ctx.effect(() => () => { adapter.dispose() }, 'ui-sdkwork-template-library: SDKWork host adapter')
 

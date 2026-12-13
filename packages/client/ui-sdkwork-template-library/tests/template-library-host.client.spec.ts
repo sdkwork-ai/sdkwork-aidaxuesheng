@@ -8,6 +8,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 import { cleanup, render } from '@testing-library/react'
+import { DefaultAuthTokenManager, type AuthTokenManager } from '@sdkwork/sdk-common'
 
 type MarketsSurfaceProps = Record<string, unknown>
 
@@ -69,8 +70,11 @@ function harness(initial: {
     getColorScheme: () => 'light',
     subscribe: () => () => {},
   }
+  // The shared transport the IAM plugin publishes; the spec only needs a real
+  // manager instance to assert the surface receives that same object.
+  const tokenManager: AuthTokenManager = new DefaultAuthTokenManager()
   return {
-    env, iam, locale, theme,
+    env, iam, locale, theme, tokenManager,
     fireEnvironment: () => { environmentListener?.() },
     fireIam: () => { iamListener?.() },
     fireLocale: () => { localeListener?.() },
@@ -120,6 +124,12 @@ describe('TemplateLibraryHostRuntime', () => {
     expect(snapshot.session?.accessToken).toBe('iam-token')
     expect(snapshot.locale).toBe('zh-CN')
     expect(snapshot.environmentRevision).toBe(0)
+  })
+
+  it('reads the shared credential transport off the injected options', () => {
+    const h = harness({ baseUrl: 'https://gw.example' })
+    const runtime = createTemplateLibraryHostRuntime(h)
+    expect(runtime.readTokenManager()).toBe(h.tokenManager)
   })
 
   it('serves the static token when anonymous', () => {
@@ -262,6 +272,9 @@ describe('TemplateLibraryApp', () => {
       expect(props['page']).toBe('templates')
       expect(props['templatesPublishSlotSelector']).toBe('[data-template-library-publish-slot]')
       expect(props['apiBaseUrl']).toBe('https://gw.example')
+      // The embedded surface binds the injected shared transport, never a
+      // manager this package built for itself.
+      expect(props['tokenManager']).toBe(h.tokenManager)
     } finally {
       cleanup()
       adapter.dispose()
