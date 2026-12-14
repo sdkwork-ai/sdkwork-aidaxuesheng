@@ -265,7 +265,6 @@ function toolchainEnvironment(arch, environment) {
     throw new Error(`desktop native build: win32-${arch} needs Visual Studio C++ build tools (${component}); `
       + `install them, or name an installation root ${VS_INSTALLATION_PATH_ENV} that vswhere.exe does not report`)
   }
-  }
   const vcvarsall = join(installation, 'VC', 'Auxiliary', 'Build', 'vcvarsall.bat')
   const target = vcvarsallTarget(process.arch, arch)
   const result = spawnSync('cmd.exe', ['/d', '/s', '/c', `"call "${vcvarsall}" ${target} && echo ${ENVIRONMENT_MARKER} && set"`], {
