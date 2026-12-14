@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { parseBrandManifest } from '../scripts/brand-manifest.mjs'
 import { resolveDesktopLocale } from '../src/locale.ts'
 import { needsWelcome, WELCOME_IPC } from '../src/welcome-api.ts'
 
@@ -118,6 +119,56 @@ describe('desktop welcome window', () => {
     await openWelcomeWindow(resolveDesktopLocale('en'), operations)
     if (platform === 'linux') expect(window.setMenu).toHaveBeenCalledExactlyOnceWith(null)
     else expect(window.setMenu).not.toHaveBeenCalled()
+  })
+
+  it('resolves the installed brand when the welcome window re-reads it', async () => {
+    // A packaged shell has no `brands/` directory beside the executable. The
+    // welcome window calls `resolveRuntimeBrand()` without a path, so it must
+    // pick up Electron's `process.resourcesPath` and read `resources/brand.json`
+    // rather than fall back to the source checkout's brand manifest.
+    const resources = mkdtempSync(join(tmpdir(), 'dsh-welcome-brand-'))
+    const previousResourcesPath = process.resourcesPath
+    const brand = parseBrandManifest({
+      schemaVersion: 1,
+      key: 'acme',
+      displayName: 'Acme',
+      companyName: 'Acme',
+      home: { dirName: '.acme' },
+      links: {
+        privacy: 'https://acme.example/privacy',
+        terms: 'https://acme.example/terms',
+        docs: 'https://docs.acme.example',
+      },
+      desktop: {
+        appId: 'com.acme.harness',
+        releaseRepository: 'acme/harness-releases',
+        productName: 'Acme Harness',
+        executableName: 'acme',
+        protocol: 'acme',
+        commandName: 'acme',
+        registryKey: 'Acme',
+        updaterCacheDirName: 'acme-updater',
+        artifactPrefix: 'Acme',
+        webPort: 19500,
+      },
+    })
+    writeFileSync(join(resources, 'brand.json'), JSON.stringify(brand))
+    Object.defineProperty(process, 'resourcesPath', { value: resources, configurable: true, writable: true })
+    const window = createWindow()
+    electron.create.mockReturnValue(window)
+    try {
+      await openWelcomeWindow(resolveDesktopLocale('en'), operations)
+      expect(electron.create).toHaveBeenCalledWith(expect.objectContaining({
+        webPreferences: expect.objectContaining({
+          additionalArguments: expect.arrayContaining([
+            `--dsh-welcome-links=${encodeURIComponent(JSON.stringify(brand.links))}`,
+          ]),
+        }),
+      }))
+    } finally {
+      Object.defineProperty(process, 'resourcesPath', { value: previousResourcesPath, configurable: true, writable: true })
+      rmSync(resources, { recursive: true, force: true })
+    }
   })
 
   it('waits for its local document and blocks renderer navigation', async () => {

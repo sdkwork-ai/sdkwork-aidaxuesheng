@@ -168,7 +168,12 @@ export interface RuntimeBrandOptions {
  */
 export function resolveRuntimeBrand(options: RuntimeBrandOptions = {}): DesktopBrand {
   const env = options.env ?? process.env
-  const resourcesPath = options.resourcesPath
+  // An installed shell can be asked for its brand from a surface that does not
+  // carry an explicit path (for example the Welcome window). Electron already
+  // exports `process.resourcesPath`; use it so every runtime resolution reads
+  // the packaged `brand.json` instead of falling back to the source checkout's
+  // `brands/<key>.json`, which a packaged application does not ship.
+  const resourcesPath = options.resourcesPath ?? process.resourcesPath
   if (resourcesPath !== undefined && isAbsolute(resourcesPath)) {
     const shippedPath = join(resourcesPath, BRAND_FILENAME)
     if (existsSync(shippedPath)) return readBrandManifest(shippedPath)
