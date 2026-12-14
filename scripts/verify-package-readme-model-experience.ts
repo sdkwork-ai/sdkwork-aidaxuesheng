@@ -63,7 +63,6 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/client/ui-sdkwork-demand-hall': { kind: 'indirect', reason: "The New Session flow it drives: the create-project action sends the demand brief as that session's first user message, which is durably logged like any other prompt." },
   'packages/client/ui-sdkwork-git-pullrequest': { kind: 'none', reason: 'The package is human-only surface chrome; switching modes changes browser viewing state only, and nothing here reaches a model request.' },
   'packages/client/ui-sdkwork-im-chat': { kind: 'none', reason: 'The plugin renders a human-facing messaging surface and does not add prompt content, tools, or session events.' },
-  'packages/client/ui-sdkwork-im-connector': { kind: 'none', reason: 'The package is human-only surface chrome; opening the IM panel changes browser viewing state only, and nothing here reaches a model request.' },
   'packages/client/ui-sdkwork-im-contacts': { kind: 'none', reason: 'The plugin renders a human-facing directory and does not add prompt content, tools, or session events.' },
   'packages/client/ui-sdkwork-im-conversations': { kind: 'none', reason: 'The plugin renders a human-facing messaging surface and does not add prompt content, tools, or session events.' },
   'packages/client/ui-sdkwork-im': { kind: 'none', reason: 'The plugin renders a human-facing messaging surface and does not add prompt content, tools, or session events.' },
