@@ -17,6 +17,7 @@ description: "在本地或 Windows、macOS 或 Linux 的 GitHub Actions 工作�
 - [配置与本地构建](#configuration-and-local-builds)
 - [Linux runner 虚拟机运维](#linux-runner-vm)
 - [Windows Actions 打包](#windows-actions)
+- [Windows 工具链环境](#windows-toolchain)
 - [恢复 Linux 打包 VM](#linux-runner-recovery)
 - [macOS 自托管打包](#macos-actions)
 - [未签名 Windows 测试安装包](#unsigned-windows-test-installer)
@@ -140,6 +141,28 @@ runner 的受监督启动和恢复见 [Windows runner 机器准备](../windows-s
 依赖安装和打包步骤在启动子进程前，将自身 shell 的 CPU、I/O 和内存优先级调整为普通值。优先级辅助脚本从 workflow 的精确提交复制到本轮临时目录，与选中的产品源码分离。缺失辅助脚本会终止 CI 准备；无法调整优先级时明确告警并标记调度条件不适合性能对比，但继续打包。这不会修改 runner 任务或其他进程。版本、preset 和产物留存适配器仍跟随产品源码及其格式。
 
 安装器上传直接存储已经压缩的发布文件，不再进行 ZIP 二次压缩；安装器字节和签名保持不变。诊断日志上传保留通常的压缩方式。
+
+<a id="windows-toolchain"></a>
+
+## Windows 工具链环境
+
+Windows 打包要调用三套外部工具链：发布 C# Computer Use 辅助程序的 .NET 10 SDK、编译 NSIS 安装器辅助程序的 Visual Studio C++ 生成工具，以及该 C++ 编译所链接的 Windows SDK x86 头文件与库。CI 镜像把它们装在脚本能找到的位置，因此 CI 无需配置；开发机只需安装一次并记下位置：
+
+```sh
+pnpm --filter @deepseek-ai/dsh-desktop run setup:windows-toolchain
+```
+
+脚本逐个解析（优先显式参数，其次下列环境变量，再是 `vswhere`、PATH 与常见的用户本地布局），打印解析结果，并持久化到当前账户的环境变量：
+
+| 环境变量 | 含义 |
+| --- | --- |
+| `DSH_DESKTOP_DOTNET_PATH` | `--list-sdks` 报告 .NET 10 或更高版本的 `dotnet.exe` |
+| `DOTNET_ROOT` | 同一个 SDK 根目录，未设置路径变量时使用 |
+| `DSH_DESKTOP_VS_INSTALLATION_PATH` | 含 `VC\Auxiliary\Build\vcvars32.bat` 的 Visual Studio 或生成工具根目录 |
+| `DSH_DESKTOP_X86_INCLUDE_PATH` | Windows SDK 的 x86 头文件目录（`ucrt`、`shared`、`um`、`winrt`） |
+| `DSH_DESKTOP_X86_LIBRARY_PATH` | Windows SDK 的 x86 库目录（`ucrt\x86`、`um\x86`） |
+
+每台机器执行一次，然后新开一个 shell。`-Check` 只报告不写入，`-SearchRoot D:\programs` 用于扫描 `vswhere` 看不到的用户本地布局。打包预检读取同一组变量，因此缺失或版本过低的工具在开工前就会报出，而不是跑到中途才以 C# 语言版本错误失败。
 
 <a id="linux-runner-recovery"></a>
 

@@ -1,9 +1,33 @@
 /** Source-checkout compilation and installed Windows helper resolution. */
-import { constants } from 'node:fs'
+import { constants, existsSync } from 'node:fs'
 import { access, chmod } from 'node:fs/promises'
 import { join } from 'node:path'
 import { buildNativeExecutable as compileExecutable, sourceNativePackage } from '@deepseek-ai/dsh-cua/native-build'
 import type { SubprocessRuntime } from '@deepseek-ai/dsh-subprocess'
+
+/**
+ * Environment variable naming the `dotnet` host explicitly. A machine whose
+ * C# 14 SDK is installed beside (not inside) the `dotnet` on PATH can name it
+ * once instead of reordering PATH for every packaging run; `DOTNET_ROOT` is
+ * honoured as the standard fallback before PATH resolution.
+ */
+export const DESKTOP_DOTNET_PATH_ENV = 'DSH_DESKTOP_DOTNET_PATH'
+
+/**
+ * Resolve the `dotnet` host the helper publishes with.
+ * @param environment - Process environment naming an explicit host or `DOTNET_ROOT`.
+ * @returns Configured host, the SDK root's host when it exists, otherwise `dotnet` from PATH.
+ */
+export function resolveDotnetHost(environment: NodeJS.ProcessEnv = process.env): string {
+  const configured = environment[DESKTOP_DOTNET_PATH_ENV]?.trim()
+  if (configured !== undefined && configured !== '') return configured
+  const root = environment.DOTNET_ROOT?.trim()
+  if (root !== undefined && root !== '') {
+    const host = join(root, process.platform === 'win32' ? 'dotnet.exe' : 'dotnet')
+    if (existsSync(host)) return host
+  }
+  return 'dotnet'
+}
 
 /** Architectures supported by the Windows helper payload. */
 export type NativeArchitecture = 'arm64' | 'x64'
@@ -50,7 +74,9 @@ async function checkedExecutable(executable: string, signal: AbortSignal): Promi
 }
 
 /**
- * Publish the source helper with dotnet from PATH under the shared compiler lock.
+ * Publish the source helper under the shared compiler lock, with the host
+ * resolved by {@link resolveDotnetHost} so a named SDK is used instead of
+ * whichever `dotnet` happens to come first on PATH.
  * @param spec Checkout, target architecture and managed process limits.
  * @returns Published executable after compiler cleanup; build or output validation failures reject.
  */
@@ -61,7 +87,7 @@ export async function buildNativeExecutable(spec: NativeBuildSpec): Promise<stri
   return compileExecutable({
     ...spec,
     lockPath: join(nativeRoot, '.build', 'compiler'),
-    argv: ['dotnet', 'publish', join(nativeRoot, 'entry', 'CuaWindows.csproj'),
+    argv: [resolveDotnetHost(), 'publish', join(nativeRoot, 'entry', 'CuaWindows.csproj'),
       '--configuration', 'Release', '--runtime', runtime, '--self-contained', 'true',
       '--output', directory, '-p:EnableWindowsTargeting=true'],
     resolveExecutable: async () => {

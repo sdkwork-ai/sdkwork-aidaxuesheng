@@ -17,6 +17,7 @@ Build Desktop installers locally or through GitHub Actions on Windows, macOS, or
 - [Configuration and local builds](#configuration-and-local-builds)
 - [Linux runner VM operations](#linux-runner-vm)
 - [Windows Actions packaging](#windows-actions)
+- [Windows toolchain environment](#windows-toolchain)
 - [Linux packaging VM recovery](#linux-runner-recovery)
 - [macOS self-hosted packaging](#macos-actions)
 - [Unsigned Windows test installer](#unsigned-windows-test-installer)
@@ -140,6 +141,28 @@ For cache measurements, `cache_namespace` selects a retained subdirectory for bo
 The dependency-install and packaging steps normalize their own shell to normal CPU, I/O and memory priority before launching children. The priority helper is copied from the exact workflow commit into a run-specific temporary directory, independently of the selected product source. A missing helper stops CI setup; unavailable priority adjustment emits a warning and marks scheduling unsuitable for performance comparison, but does not stop packaging. This does not modify the runner task or other processes. Version, preset and retained-artifact adapters remain tied to product source and its formats.
 
 Installer uploads store the already-compressed release files without ZIP recompression; this preserves installer bytes and signatures. Diagnostic uploads retain their ordinary compression.
+
+<a id="windows-toolchain"></a>
+
+## Windows toolchain environment
+
+A Windows packaging run shells out to three external toolchains: the .NET 10 SDK that publishes the C# Computer Use helper, the Visual Studio C++ build tools that compile the NSIS installer helper, and the Windows SDK x86 headers and libraries that compile links against. CI images install all three where the scripts find them, so CI needs no setup. A developer machine installs them once and records where they are:
+
+```sh
+pnpm --filter @deepseek-ai/dsh-desktop run setup:windows-toolchain
+```
+
+The script resolves each toolchain (explicit parameter, then the variables below, then `vswhere`, PATH and common user-local layouts), prints every value, and persists it for the current account:
+
+| Variable | Names |
+| --- | --- |
+| `DSH_DESKTOP_DOTNET_PATH` | `dotnet.exe` whose `--list-sdks` reports .NET 10 or newer |
+| `DOTNET_ROOT` | the same SDK root, used when the path variable is unset |
+| `DSH_DESKTOP_VS_INSTALLATION_PATH` | Visual Studio or Build Tools root holding `VC\Auxiliary\Build\vcvars32.bat` |
+| `DSH_DESKTOP_X86_INCLUDE_PATH` | Windows SDK x86 include directories (`ucrt`, `shared`, `um`, `winrt`) |
+| `DSH_DESKTOP_X86_LIBRARY_PATH` | Windows SDK x86 library directories (`ucrt\x86`, `um\x86`) |
+
+Run it once per machine, then open a new shell. `-Check` reports without writing, and `-SearchRoot D:\programs` scans a user-local layout that `vswhere` cannot see. The packaging preflight reads the same variables, so a missing or too-old tool is reported before the run starts instead of minutes into it as a C# language-version error.
 
 <a id="linux-runner-recovery"></a>
 

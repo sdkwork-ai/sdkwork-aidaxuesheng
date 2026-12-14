@@ -57,8 +57,54 @@ async function probeTar(): Promise<string | undefined> {
   }
 }
 
+/** The C# helper is published with C# 14, which only the .NET 10 SDK accepts. */
+const REQUIRED_DOTNET_SDK_MAJOR = 10
+
+/**
+ * Resolve the `dotnet` host exactly as the C# helper build does
+ * (`packages/experimental/cua-windows/src/native-build.ts`): an explicitly
+ * named host wins, then the SDK root `DOTNET_ROOT`, then PATH.
+ */
+function resolveDotnetHost(environment: NodeJS.ProcessEnv): string {
+  const configured = environment.DSH_DESKTOP_DOTNET_PATH?.trim()
+  if (configured !== undefined && configured !== '') return configured
+  const root = environment.DOTNET_ROOT?.trim()
+  if (root !== undefined && root !== '') {
+    const host = join(root, process.platform === 'win32' ? 'dotnet.exe' : 'dotnet')
+    if (existsSync(host)) return host
+  }
+  return 'dotnet'
+}
+
+/**
+ * Probe the SDK the C# helper publishes with. A host whose PATH `dotnet` is an
+ * older SDK fails minutes into the run with a C# language-version error, so the
+ * installed SDK list is read before the sequence starts.
+ */
+async function probeDotnetSdk(environment: NodeJS.ProcessEnv): Promise<DesktopToolchainProbeFailure[]> {
+  const host = resolveDotnetHost(environment)
+  try {
+    const listed = await run(host, ['--list-sdks'], { windowsHide: true, timeout: 30_000 })
+    const majors = listed.stdout.split(/\r?\n/u)
+      .map(line => /^(?<major>\d+)\./u.exec(line.trim())?.groups?.major)
+      .filter((major): major is string => major !== undefined)
+      .map(major => Number.parseInt(major, 10))
+    if (majors.length === 0) {
+      return [{ tool: 'dotnet', detail: `${host} reported no installed SDK; .NET ${REQUIRED_DOTNET_SDK_MAJOR} is required` }]
+    }
+    if (!majors.some(major => major >= REQUIRED_DOTNET_SDK_MAJOR)) {
+      return [{ tool: 'dotnet', detail: `${host} has SDK ${majors.join(', ')}; the C# helper needs ${REQUIRED_DOTNET_SDK_MAJOR} or newer (name it with DSH_DESKTOP_DOTNET_PATH or DOTNET_ROOT)` }]
+    }
+    return []
+  }
+  catch (error) {
+    return [{ tool: 'dotnet', detail: `the .NET ${REQUIRED_DOTNET_SDK_MAJOR} SDK must be installed: ${error instanceof Error ? error.message : String(error)}` }]
+  }
+}
+
 async function probeWindowsInstallerToolchain(environment: NodeJS.ProcessEnv): Promise<DesktopToolchainProbeFailure[]> {
   const failures: DesktopToolchainProbeFailure[] = []
+  failures.push(...await probeDotnetSdk(environment))
   // FORK DIVERGENCE: an explicitly named installation root is probed as-is; see
   // {@link DESKTOP_VS_INSTALLATION_PATH_ENV}. The installer preparation script
   // resolves the same variable, so both steps agree on which toolchain compiles.

@@ -326,7 +326,7 @@
     {
       "id": "sdkwork-models",
       "repository": "sdkwork-ai/sdkwork-models",
-      "ref": "089c88d0e5310382d8aaa7ca41e58a567a69d05b",
+      "ref": "6e0a17f963d2a0a599c0880079d32eca696d61c1",
       "refInput": "SDKWORK_MODELS_REF",
       "tokenSecret": "SDKWORK_RELEASE_TOKEN"
     },

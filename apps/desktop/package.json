@@ -41,6 +41,7 @@
     "generate-installer-brand": "node scripts/generate-installer-brand.mjs",
     "package": "tsx scripts/package-target.ts",
     "check:package": "tsx scripts/package-target.ts --check",
+    "setup:windows-toolchain": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/setup-windows-toolchain.ps1",
     "restore:mac-proxy": "tsx scripts/macos-notarization-proxy.ts",
     "package:dir": "tsx scripts/package-target.ts --dir",
     "package:mac:arm64": "tsx scripts/package-target.ts mac-arm64",

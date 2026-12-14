@@ -54,7 +54,7 @@
     {
       "name": "sdkwork-models",
       "url": "https://github.com/sdkwork-ai/sdkwork-models.git",
-      "commit": "089c88d0e5310382d8aaa7ca41e58a567a69d05b"
+      "commit": "6e0a17f963d2a0a599c0880079d32eca696d61c1"
     },
     {
       "name": "sdkwork-order",

@@ -12,8 +12,8 @@
   en: e14684546258a021
   zh: 45d3ad907ac991e5
 /desktop-packaging/table-of-contents:
-  en: b0f12f6df70ce59e
-  zh: ebdce941d926e9f3
+  en: 47b79e15d759a569
+  zh: f2a8a9cd17b724a4
 /desktop-packaging/choose-a-build-path:
   en: a910dcde9b562c3f
   zh: d61429eebc27446f
@@ -27,8 +27,11 @@
   en: 7e46eb98e5a1a8a6
   zh: 5db278b0e061a739
 /desktop-packaging/windows-actions-packaging:
-  en: e8969b7a33e8723d
-  zh: 68c20b6fc3ad5997
+  en: 3368f50614c51fda
+  zh: 2cd9eb573208a54a
+/desktop-packaging/windows-toolchain-environment:
+  en: 292bebd1bb0af0ee
+  zh: 2375b67928abf633
 /desktop-packaging/linux-packaging-vm-recovery:
   en: bbe78ea4637658da
   zh: f30d263b000749c5
