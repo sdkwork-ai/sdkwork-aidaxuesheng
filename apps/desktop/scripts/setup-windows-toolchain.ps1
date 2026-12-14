@@ -44,6 +44,11 @@
 .PARAMETER SearchRoot
     Extra directory scanned for local toolchain layouts, e.g. `D:\programs`.
 
+.PARAMETER BuildRoot
+    Short directory for packaging output. The packaged Office engine cannot open
+    paths past 235 characters, and a deep checkout path overruns that once the
+    engine's own tree is appended, so a short root is part of the one-time setup.
+
 .PARAMETER Check
     Report what resolves without writing any environment variable.
 
@@ -61,6 +66,7 @@ param(
     [string]$VisualStudioPath,
     [string]$WindowsSdkIncludePath,
     [string]$WindowsSdkLibraryPath,
+    [string]$BuildRoot,
     [string[]]$SearchRoot = @(),
     [switch]$Check,
     [ValidateSet('User', 'Process')]
@@ -161,6 +167,7 @@ Write-Result 'DSH_DESKTOP_DOTNET_PATH' $(if ($dotnet) { Join-Path $dotnet 'dotne
 Write-Result 'DSH_DESKTOP_VS_INSTALLATION_PATH' $visualStudio
 Write-Result 'DSH_DESKTOP_X86_INCLUDE_PATH' $(if ($sdk) { $sdk.Include })
 Write-Result 'DSH_DESKTOP_X86_LIBRARY_PATH' $(if ($sdk) { $sdk.Library })
+if ($BuildRoot) { Write-Result 'DSH_DESKTOP_BUILD_ROOT' $BuildRoot }
 
 if (-not $dotnet) {
     Write-Host "  .NET $requiredSdkMajor SDK not found: install it (winget install Microsoft.DotNet.SDK.10) or pass -DotnetRoot." -ForegroundColor Yellow
@@ -190,5 +197,21 @@ Set-Persisted 'DOTNET_ROOT' $dotnet
 Set-Persisted 'DSH_DESKTOP_VS_INSTALLATION_PATH' $visualStudio
 Set-Persisted 'DSH_DESKTOP_X86_INCLUDE_PATH' $(if ($sdk) { $sdk.Include })
 Set-Persisted 'DSH_DESKTOP_X86_LIBRARY_PATH' $(if ($sdk) { $sdk.Library })
+Set-Persisted 'DSH_DESKTOP_BUILD_ROOT' $BuildRoot
+
+# The native package scripts publish with `dotnet publish` from PATH (the C#
+# helper's own npm script), and the muxer selects its SDK from the host it was
+# started with, not from DOTNET_ROOT. Put the chosen root first so every
+# invocation, script or child process, resolves the same SDK.
+if ($dotnet) {
+    $userPath = [Environment]::GetEnvironmentVariable('PATH', $target)
+    $entries = @($userPath -split ';' | Where-Object { $_ -and ($_.TrimEnd('\') -ne $dotnet.TrimEnd('\')) })
+    $updated = (@($dotnet) + $entries) -join ';'
+    if ($updated -ne $userPath) {
+        [Environment]::SetEnvironmentVariable('PATH', $updated, $target)
+        Set-Item -Path 'env:PATH' -Value $updated
+        Write-Step "prepended $dotnet to PATH"
+    }
+}
 
 Write-Host ("  persisted to the {0} environment; open a new shell before packaging." -f $target) -ForegroundColor Cyan

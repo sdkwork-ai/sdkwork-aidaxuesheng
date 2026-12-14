@@ -152,7 +152,7 @@ A Windows packaging run shells out to three external toolchains: the .NET 10 SDK
 pnpm --filter @deepseek-ai/dsh-desktop run setup:windows-toolchain
 ```
 
-The script resolves each toolchain (explicit parameter, then the variables below, then `vswhere`, PATH and common user-local layouts), prints every value, and persists it for the current account:
+The script resolves each toolchain (explicit parameter, then the variables below, then `vswhere`, PATH and common user-local layouts), prints every value, and persists it for the current account. Pass `-BuildRoot D:\dshbuild` (or any short directory) to record the packaging output root as well:
 
 | Variable | Names |
 | --- | --- |
@@ -161,8 +161,9 @@ The script resolves each toolchain (explicit parameter, then the variables below
 | `DSH_DESKTOP_VS_INSTALLATION_PATH` | Visual Studio or Build Tools root holding `VC\Auxiliary\Build\vcvars32.bat` |
 | `DSH_DESKTOP_X86_INCLUDE_PATH` | Windows SDK x86 include directories (`ucrt`, `shared`, `um`, `winrt`) |
 | `DSH_DESKTOP_X86_LIBRARY_PATH` | Windows SDK x86 library directories (`ucrt\x86`, `um\x86`) |
+| `DSH_DESKTOP_BUILD_ROOT` | short output directory; the packaged Office engine cannot open paths past 235 characters, so a deep checkout overruns it once the engine's own tree is appended |
 
-Run it once per machine, then open a new shell. `-Check` reports without writing, and `-SearchRoot D:\programs` scans a user-local layout that `vswhere` cannot see. The packaging preflight reads the same variables, so a missing or too-old tool is reported before the run starts instead of minutes into it as a C# language-version error.
+Run it once per machine, then open a new shell. `-Check` reports without writing, and `-SearchRoot D:\programs` scans a user-local layout that `vswhere` cannot see. The script also puts the chosen SDK root first on `PATH`, because the native package scripts publish with `dotnet publish` from `PATH` and the muxer selects its SDK from the host that started it, not from `DOTNET_ROOT`. The packaging preflight reads the same variables, so a missing or too-old tool is reported before the run starts instead of minutes into it as a C# language-version error.
 
 <a id="linux-runner-recovery"></a>
 

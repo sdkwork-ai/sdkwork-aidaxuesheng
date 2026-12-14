@@ -152,7 +152,7 @@ Windows 打包要调用三套外部工具链：发布 C# Computer Use 辅助程�
 pnpm --filter @deepseek-ai/dsh-desktop run setup:windows-toolchain
 ```
 
-脚本逐个解析（优先显式参数，其次下列环境变量，再是 `vswhere`、PATH 与常见的用户本地布局），打印解析结果，并持久化到当前账户的环境变量：
+脚本逐个解析（优先显式参数，其次下列环境变量，再是 `vswhere`、PATH 与常见的用户本地布局），打印解析结果，并持久化到当前账户的环境变量。加 `-BuildRoot D:\dshbuild`（任意短目录）可同时记下打包输出根目录：
 
 | 环境变量 | 含义 |
 | --- | --- |
@@ -161,8 +161,9 @@ pnpm --filter @deepseek-ai/dsh-desktop run setup:windows-toolchain
 | `DSH_DESKTOP_VS_INSTALLATION_PATH` | 含 `VC\Auxiliary\Build\vcvars32.bat` 的 Visual Studio 或生成工具根目录 |
 | `DSH_DESKTOP_X86_INCLUDE_PATH` | Windows SDK 的 x86 头文件目录（`ucrt`、`shared`、`um`、`winrt`） |
 | `DSH_DESKTOP_X86_LIBRARY_PATH` | Windows SDK 的 x86 库目录（`ucrt\x86`、`um\x86`） |
+| `DSH_DESKTOP_BUILD_ROOT` | 短输出目录；随包发布的 Office 引擎无法打开超过 235 字符的路径，检出目录较深时附加引擎自身目录树就会越界 |
 
-每台机器执行一次，然后新开一个 shell。`-Check` 只报告不写入，`-SearchRoot D:\programs` 用于扫描 `vswhere` 看不到的用户本地布局。打包预检读取同一组变量，因此缺失或版本过低的工具在开工前就会报出，而不是跑到中途才以 C# 语言版本错误失败。
+每台机器执行一次，然后新开一个 shell。`-Check` 只报告不写入，`-SearchRoot D:\programs` 用于扫描 `vswhere` 看不到的用户本地布局。脚本还会把选定的 SDK 根目录放到 `PATH` 最前面：原生包的脚本用 `PATH` 上的 `dotnet publish` 发布，而 muxer 按启动它的宿主选择 SDK，并不读 `DOTNET_ROOT`。打包预检读取同一组变量，因此缺失或版本过低的工具在开工前就会报出，而不是跑到中途才以 C# 语言版本错误失败。
 
 <a id="linux-runner-recovery"></a>
 
