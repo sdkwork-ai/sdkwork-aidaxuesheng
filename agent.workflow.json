@@ -165,7 +165,7 @@
     {
       "id": "sdkwork-appbase",
       "repository": "sdkwork-ai/sdkwork-appbase",
-      "ref": "7379044ee4e6bd80cf7c1073823289b650fde9e5",
+      "ref": "527a4f2dcbcddf67100df44257f884d343e0b6d7",
       "refInput": "SDKWORK_APPBASE_REF",
       "tokenSecret": "SDKWORK_RELEASE_TOKEN"
     },

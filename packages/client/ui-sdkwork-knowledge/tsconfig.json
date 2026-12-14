@@ -3,7 +3,19 @@
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "lib/types",
-    "noCheck": true
+    "noCheck": true,
+    // One React type identity for the whole program: the federated
+    // ../sdkwork-knowledgebase sources this facade re-exports resolve `react`
+    // from their own trees, so declaration emit could not name the JSX element
+    // type they infer (TS2883). Pin every react specifier to this repository's
+    // @types/react, as the check project already does.
+    "paths": {
+      "react": ["../../../node_modules/@types/react/index.d.ts"],
+      "react-dom": ["../../../node_modules/@types/react-dom/index.d.ts"],
+      "react/jsx-runtime": ["../../../node_modules/@types/react/jsx-runtime.d.ts"],
+      "react/jsx-dev-runtime": ["../../../node_modules/@types/react/jsx-dev-runtime.d.ts"],
+      "react-dom/*": ["../../../node_modules/@types/react-dom/*"]
+    }
   },
   "include": [
     "src"
