@@ -34,7 +34,7 @@
     {
       "name": "sdkwork-iam",
       "url": "https://github.com/sdkwork-ai/sdkwork-iam.git",
-      "commit": "c9b41d78353a174da25a24c50f1487911a2a2fc4"
+      "commit": "aac96c7b370b3a3d8d6c7afee6d08d711c3c3793"
     },
     {
       "name": "sdkwork-appstore",
@@ -144,7 +144,7 @@
     {
       "name": "sdkwork-agents",
       "url": "https://github.com/sdkwork-ai/sdkwork-agents.git",
-      "commit": "6cc179a7f6f4dbf42ce40b92b2dfe5502fe2db56",
+      "commit": "d5ffbf00fe427880b2fefee4641bc689e627b87e",
       "submodules": [
         "apps"
       ]

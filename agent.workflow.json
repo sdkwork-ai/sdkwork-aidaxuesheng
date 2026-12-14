@@ -151,7 +151,7 @@
     {
       "id": "sdkwork-agents",
       "repository": "sdkwork-ai/sdkwork-agents",
-      "ref": "6cc179a7f6f4dbf42ce40b92b2dfe5502fe2db56",
+      "ref": "d5ffbf00fe427880b2fefee4641bc689e627b87e",
       "refInput": "SDKWORK_AGENTS_REF",
       "tokenSecret": "SDKWORK_RELEASE_TOKEN"
     },
@@ -284,7 +284,7 @@
     {
       "id": "sdkwork-iam",
       "repository": "sdkwork-ai/sdkwork-iam",
-      "ref": "c9b41d78353a174da25a24c50f1487911a2a2fc4",
+      "ref": "aac96c7b370b3a3d8d6c7afee6d08d711c3c3793",
       "refInput": "SDKWORK_IAM_REF",
       "tokenSecret": "SDKWORK_RELEASE_TOKEN"
     },
