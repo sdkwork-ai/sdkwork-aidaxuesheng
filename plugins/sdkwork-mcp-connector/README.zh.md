@@ -83,4 +83,4 @@ SDKWork MCP 连接器把 MCP Server 的连接配置、授权、跨连接工具�
 <a id="fork-provenance"></a>
 ## 分叉来源
 
-实现是 [`duhu2000/dsh-mcp-connector`](https://github.com/duhu2000/dsh-mcp-connector)（v0.2.120，MIT——见 [LICENSE](LICENSE)）的分叉，收进本仓库并改名为带 `sdkwork` 标记的插件。连接器界面、连接模型、授权流程、作用域、治理与诊断属于该项目的工作；本仓库改的是目录来源（从随包 JSON + CDN registry 改为 `sdkwork-mcp` App SDK）、插件身份与版本状态表面（不再轮询第三方更新）。上游的目录数据已导入 `sdkwork-mcp` 的数据库初始化种子，因此市场在运行时不再依赖上游包。
+实现是 [`duhu2000/dsh-mcp-connector`](https://github.com/duhu2000/dsh-mcp-connector)（v0.2.129 / 提交 `ce354b1`，MIT——见 [LICENSE](LICENSE)）的分叉，收进本仓库、改名为带 `sdkwork` 标记的插件，并同步到上游 v0.2.121–v0.2.129 线。连接器界面、连接模型、授权流程、JSON 导入预览与启用、企查查连接恢复与使用场景钩子、作用域、治理、诊断以及尚未启用的 MCP Apps 基础模块属于该项目的工作；本仓库改的是目录来源（从随包 JSON + CDN registry 改为 `sdkwork-mcp` App SDK）、插件身份与版本状态表面（不再轮询第三方更新）。上游的目录数据已导入 `sdkwork-mcp` 的数据库初始化种子，因此市场在运行时不再依赖上游包；上游只从其随包目录附加的使用场景元数据目前还没有由 `sdkwork-mcp` 的目录表提供。

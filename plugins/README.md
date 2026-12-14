@@ -167,10 +167,11 @@ layer patched over it — offers the surface with no installer step.
 
 Unlike the `dsh-*` entries above, this one is **first-party**: it is a fork of
 [`duhu2000/dsh-mcp-connector`](https://github.com/duhu2000/dsh-mcp-connector)
-(v0.2.120, MIT) taken in-tree and renamed with the `sdkwork` marker, and it is
-**not** a git submodule. Its `lib/` and `ui/` artifacts are committed here, the
-same way the third-party plugins ship theirs, so nothing pins it to an upstream
-repository and no submodule pointer has to advance.
+(v0.2.129 / commit `ce354b1`, MIT) taken in-tree, renamed with the `sdkwork` marker, and synced through the upstream v0.2.121–v0.2.129 line; it is
+**not** a git submodule. Its `ui/` page is committed here and `lib/` is rebuilt
+from `src/` by `scripts/build-sdkwork-mcp-connector.mjs` on install and build,
+so nothing pins it to an upstream repository and no submodule pointer has to
+advance.
 
 One row carries both halves. The host half owns the connection records and OAuth
 grants (its own storage domain), the scopes and governance rules, and the managed

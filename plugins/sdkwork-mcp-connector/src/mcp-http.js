@@ -11,6 +11,7 @@ import { parseRetryAfter } from './discovery-policy.js';
 import { legacySseFetch } from './legacy-sse.js';
 import { readSseResponse } from './mcp-sse.js';
 import { DEFAULT_LOCALE, createTranslator } from './i18n/index.js';
+import { fetchCredentialed } from './credentialed-fetch.js';
 
 /** 缺省译文：中文（既有调用点与测试无需改动）。 */
 const tZh = createTranslator(DEFAULT_LOCALE);
@@ -20,12 +21,13 @@ const MAX_TOOL_PAGES = 100;
 const MAX_TOOLS = 10_000;
 
 export class McpHttpError extends Error {
-  constructor(message, { kind = 'protocol', status, retryAfterMs } = {}) {
+  constructor(message, { kind = 'protocol', status, retryAfterMs, rpcCode } = {}) {
     super(message);
     this.name = 'McpHttpError';
     this.kind = kind;
     this.status = status;
     this.retryAfterMs = retryAfterMs;
+    this.rpcCode = rpcCode;
   }
 }
 
@@ -69,7 +71,7 @@ function parseMcpPayload(text, contentType = '') {
 function responseError(response, payload, text, { t = tZh } = {}) {
   const rawMessage = String(payload?.error?.message ?? text ?? '').replace(/\s+/g, ' ').trim().slice(0, 180);
   if (response.status === 401 || response.status === 403) {
-    return new McpHttpError(t('凭据无效、已过期或权限不足（HTTP {status}）', { status: response.status }), { kind: 'auth', status: response.status });
+    return new McpHttpError(t('凭据无效、已过期或权限不足（HTTP {status}）', { status: response.status }), { kind: 'auth', status: response.status, rpcCode: payload?.error?.code });
   }
   if (response.status === 429) {
     return new McpHttpError(t('服务请求过于频繁（HTTP 429），请稍后重试'), { kind: 'rate-limit', status: response.status, retryAfterMs: parseRetryAfter(response.headers.get('retry-after')) });
@@ -84,7 +86,7 @@ function payloadError(payload, { t = tZh } = {}) {
   const kind = /unauthori[sz]ed|forbidden|invalid.?token|invalid.?key|credential|access.?denied|未授权|无权|密钥|令牌/i.test(rawMessage)
     ? 'auth'
     : 'protocol';
-  return new McpHttpError(t('MCP 返回错误{detail}', { detail: rawMessage ? `${t('：')}${rawMessage}` : '' }), { kind });
+  return new McpHttpError(t('MCP 返回错误{detail}', { detail: rawMessage ? `${t('：')}${rawMessage}` : '' }), { kind, rpcCode: payload.error.code });
 }
 
 function requestHeaders(record, grants, { sessionId, protocolVersion } = {}) {
@@ -111,14 +113,18 @@ async function readResponsePayload(response, { id, t = tZh } = {}) {
   });
 }
 
+/**
+ * 带鉴权头的请求统一交给 `fetchCredentialed`：跨源一律拒绝，同源最多 1 跳，
+ * 并按 Fetch 规范处理 301/302/303 的方法改写。否则自定义鉴权头会被转发给第三方
+ * （见 util.js 与 credentialed-fetch.js 的说明）。
+ */
 async function post(record, payload, { grants, sessionId, protocolVersion, signal, fetchImpl, t = tZh }) {
-  const response = await fetchImpl(record.url, {
+  const response = await fetchCredentialed(fetchImpl, record.url, {
     method: 'POST',
     headers: requestHeaders(record, grants, { sessionId, protocolVersion }),
     body: JSON.stringify(payload),
     signal,
-    redirect: 'follow',
-  });
+  }, { t, allowInsecurePrivateNetwork: record.allowInsecurePrivateNetwork === true });
   const { text, payload: parsed } = await readResponsePayload(response, { id: payload?.id, t });
   return { response, text, payload: parsed };
 }
@@ -126,12 +132,14 @@ async function post(record, payload, { grants, sessionId, protocolVersion, signa
 async function closeSession(record, { grants, sessionId, protocolVersion, fetchImpl }) {
   if (!sessionId) return;
   try {
-    const response = await fetchImpl(record.url, {
+    // 会话关闭同样携带鉴权头与会话头，因此跨源仍必须拒绝；
+    // 但同源单跳要跟随——否则端点搬迁后 DELETE 永远到不了真实端点，
+    // 服务端会话只能等自己超时回收。
+    const response = await fetchCredentialed(fetchImpl, record.url, {
       method: 'DELETE',
       headers: requestHeaders(record, grants, { sessionId, protocolVersion }),
-      redirect: 'follow',
       signal: AbortSignal.timeout(3_000),
-    });
+    }, { allowInsecurePrivateNetwork: record.allowInsecurePrivateNetwork === true });
     await response.body?.cancel().catch(() => {});
   } catch {}
 }
