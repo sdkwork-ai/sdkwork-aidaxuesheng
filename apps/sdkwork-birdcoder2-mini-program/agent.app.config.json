@@ -230,7 +230,7 @@
   },
   "environments": {
     "production": {
-      "accessUrl": "https://sdkwork-birdcoder2-mini-program.production.sdkwork.com/"
+      "accessUrl": "https://harness.aidaxuesheng.com/"
     }
   }
 }

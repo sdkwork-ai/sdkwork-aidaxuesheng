@@ -131,7 +131,7 @@ Function un.CleanData
   ClearErrors
   ; FORK DIVERGENCE (AGENTS.md, "Desktop application identity"): Electron derives
   ; the user-data directory from the packaged manifest's `productName`, so the
-  ; shipped daxuedazi brand owns `%APPDATA%\daxuedazi` while the birdcoder brand
+  ; shipped aidaxuesheng brand owns `%APPDATA%\aidaxuesheng` while the birdcoder brand
   ; keeps `%APPDATA%\BirdCoder`.
   ;
   ; Upstream's `%APPDATA%\${APP_PACKAGE_NAME}` removal is dropped, not retargeted.

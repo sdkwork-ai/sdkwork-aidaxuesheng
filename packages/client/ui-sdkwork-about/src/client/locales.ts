@@ -10,8 +10,13 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
   'nav': '关于',
+  // FORK DIVERGENCE: product positioning (AGENTS.md, "OEM display copy"). The
+  // upstream line describes a developer tool, which is not this product; the
+  // shipped brand is a learning companion, and an OEM profile that renames the
+  // product overrides the line through `brand.tagline` instead of editing this
+  // file. `hero.productName` stays the `BirdCoder` substitution token.
   'hero.productName': 'BirdCoder',
-  'hero.tagline': '你的 AI 编程工作台',
+  'hero.tagline': '你的 AI 学习伙伴',
   'version.chip': 'v{version}',
   'version.unknown': '版本未知',
   'status.connected': '已连接平台',
@@ -39,6 +44,7 @@ export const zh = {
   'value.notAvailable': '未获取',
   'value.environment.development': '开发环境',
   'value.environment.testing': '测试环境',
+  'value.environment.demo': '演示环境',
   'value.environment.production': '生产环境',
   'value.mode.saas': '云端托管',
   'value.mode.private': '专属部署',
@@ -72,7 +78,7 @@ export type AboutKey = keyof typeof zh
 export const en = {
   'nav': 'About',
   'hero.productName': 'BirdCoder',
-  'hero.tagline': 'Your AI coding workbench',
+  'hero.tagline': 'Your AI study companion',
   'version.chip': 'v{version}',
   'version.unknown': 'Version unknown',
   'status.connected': 'Connected',
@@ -100,6 +106,7 @@ export const en = {
   'value.notAvailable': 'Not available',
   'value.environment.development': 'Development',
   'value.environment.testing': 'Testing',
+  'value.environment.demo': 'Demo',
   'value.environment.production': 'Production',
   'value.mode.saas': 'Cloud hosted',
   'value.mode.private': 'Dedicated',

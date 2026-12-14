@@ -81,6 +81,8 @@
       "environments": {
         "development": {
           "httpHosts": [
+            "birdcoder2-dev.aidaxuesheng.com",
+            "harness-dev.aidaxuesheng.com",
             "harness-dev.sdkwork.com",
             "birdcoder2-dev.dtupay.com",
             "birdcoder2-dev.noaper.com",
@@ -95,13 +97,13 @@
             "birdcoder2-dev.offer86.com",
             "birdcoder2-dev.offer86.cn",
             "birdcoder2-dev.86offer.com",
-            "birdcoder2-dev.86offer.cn",
-            "birdcoder2-dev.aidaxuesheng.com",
-            "harness-dev.aidaxuesheng.com"
+            "birdcoder2-dev.86offer.cn"
           ]
         },
         "test": {
           "httpHosts": [
+            "birdcoder2-test.aidaxuesheng.com",
+            "harness-test.aidaxuesheng.com",
             "harness-test.sdkwork.com",
             "birdcoder2-test.dtupay.com",
             "birdcoder2-test.noaper.com",
@@ -116,13 +118,13 @@
             "birdcoder2-test.offer86.com",
             "birdcoder2-test.offer86.cn",
             "birdcoder2-test.86offer.com",
-            "birdcoder2-test.86offer.cn",
-            "birdcoder2-test.aidaxuesheng.com",
-            "harness-test.aidaxuesheng.com"
+            "birdcoder2-test.86offer.cn"
           ]
         },
         "staging": {
           "httpHosts": [
+            "birdcoder2-staging.aidaxuesheng.com",
+            "harness-staging.aidaxuesheng.com",
             "harness-staging.sdkwork.com",
             "birdcoder2-staging.dtupay.com",
             "birdcoder2-staging.noaper.com",
@@ -137,13 +139,13 @@
             "birdcoder2-staging.offer86.com",
             "birdcoder2-staging.offer86.cn",
             "birdcoder2-staging.86offer.com",
-            "birdcoder2-staging.86offer.cn",
-            "birdcoder2-staging.aidaxuesheng.com",
-            "harness-staging.aidaxuesheng.com"
+            "birdcoder2-staging.86offer.cn"
           ]
         },
         "demo": {
           "httpHosts": [
+            "birdcoder2-demo.aidaxuesheng.com",
+            "harness-demo.aidaxuesheng.com",
             "harness-demo.sdkwork.com",
             "birdcoder2-demo.dtupay.com",
             "birdcoder2-demo.noaper.com",
@@ -158,13 +160,13 @@
             "birdcoder2-demo.offer86.com",
             "birdcoder2-demo.offer86.cn",
             "birdcoder2-demo.86offer.com",
-            "birdcoder2-demo.86offer.cn",
-            "birdcoder2-demo.aidaxuesheng.com",
-            "harness-demo.aidaxuesheng.com"
+            "birdcoder2-demo.86offer.cn"
           ]
         }
       },
       "httpHosts": [
+        "birdcoder2.aidaxuesheng.com",
+        "harness.aidaxuesheng.com",
         "birdcoder2.birdcoder.com",
         "birdcoder2.dtupay.com",
         "birdcoder2.noaper.com",
@@ -179,9 +181,7 @@
         "birdcoder2.offer86.com",
         "birdcoder2.offer86.cn",
         "birdcoder2.86offer.com",
-        "birdcoder2.86offer.cn",
-        "birdcoder2.aidaxuesheng.com",
-        "harness.aidaxuesheng.com"
+        "birdcoder2.86offer.cn"
       ]
     },
     "platform.api-gateway": {
@@ -189,6 +189,7 @@
       "environments": {
         "development": {
           "httpHosts": [
+            "api-dev.aidaxuesheng.com",
             "api-dev.dtupay.com",
             "api-dev.noaper.com",
             "api-dev.sdkwork.cn",
@@ -202,12 +203,12 @@
             "api-dev.offer86.com",
             "api-dev.offer86.cn",
             "api-dev.86offer.com",
-            "api-dev.86offer.cn",
-            "api-dev.aidaxuesheng.com"
+            "api-dev.86offer.cn"
           ]
         },
         "test": {
           "httpHosts": [
+            "api-test.aidaxuesheng.com",
             "api-test.dtupay.com",
             "api-test.noaper.com",
             "api-test.sdkwork.cn",
@@ -221,12 +222,12 @@
             "api-test.offer86.com",
             "api-test.offer86.cn",
             "api-test.86offer.com",
-            "api-test.86offer.cn",
-            "api-test.aidaxuesheng.com"
+            "api-test.86offer.cn"
           ]
         },
         "staging": {
           "httpHosts": [
+            "api-staging.aidaxuesheng.com",
             "api-staging.dtupay.com",
             "api-staging.noaper.com",
             "api-staging.sdkwork.cn",
@@ -240,12 +241,12 @@
             "api-staging.offer86.com",
             "api-staging.offer86.cn",
             "api-staging.86offer.com",
-            "api-staging.86offer.cn",
-            "api-staging.aidaxuesheng.com"
+            "api-staging.86offer.cn"
           ]
         },
         "demo": {
           "httpHosts": [
+            "api-demo.aidaxuesheng.com",
             "api-demo.dtupay.com",
             "api-demo.noaper.com",
             "api-demo.sdkwork.cn",
@@ -259,12 +260,12 @@
             "api-demo.offer86.com",
             "api-demo.offer86.cn",
             "api-demo.86offer.com",
-            "api-demo.86offer.cn",
-            "api-demo.aidaxuesheng.com"
+            "api-demo.86offer.cn"
           ]
         }
       },
       "httpHosts": [
+        "api.aidaxuesheng.com",
         "api.birdcoder.com",
         "api.dtupay.com",
         "api.noaper.com",
@@ -279,8 +280,7 @@
         "api.offer86.com",
         "api.offer86.cn",
         "api.86offer.com",
-        "api.86offer.cn",
-        "api.aidaxuesheng.com"
+        "api.86offer.cn"
       ]
     }
   },

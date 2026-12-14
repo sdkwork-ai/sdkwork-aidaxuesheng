@@ -40,14 +40,14 @@ const APPLICATION: AboutInstallationFacts = {
   environment: 'testing',
   deploymentMode: 'saas',
   product: {
-    name: 'Birdcoder',
-    vendor: 'AI学伴',
-    appKey: 'birdcoder',
-    iconUrl: 'https://cdn.aidaxuesheng.com/apps/sdkwork-birdcoder/assets/icon-1024.png',
-    websiteUrl: 'https://www.aidaxuesheng.com',
-    supportUrl: 'https://www.aidaxuesheng.com/docs/support',
-    privacyPolicyUrl: 'https://www.aidaxuesheng.com/docs/privacy',
-    termsOfServiceUrl: 'https://www.aidaxuesheng.com/docs/terms',
+    name: 'AI学伴',
+    vendor: 'SDKWork',
+    appKey: 'aidaxuesheng',
+    iconUrl: 'https://cdn.sdkwork.com/apps/sdkwork-birdcoder2/assets/icon-1024.png',
+    websiteUrl: 'https://aidaxuesheng.com',
+    supportUrl: 'https://docs.aidaxuesheng.com',
+    privacyPolicyUrl: 'https://aidaxuesheng.com/privacy',
+    termsOfServiceUrl: 'https://aidaxuesheng.com/terms',
   },
 }
 
@@ -78,7 +78,7 @@ function content(over: Partial<{
 describe('AboutContent', () => {
   it('presents the server-resolved installation identity, links, and copyright', () => {
     content()
-    expect(screen.getByText('Birdcoder')).not.toBeNull()
+    expect(screen.getByText('AI学伴')).not.toBeNull()
     expect(screen.getByText('v0.2.2-rc.5')).not.toBeNull()
     expect(screen.getByText('已连接平台')).not.toBeNull()
     // The registered app id is the platform's answer only.
@@ -92,8 +92,8 @@ describe('AboutContent', () => {
     expect(screen.getByText('全租户')).not.toBeNull()
     expect(screen.getByText('应用方式')).not.toBeNull()
     expect(screen.getByText('网页应用')).not.toBeNull()
-    expect(screen.getByText('birdcoder')).not.toBeNull()
-    expect(screen.getByText('AI学伴')).not.toBeNull()
+    expect(screen.getByText('aidaxuesheng')).not.toBeNull()
+    expect(screen.getByText('SDKWork')).not.toBeNull()
     const website = screen.getByRole('link', { name: /官网/ })
     expect(website.getAttribute('href')).toBe(APPLICATION.product.websiteUrl)
     expect(website.getAttribute('target')).toBe('_blank')
@@ -107,10 +107,38 @@ describe('AboutContent', () => {
     expect(screen.queryByText('382429273778032640')).toBeNull()
     // The release environment keeps the deployment card off the surface.
     expect(screen.queryByText('部署信息')).toBeNull()
-    // The publisher falls back to the page's OEM projection (shipped: AI学伴).
-    expect(screen.getByText('AI学伴')).not.toBeNull()
-    expect(screen.getByText('birdcoder')).not.toBeNull()
+    // The publisher falls back to the page's OEM projection (shipped: SDKWork).
+    expect(screen.getByText('SDKWork')).not.toBeNull()
+    expect(screen.getByText('aidaxuesheng')).not.toBeNull()
     expect(document.querySelectorAll('[aria-busy="true"]').length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('renders the shipped positioning, never the reference product slogan', () => {
+    content({ installation: state('loading') })
+    expect(screen.getByText('你的 AI 学习伙伴')).not.toBeNull()
+    expect(screen.queryByText('你的 AI 编程工作台')).toBeNull()
+  })
+
+  it('lets the deployment profile state its own positioning', () => {
+    Reflect.set(globalThis, '__DSH_OEM__', { brand: { name: 'Acme', tagline: 'Acme learning companion' } })
+    try {
+      content({ installation: state('loading') })
+      expect(screen.getByText('Acme learning companion')).not.toBeNull()
+      expect(screen.queryByText('你的 AI 学习伙伴')).toBeNull()
+    } finally {
+      Reflect.deleteProperty(globalThis, '__DSH_OEM__')
+    }
+  })
+
+  it('shows the product key the deployment profile declares', () => {
+    Reflect.set(globalThis, '__DSH_OEM__', { brand: { name: 'Acme', productKey: 'acme-learning' } })
+    try {
+      content({ installation: state('loading') })
+      expect(screen.getByText('acme-learning')).not.toBeNull()
+      expect(screen.queryByText('aidaxuesheng')).toBeNull()
+    } finally {
+      Reflect.deleteProperty(globalThis, '__DSH_OEM__')
+    }
   })
 
   it('keeps local build facts but shows no registered app id when the platform read fails', () => {
@@ -140,8 +168,8 @@ describe('AboutContent', () => {
     })
     expect(screen.queryByText('sdkwork-birdcoder')).toBeNull()
     expect(screen.getByText('未获取')).not.toBeNull()
-    // The product key row still names the published product, never a fake id.
-    expect(screen.getByText('birdcoder')).not.toBeNull()
+    // The product key row still names the published application, never a fake id.
+    expect(screen.getByText('aidaxuesheng')).not.toBeNull()
   })
 
   it('explains an incomplete platform response', () => {
@@ -184,6 +212,7 @@ describe('AboutContent', () => {
   it.each([
     ['development', '开发环境'],
     ['testing', '测试环境'],
+    ['demo', '演示环境'],
   ] as const)('localizes the %s lifecycle tier', (environment, label) => {
     content({ local: { ...LOCAL, environment }, installation: state('loading') })
     expect(screen.getByText(label)).not.toBeNull()
@@ -364,7 +393,7 @@ describe('AboutContent', () => {
   it('omits the refresh action in the compact dialog framing', () => {
     content({ variant: 'dialog' })
     expect(screen.queryByRole('button', { name: '刷新' })).toBeNull()
-    expect(screen.getByText('Birdcoder')).not.toBeNull()
+    expect(screen.getByText('AI学伴')).not.toBeNull()
   })
 
   it('renders unknown build metadata as placeholders', () => {

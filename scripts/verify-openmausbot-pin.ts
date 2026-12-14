@@ -102,7 +102,7 @@ const brandKeys = readdirSync(resolve(ROOT, 'brands'))
 if (brandKeys.length < 2) failures.push(`brands/ declares ${brandKeys.length} brand(s); a side-by-side contract needs at least two`)
 
 // Paths are compared with `join`, so the gate reads the same on every platform:
-// `\home\.daxuedazi\...` and `/home/.daxuedazi/...` name one directory each.
+// `\home\.aidaxuesheng\...` and `/home/.aidaxuesheng/...` name one directory each.
 const brandHomeFor = (key: string): string => join('/home', `.${key}`)
 const packed = brandKeys.map(key => ({ key, directory: resolveDataDirectory({
   userData: join('/user-data'),

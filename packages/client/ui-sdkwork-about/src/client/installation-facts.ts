@@ -12,8 +12,14 @@
 /** Release scope of the installation that issued the credential. */
 export type AboutReleaseScope = 'TENANT' | 'ORGANIZATION' | 'USER'
 
-/** SDKWork lifecycle environment the installation was registered for. */
-export type AboutEnvironmentTier = 'development' | 'testing' | 'production'
+/**
+ * SDKWork lifecycle environment the installation was registered for.
+ *
+ * `demo` is the launch tier (`ui-sdkwork-env` `SdkworkEnvironment`) and never a
+ * value the platform's installation record carries; the About surface reads it
+ * for the local facts a demo launch renders.
+ */
+export type AboutEnvironmentTier = 'development' | 'testing' | 'demo' | 'production'
 
 /** Application runtime topology of the installation. */
 export type AboutDeploymentMode = 'saas' | 'private' | 'local'
@@ -59,19 +65,29 @@ export interface AboutInstallationFacts {
 /**
  * Product links shown before the platform answers, or when it cannot be reached.
  *
- * They mirror the shipped identity in `agent.app.config.json` and the Rust
- * service's default product profile, so an offline About page still offers the
- * real destinations instead of dead buttons.
+ * They are the shipped brand manifest's own destinations (`brands/<key>.json`
+ * `links` plus its site root), so an offline About page still offers the real
+ * destinations instead of dead buttons, and a rebrand updates one file. Keep
+ * them in step with the Rust service's default product profile.
  */
 export const SHIPPED_PRODUCT_LINKS = {
-  websiteUrl: 'https://www.aidaxuesheng.com',
-  supportUrl: 'https://www.aidaxuesheng.com/docs/support',
-  privacyPolicyUrl: 'https://www.aidaxuesheng.com/docs/privacy',
-  termsOfServiceUrl: 'https://www.aidaxuesheng.com/docs/terms',
+  websiteUrl: 'https://aidaxuesheng.com',
+  supportUrl: 'https://docs.aidaxuesheng.com',
+  privacyPolicyUrl: 'https://aidaxuesheng.com/privacy',
+  termsOfServiceUrl: 'https://aidaxuesheng.com/terms',
 } as const
 
-/** Public product key the About surface displays. */
-export const SHIPPED_PRODUCT_APP_KEY = 'birdcoder'
+/**
+ * Public product key the About surface displays.
+ *
+ * FORK DIVERGENCE: the release brand's product key, never the application
+ * family code. `sdkwork-birdcoder2` is an internal namespace (store slug,
+ * container image, logs); an About surface that renders it presents the
+ * application as the product, which `OEM_BRANDING_SPEC.md` §8 forbids. A
+ * deployment states its own key through the OEM profile's `brand.productKey`;
+ * this constant is the shipped brand's (`brands/aidaxuesheng.json` `key`).
+ */
+export const SHIPPED_PRODUCT_APP_KEY = 'aidaxuesheng'
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null

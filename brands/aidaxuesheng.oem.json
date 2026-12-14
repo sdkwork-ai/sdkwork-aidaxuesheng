@@ -1,6 +1,7 @@
 {
   "brand": {
-    "name": "AI学伴"
+    "name": "AI学伴",
+    "productKey": "aidaxuesheng"
   },
   "application": {
     "origins": [

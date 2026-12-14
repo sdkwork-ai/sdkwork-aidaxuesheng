@@ -855,7 +855,7 @@ async function relay(
       'sdkwork-knowledge/request',
       request,
       () => Promise.reject(new SdkworkKnowledgeRelayError(
-        'No connected BirdCoder client can run this knowledge operation: the signed-in browser client owns the Knowledge Base session. '
+        'No connected app client can run this knowledge operation: the signed-in browser client owns the Knowledge Base session. '
         + 'Open this Session in the BirdCoder desktop or web app and call the tool again.',
         NO_CLIENT,
       )),

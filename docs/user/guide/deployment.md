@@ -54,8 +54,8 @@ The Web server binds `127.0.0.1:7780` by default. A network-facing deployment mu
 Clone the repository and build from its root. The multi-stage image compiles and packs the workspace, installs the same npm tarball set exercised by the release verifier into an ordinary npm consumer, verifies the installed CLI and architecture-specific Landlock launcher, installs bubblewrap and the pinned pnpm version used by `dsh plugin`, and runs as UID 10001. Package-manager data and caches live under the writable `/data` volume.
 
 ```sh
-git clone https://github.com/sdkwork-ai/sdkwork-daxuedazi.git
-cd sdkwork-daxuedazi
+git clone https://github.com/sdkwork-ai/sdkwork-aidaxuesheng.git
+cd sdkwork-aidaxuesheng
 docker build -t localhost/deepseek-harness:local .
 ```
 
@@ -76,28 +76,48 @@ case "$(uname -m)" in
   aarch64|arm64) arch=arm64 ;;
   *) echo 'unsupported container architecture' >&2; exit 1 ;;
 esac
-sha256sum -c "daxuedazi-container-image-${version}-linux-${arch}.tar.gz.sha256"
-sha256sum -c "daxuedazi-container-${version}.tar.gz.sha256"
-gzip -dc "daxuedazi-container-image-${version}-linux-${arch}.tar.gz" | docker load
-tar -xzf "daxuedazi-container-${version}.tar.gz"
-cd "daxuedazi-container-${version}"
+sha256sum -c "aidaxuesheng-container-image-${version}-linux-${arch}.tar.gz.sha256"
+sha256sum -c "aidaxuesheng-container-${version}.tar.gz.sha256"
+gzip -dc "aidaxuesheng-container-image-${version}-linux-${arch}.tar.gz" | docker load
+tar -xzf "aidaxuesheng-container-${version}.tar.gz"
+cd "aidaxuesheng-container-${version}"
 DEEPSEEK_API_KEY=your-key docker compose up -d --wait --wait-timeout 180
 ```
 
 Open `http://127.0.0.1:4080`. The named `dsh-data` volume stores `$DSH_HOME`; `dsh-workspace` stores the default agent workspace. Setting `DSH_DATA_DIR` or `DSH_WORKSPACE_DIR` to a host path replaces the corresponding named volume with a bind mount, which is how an installation keeps its data outside Docker's volume root. The image health check requests `/`, which is served after the Web profile has mounted.
 
+### Installation-time settings
+
+Every setting an installation may retarget is an environment variable, so neither the packaged Compose file nor the tier files under `etc/topology/` need editing:
+
+| Setting | Variable | Default |
+| --- | --- | --- |
+| Host address and port | `DSH_PUBLISH_HOST`, `DSH_PUBLISH_PORT` | `127.0.0.1`, `4080` |
+| Listener inside the container | `DSH_WEB_PORT` | `4080` |
+| Trusted browser authorities | `DSH_TRUSTED_HOSTS` | `localhost,127.0.0.1` |
+| Data and workspace location | `DSH_DATA_DIR`, `DSH_WORKSPACE_DIR` | named volumes |
+| Deployment tier | `SDKWORK_DEPLOYMENT_PROFILE`, `SDKWORK_ENVIRONMENT` | `cloud`, `production` |
+| Model provider | `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, `DEEPSEEK_SEARCH_BASE_URL` | provider defaults |
+| Database profile | `SDKWORK_OEM_DATABASE_PROFILE_REF` | the tier's profile |
+| Platform endpoints | `SDKWORK_OEM_API_BASE_URL`, `SDKWORK_OEM_IAM_BASE_URL`, `SDKWORK_BIRDCODER_PLATFORM_API_GATEWAY_HTTP_URL` | the tier's endpoints |
+| Allowed browser origins | `SDKWORK_CORS_ALLOWED_ORIGINS` | the tier's list |
+
+`DSH_PUBLISH_PORT` and `DSH_WEB_PORT` are independent: the first moves only the host mapping, the second moves the listener itself, and the health check follows the listener.
+
+This image selects a database profile; it does not hold a database connection. Connection strings, credentials and Redis belong to the SDKWork webserver in front of this deployment, so `SDKWORK_OEM_DATABASE_PROFILE_REF` names the profile that webserver serves, and the container opens no SQL or Redis connection of its own. The same rule covers the tier files: `etc/topology/<profile>.<environment>.env` carries the identity the Web page was built against, so the tier pair selects which committed file the container reads rather than rewriting its contents. The brand binding (`SDKWORK_OEM`, `SDKWORK_OEM_BINDING_SHA256`, `SDKWORK_PROFILE_ID`) and the `VITE_*` build inputs are not installation-time settings: the binding three are checked against each other and against the packed OEM manifest, and the `VITE_*` values were baked into the page the image ships.
+
 ## Kubernetes
 
-The manifests create one replica, two `ReadWriteOnce` claims, a ClusterIP Service, a NetworkPolicy, and HTTP startup/readiness/liveness probes. The checked-in manifests use `localhost/deepseek-harness:local`; the release bundle uses the versioned tag restored from its sibling image archive. Load that exact image into every target node before applying the kustomization. The following commands build a source clone, save the image in Docker archive format, and load that archive into Minikube. For kind, replace the final command with `kind load image-archive daxuedazi-container-local.tar`.
+The manifests create one replica, two `ReadWriteOnce` claims, a ClusterIP Service, a NetworkPolicy, and HTTP startup/readiness/liveness probes. The checked-in manifests use `localhost/deepseek-harness:local`; the release bundle uses the versioned tag restored from its sibling image archive. Load that exact image into every target node before applying the kustomization. The following commands build a source clone, save the image in Docker archive format, and load that archive into Minikube. For kind, replace the final command with `kind load image-archive aidaxuesheng-container-local.tar`.
 
 ```sh
 docker build -t localhost/deepseek-harness:local .
-docker save --output daxuedazi-container-local.tar localhost/deepseek-harness:local
+docker save --output aidaxuesheng-container-local.tar localhost/deepseek-harness:local
 minikube start --driver=docker --container-runtime=containerd
-minikube image load daxuedazi-container-local.tar
+minikube image load aidaxuesheng-container-local.tar
 ```
 
-For an offline Release deployment, download the four files for the host architecture and run the following sequence without starting Compose. It verifies both checksums, converts the selected image asset to the archive format accepted by Minikube, loads the image, and enters the extracted deployment bundle. For kind, replace the `minikube` command with `kind load image-archive "daxuedazi-container-image-${version}-linux-${arch}.tar"`.
+For an offline Release deployment, download the four files for the host architecture and run the following sequence without starting Compose. It verifies both checksums, converts the selected image asset to the archive format accepted by Minikube, loads the image, and enters the extracted deployment bundle. For kind, replace the `minikube` command with `kind load image-archive "aidaxuesheng-container-image-${version}-linux-${arch}.tar"`.
 
 ```sh
 version='X.Y.Z'
@@ -106,12 +126,12 @@ case "$(uname -m)" in
   aarch64|arm64) arch=arm64 ;;
   *) echo 'unsupported container architecture' >&2; exit 1 ;;
 esac
-sha256sum -c "daxuedazi-container-image-${version}-linux-${arch}.tar.gz.sha256"
-sha256sum -c "daxuedazi-container-${version}.tar.gz.sha256"
-gzip -dc "daxuedazi-container-image-${version}-linux-${arch}.tar.gz" > "daxuedazi-container-image-${version}-linux-${arch}.tar"
-minikube image load "daxuedazi-container-image-${version}-linux-${arch}.tar"
-tar -xzf "daxuedazi-container-${version}.tar.gz"
-cd "daxuedazi-container-${version}"
+sha256sum -c "aidaxuesheng-container-image-${version}-linux-${arch}.tar.gz.sha256"
+sha256sum -c "aidaxuesheng-container-${version}.tar.gz.sha256"
+gzip -dc "aidaxuesheng-container-image-${version}-linux-${arch}.tar.gz" > "aidaxuesheng-container-image-${version}-linux-${arch}.tar"
+minikube image load "aidaxuesheng-container-image-${version}-linux-${arch}.tar"
+tar -xzf "aidaxuesheng-container-${version}.tar.gz"
+cd "aidaxuesheng-container-${version}"
 ```
 
 Create the API key as a Secret before applying the kustomization.
@@ -153,7 +173,7 @@ The probes use `GET /` because the Web server has no unauthenticated health endp
 
 ## Release assets
 
-A `sdkwork-daxuedazi-v<version>` tag builds native `linux/amd64` and `linux/arm64` images and loads each saved archive for validation; the legacy `sdkwork-daxuedazi-v<version>` prefix runs the same workflow for tags published before the brand rename. The workflow verifies and extracts `daxuedazi-container-<version>.tar.gz`, validates its internal file manifest, then starts the extracted Compose file on amd64 with its read-only root, `noexec` temporary mount, and named volumes; it requires an HTTP response and verifies both named volumes across container recreation. The unified GitHub Release keeps both images, their SHA-256 files, the deployment bundle, its checksum, every supported Desktop installer, update metadata, and aggregate checksums. The workflow does not log in to an image registry or push a registry tag. A manual run performs the same builds and retains the files as 30-day Actions artifacts instead of creating a Release. The npm release workflow remains separate; `pnpm run release:pack` does not contain the Docker image. Pin an operator-owned registry tag or digest in production and update the Kustomize image override with the application version.
+A `sdkwork-aidaxuesheng-v<version>` tag builds native `linux/amd64` and `linux/arm64` images and loads each saved archive for validation; the legacy `sdkwork-aidaxuesheng-v<version>` prefix runs the same workflow for tags published before the brand rename. The workflow verifies and extracts `aidaxuesheng-container-<version>.tar.gz`, validates its internal file manifest, then starts the extracted Compose file on amd64 with its read-only root, `noexec` temporary mount, and named volumes; it requires an HTTP response and verifies both named volumes across container recreation. The unified GitHub Release keeps both images, their SHA-256 files, the deployment bundle, its checksum, every supported Desktop installer, update metadata, and aggregate checksums. The workflow does not log in to an image registry or push a registry tag. A manual run performs the same builds and retains the files as 30-day Actions artifacts instead of creating a Release. The npm release workflow remains separate; `pnpm run release:pack` does not contain the Docker image. Pin an operator-owned registry tag or digest in production and update the Kustomize image override with the application version.
 
 ## Troubleshooting
 

@@ -37,7 +37,7 @@ export const BRAND_APP_ID_ENV = 'DSH_BRAND_APP_ID'
 export const DEFAULT_BRAND_NAME = 'AI学伴'
 /** Company shipped without an OEM profile. */
 export const DEFAULT_COMPANY_NAME = 'SDKWork'
-/** Official browser login origin a deployment can explicitly restore; the shipped profile uses BirdCoder. */
+/** Official upstream browser login origin a deployment can explicitly restore; the shipped profile uses the brand's own platform domain. */
 export const OFFICIAL_PLATFORM_ORIGIN = 'https://platform.deepseek.com'
 /** Official model, file, and model-listing origin a deployment can explicitly restore. */
 export const OFFICIAL_INFERENCE_ORIGIN = 'https://api.deepseek.com'
@@ -62,7 +62,7 @@ export const DEFAULT_IAM_AUTHORIZE_BASE_URL = 'https://platform.aidaxuesheng.com
  * name the brand's reverse-domain application id (`desktop.appId`) as the
  * scheme instead — the form RFC 8252 sections 7.1 and 8.4 recommend.
  */
-export const DEFAULT_IAM_REDIRECT_URI = 'daxuedazi://auth/callback'
+export const DEFAULT_IAM_REDIRECT_URI = 'aidaxuesheng://auth/callback'
 /**
  * OAuth client the desktop browser login presents without a profile value: the
  * deep-link scheme of {@link DEFAULT_IAM_REDIRECT_URI}, which is the installed
@@ -70,7 +70,7 @@ export const DEFAULT_IAM_REDIRECT_URI = 'daxuedazi://auth/callback'
  * carries that brand's scheme into the client id as well, unless it names an
  * explicit `sdkwork.iamClientId`.
  */
-export const DEFAULT_IAM_CLIENT_ID = 'daxuedazi'
+export const DEFAULT_IAM_CLIENT_ID = 'aidaxuesheng'
 
 /** Service domains per SDKWork lifecycle. */
 const ENVIRONMENT_ORIGINS: Readonly<Record<OemEnvironment, {
@@ -94,9 +94,9 @@ const ENVIRONMENT_ORIGINS: Readonly<Record<OemEnvironment, {
     iamAuthorize: 'https://platform-staging.aidaxuesheng.com',
   }),
   demo: Object.freeze({
-    platform: 'https://platform-demo.birdcoder.com',
-    inference: 'https://api-demo.birdcoder.com',
-    iamAuthorize: 'https://platform-demo.birdcoder.com',
+    platform: 'https://platform-demo.aidaxuesheng.com',
+    inference: 'https://api-demo.aidaxuesheng.com',
+    iamAuthorize: 'https://platform-demo.aidaxuesheng.com',
   }),
   production: Object.freeze({
     platform: DEFAULT_PLATFORM_ORIGIN,
@@ -168,7 +168,7 @@ export interface OemSdkworkConfig {
   readonly iamClientId: string
   /**
    * Registered deep-link callback the hosted login returns through, e.g.
-   * `daxuedazi://auth/callback`. Its scheme is the desktop application's URL
+   * `aidaxuesheng://auth/callback`. Its scheme is the desktop application's URL
    * scheme from the brand manifest, so a callback from another brand never
    * reaches this application.
    */
@@ -188,6 +188,23 @@ export interface OemBrandConfig {
   readonly name: string
   /** Vendor or company name for surfaces that need it. */
   readonly companyName: string
+  /**
+   * One-line product positioning an About-style surface renders under the name.
+   * Empty keeps the interface dictionary's per-language line, which the fork
+   * ships as the deployed brand's own positioning; a deployment that renames the
+   * product states its own line here rather than editing a dictionary it does
+   * not own.
+   */
+  readonly tagline: string
+  /**
+   * Stable product key the deployment reports to platform collectors.
+   *
+   * This is the release brand's product identity, not the application-family
+   * code: an About surface shows it as 产品标识, and the application code is an
+   * internal namespace (`OEM_BRANDING_SPEC.md` §8). Empty keeps the shipped
+   * brand's key for a deployment that names none.
+   */
+  readonly productKey: string
   /**
    * Whether the login surfaces offer the "Add API Key" entry next to Sign in.
    * The SDKWork account login is the product's path, so the fallback stays
@@ -279,7 +296,13 @@ export interface OemBootConfig {
 
 /** Raw OEM fields one environment can override; every field is optional. */
 export interface OemEnvironmentOverride {
-  readonly brand?: { readonly name?: unknown; readonly companyName?: unknown; readonly showApiKeyEntry?: unknown }
+  readonly brand?: {
+    readonly name?: unknown
+    readonly companyName?: unknown
+    readonly tagline?: unknown
+    readonly productKey?: unknown
+    readonly showApiKeyEntry?: unknown
+  }
   readonly ui?: {
     readonly sceneSwitcher?: unknown
     readonly skillTags?: unknown
@@ -406,6 +429,8 @@ export function defaultOemConfig(
     brand: {
       name: binding.brandName ?? DEFAULT_BRAND_NAME,
       companyName: binding.companyName ?? DEFAULT_COMPANY_NAME,
+      tagline: '',
+      productKey: '',
       showApiKeyEntry: false,
     },
     ui: { sceneSwitcher: false, skillTags: false, appStore: false, templateLibrary: false, demandHall: false },
@@ -464,6 +489,51 @@ function brandText(value: string | undefined, where: string, fallback: string): 
   if (text.length > 64) throw new Error(`oem: ${where} must be at most 64 characters`)
   // Control characters would corrupt native window titles and locale copy.
   if (/[\u0000-\u001f\u007f]/u.test(text)) throw new Error(`oem: ${where} must not contain control characters`)
+  return text
+}
+
+/**
+ * Resolve the deployment's one-line product positioning.
+ *
+ * Unlike the brand name, an absent tagline is a valid state: the interface
+ * dictionary then renders its own per-language line for the shipped brand, so a
+ * profile that names no positioning never pins every language to one string.
+ * @param value - declared profile value, or undefined for the dictionary line.
+ * @param where - field path named in validation errors.
+ * @param fallback - underlying default (empty unless a binding supplied one).
+ * @returns the trimmed line, or an empty string for "keep the dictionary line".
+ * @throws Error when the line is longer than an About surface can render or
+ *   carries control characters.
+ */
+function brandTagline(value: string | undefined, where: string, fallback: string): string {
+  const text = (value ?? fallback).trim()
+  if (text === '') return ''
+  if (text.length > 160) throw new Error(`oem: ${where} must be at most 160 characters`)
+  if (/[\u0000-\u001f\u007f]/u.test(text)) throw new Error(`oem: ${where} must not contain control characters`)
+  return text
+}
+
+/** Product keys are lower-case identifiers, like every SDKWork product key. */
+const PRODUCT_KEY_PATTERN = /^[a-z][a-z0-9._-]{0,63}$/u
+
+/**
+ * Resolve the deployment's product key.
+ *
+ * An absent key keeps the shipped brand's key: the About surface then renders
+ * the brand manifest's own key rather than the application-family code, which
+ * stays a technical namespace.
+ * @param value - declared profile value, or undefined for the shipped key.
+ * @param where - field path named in validation errors.
+ * @param fallback - underlying default (empty unless a binding supplied one).
+ * @returns the trimmed key, or an empty string for "use the shipped brand's key".
+ * @throws Error when the value is not a lower-case product key.
+ */
+function brandProductKey(value: string | undefined, where: string, fallback: string): string {
+  const text = (value ?? fallback).trim()
+  if (text === '') return ''
+  if (!PRODUCT_KEY_PATTERN.test(text)) {
+    throw new Error(`oem: ${where} must be a lower-case product key (letters, digits, ".", "_", "-")`)
+  }
   return text
 }
 
@@ -724,7 +794,7 @@ export function resolveOemConfig(
       if ([DEFAULT_PLATFORM_ORIGIN, DEFAULT_INFERENCE_ORIGIN, DEFAULT_IAM_BASE_URL,
         DEFAULT_IAM_AUTHORIZE_BASE_URL].includes(origin)) {
         throw new Error(
-          `oem: ${field} cannot target a production BirdCoder endpoint in a ${environment} launch;`
+          `oem: ${field} cannot target a production deployment endpoint in a ${environment} launch;`
           + ' move that value under environments.production',
         )
       }
@@ -806,6 +876,12 @@ export function resolveOemConfig(
       name: brandText(optionalString(brand, 'name', 'brand.name'), 'brand.name', defaults.brand.name),
       companyName: brandText(
         optionalString(brand, 'companyName', 'brand.companyName'), 'brand.companyName', defaults.brand.companyName,
+      ),
+      tagline: brandTagline(optionalString(brand, 'tagline', 'brand.tagline'), 'brand.tagline', defaults.brand.tagline),
+      productKey: brandProductKey(
+        optionalString(brand, 'productKey', 'brand.productKey'),
+        'brand.productKey',
+        defaults.brand.productKey,
       ),
       showApiKeyEntry: optionalBoolean(brand, 'showApiKeyEntry', 'brand.showApiKeyEntry')
         ?? defaults.brand.showApiKeyEntry,

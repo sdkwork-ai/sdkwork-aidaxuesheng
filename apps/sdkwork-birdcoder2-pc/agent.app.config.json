@@ -286,7 +286,7 @@
   },
   "environments": {
     "production": {
-      "accessUrl": "https://sdkwork-birdcoder2-pc.production.sdkwork.com/"
+      "accessUrl": "https://harness.aidaxuesheng.com/"
     }
   }
 }

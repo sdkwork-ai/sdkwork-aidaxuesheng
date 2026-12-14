@@ -48,11 +48,11 @@ export interface BotBrandProfile {
 /** The brand this repository ships without configuration. */
 export const BIRDCODER_BRAND: BotBrandProfile = {
   key: 'birdcoder',
-  displayName: 'BirdCoder',
-  relayUrl: 'https://api.birdcoder.com/v1',
+  displayName: 'AI学伴',
+  relayUrl: 'https://api.aidaxuesheng.com/v1',
   iconDataUrl: BIRDCODER_PROVIDER_ICON,
   defaultModel: 'deepseek/deepseek-flash',
-  homeDirName: '.birdcoder',
+  homeDirName: '.aidaxuesheng',
   credentialEnv: 'BIRDCODER_API_KEY',
   tokenEnv: 'BIRDCODER_AUTH_TOKEN',
   models: BIRDCODER_MODEL_IDS,
@@ -63,7 +63,7 @@ export interface ShellBrandFacts {
   readonly key?: string | undefined
   readonly displayName?: string | undefined
   readonly homeDirName?: string | undefined
-  /** The product's own gateway, e.g. `https://api.birdcoder.com/app/v3/...`. */
+  /** The product's own gateway, e.g. `https://api.aidaxuesheng.com/app/v3/...`. */
   readonly gatewayUrl?: string | undefined
   /**
    * Variable the embedded application reads this brand's relay credential from.

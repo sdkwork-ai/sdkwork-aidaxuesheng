@@ -64,7 +64,7 @@ interface AssembleOptions {
   readonly input: string
   /** Clean destination for the exact GitHub Release asset set. */
   readonly output: string
-  /** Version named by the `sdkwork-daxuedazi-v<version>` tag. */
+  /** Version named by the `sdkwork-aidaxuesheng-v<version>` tag. */
   readonly version: string
 }
 
@@ -278,7 +278,7 @@ export function desktopReleaseArtifacts(): readonly string[] {
  * tree beside its installers, and only files reach the GitHub Release.
  * @param artifact - Actions artifact directory name, as `DESKTOP_TARGETS` spells it.
  * @param directory - Packaged target output directory.
- * @param version - Version the `sdkwork-daxuedazi-v<version>` tag names.
+ * @param version - Version the `sdkwork-aidaxuesheng-v<version>` tag names.
  * @param tolerated - Extra filenames to ignore, for electron-builder bookkeeping.
  * @returns The expected filenames, sorted.
  */
@@ -373,7 +373,7 @@ function validateContainerArtifacts(input: string, version: string): Map<string,
 
 /**
  * Return the exact public assets for one release version.
- * @param version - release version without the `sdkwork-daxuedazi-v` prefix.
+ * @param version - release version without the `sdkwork-aidaxuesheng-v` prefix.
  * @returns Sorted asset basenames, including the aggregate checksum file.
  */
 export function expectedReleaseAssetNames(version: string): string[] {

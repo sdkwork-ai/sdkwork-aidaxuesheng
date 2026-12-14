@@ -6,10 +6,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished } from 'vitest'
 import {
-  PRODUCT_TOKEN,
+  BRAND_TOKEN,
   readInstallerLocales,
   renderInstallerProductHeader,
   renderInstallerStrings,
+  SHIPPED_PRODUCT_NAME,
 } from '../scripts/installer-locales.mjs'
 
 function fixture(): string {
@@ -29,7 +30,8 @@ it('generates Japanese NSIS strings from the same files that select packaged lan
   expect(source).toContain('LangString INSTALLER_NATIVE_PROGRESS ${LANG_JAPANESE} "インストールを準備しています… %d%%"')
   expect(source).toContain('!ifdef LANG_JAPANESE\n')
   expect(source.match(/^LangString INSTALLER_UPDATE_WAIT /gmu)).toHaveLength(8)
-  expect(source.match(/^LangString /gmu)).toHaveLength(locales.reduce((count, locale) => count + Object.keys(locale.strings).length, 0))
+  // One line per translated key, plus the localized application name NSIS chrome reads.
+  expect(source.match(/^LangString /gmu)).toHaveLength(locales.reduce((count, locale) => count + Object.keys(locale.strings).length + 1, 0))
   const japanese = locales.filter(locale => locale.id === 'ja_JP')
   expect(renderInstallerStrings(japanese)).not.toContain('${LANG_ENGLISH}')
 })
@@ -65,14 +67,29 @@ it('renders the selected brand name into every product mention', () => {
   const locales = readInstallerLocales()
   // The resources carry a token, so no language ships a hard-coded product name.
   expect(locales.flatMap(locale => Object.values(locale.strings)).join('\n')).not.toContain('BirdCoder')
-  expect(renderInstallerStrings(locales)).toContain('LangString INSTALLER_RUNNING ${LANG_ENGLISH} "BirdCoder is running.')
+  expect(renderInstallerStrings(locales)).toContain(`LangString INSTALLER_RUNNING \${LANG_ENGLISH} "${SHIPPED_PRODUCT_NAME} is running.`)
   const oem = renderInstallerStrings(locales, 'Acme Coder')
-  expect(oem).not.toContain(PRODUCT_TOKEN)
+  expect(oem).not.toContain(BRAND_TOKEN)
   expect(oem).toContain('"Acme Coder is running.')
   expect(oem).toContain('无法启动 Acme Coder')
-  expect(oem).toContain('当前设备在多个位置安装了 Acme Coder')
-  expect(oem).toContain('{LANG_ENGLISH} "Acme Coder is installed in multiple locations"'.replace('{LANG', '${LANG'))
-  expect(() => renderInstallerStrings(locales, '   ')).toThrow(/product name must not be empty/)
+  expect(oem).toContain('请选择空文件夹，或 Acme Coder 原来的安装目录')
+  expect(() => renderInstallerStrings(locales, '   ')).toThrow(/no brand display name/u)
+})
+
+it('resolves the installed application name once per installer language', () => {
+  const locales = readInstallerLocales()
+  const seen: string[] = []
+  const source = renderInstallerStrings(locales, (id) => {
+    seen.push(id)
+    return `Name-${id}`
+  })
+  expect(seen).toEqual(locales.map(locale => locale.id))
+  for (const locale of locales) {
+    expect(source).toContain(`LangString INSTALLER_APP_NAME \${LANG_${locale.nsisLanguage}} "Name-${locale.id}"`)
+  }
+  // The same per-language value also replaces the `{brand}` copy placeholder.
+  expect(source).toContain('Name-zh_CN 正在运行')
+  expect(source).not.toContain(BRAND_TOKEN)
 })
 
 it('renders the native helper product-name header from the selected brand', () => {

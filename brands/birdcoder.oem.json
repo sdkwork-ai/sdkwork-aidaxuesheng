@@ -1,6 +1,7 @@
 {
   "brand": {
-    "name": "BirdCoder"
+    "name": "BirdCoder",
+    "productKey": "birdcoder"
   },
   "sdkwork": {
     "iamRedirectUri": "birdcoder://auth/callback"

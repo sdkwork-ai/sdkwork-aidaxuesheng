@@ -42,9 +42,9 @@ describe('resolveOemEnvironment', () => {
   it('follows the demo lifecycle domains instead of falling back to development or production', () => {
     const demo = defaultOemConfig('demo')
     expect(demo.environment).toBe('demo')
-    expect(demo.deepseek.platformOrigin).toBe('https://platform-demo.birdcoder.com')
-    expect(demo.deepseek.inferenceOrigin).toBe('https://api-demo.birdcoder.com')
-    expect(demo.sdkwork.iamAuthorizeBaseUrl).toBe('https://platform-demo.birdcoder.com')
+    expect(demo.deepseek.platformOrigin).toBe('https://platform-demo.aidaxuesheng.com')
+    expect(demo.deepseek.inferenceOrigin).toBe('https://api-demo.aidaxuesheng.com')
+    expect(demo.sdkwork.iamAuthorizeBaseUrl).toBe('https://platform-demo.aidaxuesheng.com')
   })
 })
 
@@ -53,14 +53,14 @@ describe('resolveOemConfig', () => {
     expect(resolveOemConfig(undefined)).toEqual(defaultOemConfig())
     expect(defaultOemConfig()).toEqual({
       environment: 'production',
-      brand: { name: DEFAULT_BRAND_NAME, companyName: DEFAULT_COMPANY_NAME, showApiKeyEntry: false },
+      brand: { name: DEFAULT_BRAND_NAME, companyName: DEFAULT_COMPANY_NAME, tagline: '', productKey: '', showApiKeyEntry: false },
       ui: { sceneSwitcher: false, skillTags: false, appStore: false, templateLibrary: false, demandHall: false },
       application: { origins: [...DEFAULT_APPLICATION_ORIGINS] },
       sdkwork: {
         iamBaseUrl: 'https://api.aidaxuesheng.com',
         iamAuthorizeBaseUrl: 'https://platform.aidaxuesheng.com',
-        iamClientId: 'daxuedazi',
-        iamRedirectUri: 'daxuedazi://auth/callback',
+        iamClientId: 'aidaxuesheng',
+        iamRedirectUri: 'aidaxuesheng://auth/callback',
         iamLoopbackRedirect: false,
       },
       deepseek: {
@@ -153,16 +153,16 @@ describe('resolveOemConfig', () => {
       .toThrow(/environments\.preview is not a supported lifecycle/)
   })
 
-  it('refuses production BirdCoder endpoints in a non-production launch', () => {
+  it('refuses production deployment endpoints in a non-production launch', () => {
     expect(() => resolveOemConfig({
       deepseek: { platformOrigin: 'https://platform.aidaxuesheng.com' },
-    }, 'test', 'development')).toThrow(/cannot target a production BirdCoder endpoint/)
+    }, 'test', 'development')).toThrow(/cannot target a production deployment endpoint/)
     expect(() => resolveOemConfig({
       sdkwork: { iamAuthorizeBaseUrl: 'https://platform.aidaxuesheng.com' },
-    }, 'test', 'staging')).toThrow(/cannot target a production BirdCoder endpoint/)
+    }, 'test', 'staging')).toThrow(/cannot target a production deployment endpoint/)
     expect(() => resolveOemConfig({
       sdkwork: { iamBaseUrl: 'https://api.aidaxuesheng.com' },
-    }, 'test', 'testing')).toThrow(/cannot target a production BirdCoder endpoint/)
+    }, 'test', 'testing')).toThrow(/cannot target a production deployment endpoint/)
   })
 
   it('maps testing and staging to their own -test / -staging domains', () => {
@@ -197,8 +197,8 @@ describe('resolveOemConfig', () => {
     expect(config.sdkwork).toEqual({
       iamBaseUrl: 'https://iam.acme.test',
       iamAuthorizeBaseUrl: 'https://platform.acme.test',
-      iamClientId: 'daxuedazi',
-      iamRedirectUri: 'daxuedazi://auth/callback',
+      iamClientId: 'aidaxuesheng',
+      iamRedirectUri: 'aidaxuesheng://auth/callback',
       iamLoopbackRedirect: false,
     })
     expect(() => resolveOemConfig({ sdkwork: { iamBaseUrl: 'http://iam.acme.test' } }))
@@ -307,21 +307,21 @@ describe('resolveOemConfig', () => {
     // Two brands built from the same sources: this fork and its derivative.
     // Neither needs a profile, and neither can be handed the other's login
     // identity. A brand that names no identity keeps the shipped brand's pair.
-    const daxuedazi = resolveOemConfig(undefined, 'oem defaults', 'production', 'daxuedazi')
-    expect(daxuedazi.sdkwork.iamClientId).toBe('daxuedazi')
-    expect(daxuedazi.sdkwork.iamRedirectUri).toBe('daxuedazi://auth/callback')
+    const aidaxuesheng = resolveOemConfig(undefined, 'oem defaults', 'production', 'aidaxuesheng')
+    expect(aidaxuesheng.sdkwork.iamClientId).toBe('aidaxuesheng')
+    expect(aidaxuesheng.sdkwork.iamRedirectUri).toBe('aidaxuesheng://auth/callback')
     // The IAM origins stay the deployment's: one platform serves every brand.
-    expect(daxuedazi.sdkwork.iamBaseUrl).toBe('https://api.aidaxuesheng.com')
-    expect(daxuedazi.sdkwork.iamAuthorizeBaseUrl).toBe('https://platform.aidaxuesheng.com')
+    expect(aidaxuesheng.sdkwork.iamBaseUrl).toBe('https://api.aidaxuesheng.com')
+    expect(aidaxuesheng.sdkwork.iamAuthorizeBaseUrl).toBe('https://platform.aidaxuesheng.com')
     // A profile naming the same brand is accepted unchanged.
     const declared = resolveOemConfig(
-      { sdkwork: { iamClientId: 'daxuedazi', iamRedirectUri: 'daxuedazi://auth/callback' } },
+      { sdkwork: { iamClientId: 'aidaxuesheng', iamRedirectUri: 'aidaxuesheng://auth/callback' } },
       'profile',
       'production',
-      'daxuedazi',
+      'aidaxuesheng',
     )
-    expect(declared.sdkwork.iamClientId).toBe('daxuedazi')
-    expect(declared.sdkwork.iamRedirectUri).toBe('daxuedazi://auth/callback')
+    expect(declared.sdkwork.iamClientId).toBe('aidaxuesheng')
+    expect(declared.sdkwork.iamRedirectUri).toBe('aidaxuesheng://auth/callback')
     // A derivative brand derives its client id from its scheme when the
     // profile declares none.
     const acme = resolveOemConfig(
@@ -362,16 +362,16 @@ describe('resolveOemConfig', () => {
     // The mix that broke a BirdCoder install, mirrored for this fork's brand:
     // another brand's client id on this brand's deep-link callback.
     expect(() => resolveOemConfig({ sdkwork: { iamClientId: 'birdcoder' } }))
-      .toThrow(/sdkwork\.iamClientId is "birdcoder".*"daxuedazi"/)
+      .toThrow(/sdkwork\.iamClientId is "birdcoder".*"aidaxuesheng"/)
     expect(() => resolveOemConfig({ sdkwork: { iamRedirectUri: 'birdcoder://auth/callback' } }))
-      .toThrow(/sdkwork\.iamRedirectUri is "birdcoder:\/\/auth\/callback".*"daxuedazi"/)
+      .toThrow(/sdkwork\.iamRedirectUri is "birdcoder:\/\/auth\/callback".*"aidaxuesheng"/)
     // An internally consistent pair still may not move the brand scheme.
     expect(() => resolveOemConfig(
       { sdkwork: { iamClientId: 'acme', iamRedirectUri: 'acme://auth/callback' } },
     )).toThrow(/sdkwork\.iamRedirectUri/)
     // The scheme the packaged shell reports decides the accepted identity.
     expect(() => resolveOemConfig(
-      { sdkwork: { iamClientId: 'daxuedazi', iamRedirectUri: 'acme://auth/callback' } },
+      { sdkwork: { iamClientId: 'aidaxuesheng', iamRedirectUri: 'acme://auth/callback' } },
       'profile',
       'production',
       'acme',
@@ -413,7 +413,7 @@ describe('resolveOemConfig', () => {
       brand: { name: ' Acme Coder ', companyName: 'Acme' },
       deepseek: { platformOrigin: 'https://platform.acme.test', inferenceOrigin: 'https://gateway.acme.test' },
     })
-    expect(config.brand).toEqual({ name: 'Acme Coder', companyName: 'Acme', showApiKeyEntry: false })
+    expect(config.brand).toEqual({ name: 'Acme Coder', companyName: 'Acme', tagline: '', productKey: '', showApiKeyEntry: false })
     expect(config.deepseek).toMatchObject({
       platformOrigin: 'https://platform.acme.test',
       inferenceOrigin: 'https://gateway.acme.test',
@@ -432,6 +432,37 @@ describe('resolveOemConfig', () => {
     }, 'oem.json', 'testing').brand.showApiKeyEntry).toBe(true)
     expect(() => resolveOemConfig({ brand: { showApiKeyEntry: 'yes' } }))
       .toThrow(/brand\.showApiKeyEntry must be a boolean/)
+  })
+
+  it('carries the deployment positioning, leaving the dictionary line when it names none', () => {
+    // No profile names no positioning: the About surface keeps its own
+    // per-language line for the shipped brand instead of one pinned string.
+    expect(resolveOemConfig(undefined).brand.tagline).toBe('')
+    expect(resolveOemConfig({ brand: { tagline: '  Learning companion  ' } }).brand.tagline)
+      .toBe('Learning companion')
+    expect(resolveOemConfig({
+      brand: { tagline: 'Root line' },
+      environments: { testing: { brand: { tagline: 'Test line' } } },
+    }, 'oem.json', 'testing').brand.tagline).toBe('Test line')
+    expect(() => resolveOemConfig({ brand: { tagline: 'x'.repeat(161) } }))
+      .toThrow(/brand\.tagline must be at most 160 characters/)
+    expect(() => resolveOemConfig({ brand: { tagline: 'bad\u0000line' } }))
+      .toThrow(/brand\.tagline must not contain control characters/)
+  })
+
+  it('carries the deployment product key, leaving the shipped brand key when it names none', () => {
+    expect(resolveOemConfig(undefined).brand.productKey).toBe('')
+    expect(resolveOemConfig({ brand: { productKey: ' acme-learning ' } }).brand.productKey).toBe('acme-learning')
+    expect(resolveOemConfig({
+      brand: { productKey: 'root-key' },
+      environments: { testing: { brand: { productKey: 'test-key' } } },
+    }, 'oem.json', 'testing').brand.productKey).toBe('test-key')
+    // The loader validates the key's shape; which key a deployment reports is
+    // its own product decision (the branding gate names the shipped one).
+    for (const value of ['AI学伴', 'Bad Key', 'bad key']) {
+      expect(() => resolveOemConfig({ brand: { productKey: value } }))
+        .toThrow(/brand\.productKey must be a lower-case product key/)
+    }
   })
 
   it('hides the scene chrome unless a deployment opts in, per lifecycle too', () => {
@@ -581,13 +612,13 @@ describe('oemBootConfig', () => {
     })
     expect(oemBootConfig(config)).toEqual({
       environment: 'production',
-      brand: { name: 'Acme', companyName: DEFAULT_COMPANY_NAME, showApiKeyEntry: false },
+      brand: { name: 'Acme', companyName: DEFAULT_COMPANY_NAME, tagline: '', productKey: '', showApiKeyEntry: false },
       ui: { sceneSwitcher: false, skillTags: false, appStore: false, templateLibrary: false, demandHall: false },
       sdkwork: {
         iamBaseUrl: 'https://api.aidaxuesheng.com',
         iamAuthorizeBaseUrl: 'https://platform.aidaxuesheng.com',
-        iamClientId: 'daxuedazi',
-        iamRedirectUri: 'daxuedazi://auth/callback',
+        iamClientId: 'aidaxuesheng',
+        iamRedirectUri: 'aidaxuesheng://auth/callback',
         iamLoopbackRedirect: false,
       },
     })
@@ -628,7 +659,7 @@ describe('the selected OEM binding supplies the deployment defaults', () => {
       SDKWORK_OEM_IAM_BASE_URL: 'https://api-dev.sdkwork.com',
     })
     expect(config.sdkwork.iamBaseUrl).toBe('https://api-dev.sdkwork.com')
-    expect(config.sdkwork.iamAuthorizeBaseUrl).toBe('http://platform-dev.birdcoder.com')
+    expect(config.sdkwork.iamAuthorizeBaseUrl).toBe('http://platform-dev.aidaxuesheng.com')
     expect(config.brand.name).toBe('BirdCoder')
   })
 

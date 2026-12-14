@@ -122,14 +122,14 @@ describe('resolveDataDirectory', () => {
   it('keeps each brand\'s packaged workspace inside its own brand home', () => {
     // Two installed brands sharing `~/.openmausbot` would contend for its lease and
     // read each other's bots and provider rows, so the brand home owns it instead.
-    const first = resolveDataDirectory({ userData: '/user', environment: {}, brandHome: '/home/.daxuedazi' })
+    const first = resolveDataDirectory({ userData: '/user', environment: {}, brandHome: '/home/.aidaxuesheng' })
     const second = resolveDataDirectory({ userData: '/user', environment: {}, brandHome: '/home/.birdcoder' })
-    expect(first).toBe(join('/home/.daxuedazi', 'openmausbot-data'))
+    expect(first).toBe(join('/home/.aidaxuesheng', 'openmausbot-data'))
     expect(second).toBe(join('/home/.birdcoder', 'openmausbot-data'))
     expect(first).not.toBe(second)
     expect(first).not.toBe(join(homedir(), '.openmausbot'))
     // A source lane keeps its own userData workspace regardless of the brand home.
-    expect(resolveDataDirectory({ userData: '/user', environment: {}, brandHome: '/home/.daxuedazi', separate: true }))
+    expect(resolveDataDirectory({ userData: '/user', environment: {}, brandHome: '/home/.aidaxuesheng', separate: true }))
       .toBe(join('/user', 'openmausbot-data'))
   })
 })

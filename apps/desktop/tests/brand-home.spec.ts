@@ -18,14 +18,14 @@ import { applyBrandBootstrap, applyBrandHome, resolveRuntimeBrand } from '../src
 /** The brand this checkout ships. */
 const SHIPPED = parseBrandManifest({
   schemaVersion: 1,
-  key: 'daxuedazi',
-  displayName: 'daxuedazi',
+  key: 'aidaxuesheng',
+  displayName: 'aidaxuesheng',
   companyName: 'SDKWork',
-  home: { dirName: '.daxuedazi' },
+  home: { dirName: '.aidaxuesheng' },
   desktop: {
-    appId: 'com.sdkwork.daxuedazi', releaseRepository: 'sdkwork-ai/sdkwork-daxuedazi', productName: 'daxuedazi',
-    executableName: 'daxuedazi', protocol: 'daxuedazi', commandName: 'daxuedazi', registryKey: 'DaXueDaZi',
-    updaterCacheDirName: 'daxuedazi-updater', artifactPrefix: 'daxuedazi', webPort: 19400,
+    appId: 'com.aidaxuesheng.app', releaseRepository: 'sdkwork-ai/sdkwork-aidaxuesheng', productName: 'aidaxuesheng',
+    executableName: 'aidaxuesheng', protocol: 'aidaxuesheng', commandName: 'aidaxuesheng', registryKey: 'AiDaXueSheng',
+    updaterCacheDirName: 'aidaxuesheng-updater', artifactPrefix: 'aidaxuesheng', webPort: 19400,
   },
 })
 
@@ -58,7 +58,7 @@ it('keeps an explicit DSH_HOME and creates no home', () => {
   const result = applyBrandHome({ brand: SHIPPED, env, homeDirectory: home, files })
   expect(result).toEqual({ home: join(home, 'elsewhere'), source: 'env' })
   expect(files.created).toEqual([])
-  expect(existsSync(join(home, '.daxuedazi'))).toBe(false)
+  expect(existsSync(join(home, '.aidaxuesheng'))).toBe(false)
 })
 
 it('creates an empty brand home on the first packaged launch and leaves the upstream home alone', () => {
@@ -73,9 +73,9 @@ it('creates an empty brand home on the first packaged launch and leaves the upst
     homeDirectory: home,
     warn: (line) => { warnings.push(line) },
   })
-  expect(result).toEqual({ home: join(home, '.daxuedazi'), source: 'brand' })
-  expect(env.DSH_HOME).toBe(join(home, '.daxuedazi'))
-  expect(readdirSync(join(home, '.daxuedazi'))).toEqual([])
+  expect(result).toEqual({ home: join(home, '.aidaxuesheng'), source: 'brand' })
+  expect(env.DSH_HOME).toBe(join(home, '.aidaxuesheng'))
+  expect(readdirSync(join(home, '.aidaxuesheng'))).toEqual([])
   expect(readdirSync(join(home, '.dsh'))).toEqual(['credentials.yaml'])
   expect(readFileSync(join(home, '.dsh', 'credentials.yaml'), 'utf8')).toBe('upstream')
   expect(warnings).toEqual([])
@@ -83,14 +83,14 @@ it('creates an empty brand home on the first packaged launch and leaves the upst
 
 it('reuses an existing brand home without rewriting it', () => {
   const home = operatingSystemHome()
-  mkdirSync(join(home, '.daxuedazi'))
-  writeFileSync(join(home, '.daxuedazi', 'credentials.yaml'), 'brand')
+  mkdirSync(join(home, '.aidaxuesheng'))
+  writeFileSync(join(home, '.aidaxuesheng', 'credentials.yaml'), 'brand')
   const files = recordingFiles()
   const env: Record<string, string | undefined> = {}
   const result = applyBrandHome({ brand: SHIPPED, env, homeDirectory: home, files })
-  expect(result).toEqual({ home: join(home, '.daxuedazi'), source: 'brand' })
+  expect(result).toEqual({ home: join(home, '.aidaxuesheng'), source: 'brand' })
   expect(files.created).toEqual([])
-  expect(readFileSync(join(home, '.daxuedazi', 'credentials.yaml'), 'utf8')).toBe('brand')
+  expect(readFileSync(join(home, '.aidaxuesheng', 'credentials.yaml'), 'utf8')).toBe('brand')
 })
 
 it('keeps the brand home when it cannot be created, and reports it', () => {
@@ -104,8 +104,8 @@ it('keeps the brand home when it cannot be created, and reports it', () => {
     files: recordingFiles(new Error('EACCES')),
     warn: (line) => { warnings.push(line) },
   })
-  expect(result).toEqual({ home: join(home, '.daxuedazi'), source: 'brand' })
-  expect(env.DSH_HOME).toBe(join(home, '.daxuedazi'))
+  expect(result).toEqual({ home: join(home, '.aidaxuesheng'), source: 'brand' })
+  expect(env.DSH_HOME).toBe(join(home, '.aidaxuesheng'))
   expect(warnings).toHaveLength(1)
   expect(warnings[0]).toContain('could not create')
 })
@@ -114,15 +114,15 @@ it('applies nothing outside an installed application or the development launcher
   const home = operatingSystemHome()
   const env: Record<string, string | undefined> = {}
   const brand = resolveRuntimeBrand({ appPath: 'desktop-test-app', resourcesPath: 'relative-resources', env })
-  expect(brand.key).toBe('daxuedazi')
+  expect(brand.key).toBe('aidaxuesheng')
   expect(applyBrandBootstrap({ brand, packaged: false, env, resourcesPath: 'relative-resources', homeDirectory: home }))
     .toEqual({ brand, home: undefined })
   expect(env.DSH_HOME).toBeUndefined()
   // The scheme and the reverse-domain id are manifest data, not user data: they
   // travel even when this launch applies no home, so the Host still resolves
   // this brand's OAuth identity.
-  expect(env.DSH_BRAND_PROTOCOL).toBe('daxuedazi')
-  expect(env.DSH_BRAND_APP_ID).toBe('com.sdkwork.daxuedazi')
+  expect(env.DSH_BRAND_PROTOCOL).toBe('aidaxuesheng')
+  expect(env.DSH_BRAND_APP_ID).toBe('com.aidaxuesheng.app')
 })
 
 it('reads a packaged brand manifest, creates its home, and defaults the OEM profile', () => {
@@ -179,38 +179,38 @@ it('gives each brand its own OAuth login identity and refuses the other brand\'s
   const home = operatingSystemHome()
   const resources = join(home, 'resources')
   mkdirSync(resources)
-  mkdirSync(join(home, '.daxuedazi'))
+  mkdirSync(join(home, '.aidaxuesheng'))
   // A brand that is a derivative of this repository: same sources, own scheme.
   writeFileSync(join(resources, 'brand.json'), JSON.stringify({
-    schemaVersion: 1, key: 'daxuedazi', displayName: 'DaXueDaZi', companyName: 'SDKWork', home: { dirName: '.daxuedazi' },
+    schemaVersion: 1, key: 'aidaxuesheng', displayName: 'AiDaXueSheng', companyName: 'SDKWork', home: { dirName: '.aidaxuesheng' },
     desktop: {
-      appId: 'com.sdkwork.daxuedazi', releaseRepository: 'sdkwork-ai/sdkwork-daxuedazi',
-      productName: 'DaXueDaZi', executableName: 'daxuedazi', protocol: 'daxuedazi',
-      commandName: 'daxuedazi', registryKey: 'DaXueDaZi', updaterCacheDirName: 'daxuedazi-updater',
-      artifactPrefix: 'daxuedazi', webPort: 19400,
+      appId: 'com.aidaxuesheng.app', releaseRepository: 'sdkwork-ai/sdkwork-aidaxuesheng',
+      productName: 'AiDaXueSheng', executableName: 'aidaxuesheng', protocol: 'aidaxuesheng',
+      commandName: 'aidaxuesheng', registryKey: 'AiDaXueSheng', updaterCacheDirName: 'aidaxuesheng-updater',
+      artifactPrefix: 'aidaxuesheng', webPort: 19400,
     },
   }))
   const env: Record<string, string | undefined> = { DSH_DESKTOP_DEV_APP: '1' }
   const brand = resolveRuntimeBrand({ resourcesPath: resources, env })
   applyBrandBootstrap({ brand, packaged: false, env, resourcesPath: resources, homeDirectory: home })
-  expect(env.DSH_BRAND_PROTOCOL).toBe('daxuedazi')
-  expect(env.DSH_BRAND_APP_ID).toBe('com.sdkwork.daxuedazi')
+  expect(env.DSH_BRAND_PROTOCOL).toBe('aidaxuesheng')
+  expect(env.DSH_BRAND_APP_ID).toBe('com.aidaxuesheng.app')
 
   // Without a profile of its own the brand resolves its own public client and
   // callback, so a fork needs no per-brand patch to log in.
-  const profilePath = join(home, '.daxuedazi', 'oem.json')
+  const profilePath = join(home, '.aidaxuesheng', 'oem.json')
   expect(readOemConfig(profilePath, 'production', env.DSH_BRAND_PROTOCOL, env.DSH_BRAND_APP_ID).sdkwork).toMatchObject({
-    iamClientId: 'daxuedazi',
-    iamRedirectUri: 'daxuedazi://auth/callback',
+    iamClientId: 'aidaxuesheng',
+    iamRedirectUri: 'aidaxuesheng://auth/callback',
   })
 
   // RFC 8252 sections 7.1 and 8.4: the brand's reverse-domain application id is
   // the interoperable callback scheme, and the profile may name it.
   writeFileSync(profilePath, JSON.stringify({
-    sdkwork: { iamRedirectUri: 'com.sdkwork.daxuedazi://auth/callback' },
+    sdkwork: { iamRedirectUri: 'com.aidaxuesheng.app://auth/callback' },
   }))
   expect(readOemConfig(profilePath, 'production', env.DSH_BRAND_PROTOCOL, env.DSH_BRAND_APP_ID).sdkwork)
-    .toMatchObject({ iamRedirectUri: 'com.sdkwork.daxuedazi://auth/callback' })
+    .toMatchObject({ iamRedirectUri: 'com.aidaxuesheng.app://auth/callback' })
 
   // The upstream brand's identity in this home fails the launch instead of
   // opening a login whose deep link this shell can never receive.
@@ -236,7 +236,7 @@ it('renders the installed CLI launchers for a brand command and home', async () 
   const windows = readFileSync(join(directory, 'bin', 'acme.cmd'), 'utf8')
   expect(windows).toContain('acme.exe')
   expect(windows).toContain('%USERPROFILE%\\.acme')
-  expect(windows).not.toContain('daxuedazi')
+  expect(windows).not.toContain('aidaxuesheng')
   expect(windows).toContain('set "DSH_BRAND_PROTOCOL=acme"')
   expect(windows).toContain('set "DSH_BRAND_APP_ID=com.acme.harness"')
   expect(windows).not.toContain('birdcoder')

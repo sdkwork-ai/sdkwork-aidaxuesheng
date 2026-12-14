@@ -12,7 +12,8 @@ import clsx from 'clsx'
 import type { Translate } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
   BirdLogo, IconRefreshOutlineRegular,
-  IconRightUpOutlineRegular, IconWarningTriangleOutlineRegular, readOemCompanyName, useClipboardCopy,
+  IconRightUpOutlineRegular, IconWarningTriangleOutlineRegular, readOemBrandTagline, readOemCompanyName,
+  readOemProductKey, useClipboardCopy,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
   AboutDeploymentMode, AboutEnvironmentTier, AboutInstallationFacts,
@@ -50,6 +51,7 @@ export interface AboutContentProps {
 const ENVIRONMENT_KEYS: Record<AboutEnvironmentTier, AboutKey> = {
   development: 'value.environment.development',
   testing: 'value.environment.testing',
+  demo: 'value.environment.demo',
   production: 'value.environment.production',
 }
 
@@ -220,7 +222,9 @@ export function AboutContent({ t, local, installation, variant, onRefresh }: Abo
   // The registered id is the platform's answer only: this page never presents a
   // local token claim or deployment anchor as the registered application.
   const registeredAppId = application?.appId
-  const appKey = product?.appKey ?? SHIPPED_PRODUCT_APP_KEY
+  // The product key names the release brand; the application-family code stays an
+  // internal namespace. A deployment restates its own key in the OEM profile.
+  const appKey = product?.appKey ?? readOemProductKey() ?? SHIPPED_PRODUCT_APP_KEY
   const environment = application?.environment ?? local.environment
   // The deployment card is diagnostic material; a release (production)
   // environment keeps it off the end-user surface.
@@ -233,6 +237,9 @@ export function AboutContent({ t, local, installation, variant, onRefresh }: Abo
   // The platform answers for a registered installation; an OEM deployment's own
   // profile supplies the publisher before the platform does.
   const vendor = product?.vendor ?? readOemCompanyName()
+  // The deployment's own positioning wins; without one the dictionary renders
+  // the shipped brand's per-language line, never the reference product's.
+  const tagline = readOemBrandTagline() ?? t('hero.tagline')
   const shortCommit = local.commit === undefined ? undefined : local.commit.slice(0, 7)
   const commitLabel = shortCommit === undefined
     ? undefined
@@ -252,7 +259,7 @@ export function AboutContent({ t, local, installation, variant, onRefresh }: Abo
               {version === undefined ? t('version.unknown') : t('version.chip', { version })}
             </span>
           </div>
-          <p className={css.tagline}>{t('hero.tagline')}</p>
+          <p className={css.tagline}>{tagline}</p>
           <span className={clsx(css.status, css[`status_${installation.phase}`])}>
             <span className={css.statusDot} aria-hidden="true" />
             {t(statusKey(installation))}

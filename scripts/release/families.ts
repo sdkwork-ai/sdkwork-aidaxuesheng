@@ -366,7 +366,7 @@ class DshFamily extends ReleaseFamily {
   // registry publication), consumed by container-release.yml. Tags published
   // under the former `birdcoder-v` prefix stay accepted so a rewriting rebuild
   // of an older release still verifies.
-  readonly tagPrefix = 'sdkwork-daxuedazi-v'
+  readonly tagPrefix = 'sdkwork-aidaxuesheng-v'
   override readonly legacyTagPrefixes = ['birdcoder-v', 'dsh-v'] as const
 
   /** Require current artifacts from a complete official client build. */

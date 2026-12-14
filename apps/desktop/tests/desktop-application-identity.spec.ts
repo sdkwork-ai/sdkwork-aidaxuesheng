@@ -67,7 +67,7 @@ function packagedApplication(manifest: Record<string, unknown>, updater?: string
 it('reads an entry back out of a packaged archive', () => {
   const resources = packagedApplication({ name: '@deepseek-ai/dsh-desktop', productName: DESKTOP_PRODUCT_NAME })
   expect(JSON.parse(readAsarEntry(join(resources, 'app.asar'), 'package.json').toString('utf8')))
-    .toMatchObject({ productName: 'daxuedazi' })
+    .toMatchObject({ productName: 'aidaxuesheng' })
 })
 
 it('names the updater cache the packaged configuration carries', () => {
@@ -118,7 +118,7 @@ it('refuses a GitHub update feed that names another product release repository',
   const foreign = packagedApplication({ name: '@deepseek-ai/dsh-desktop', productName: DESKTOP_PRODUCT_NAME },
     undefined, repository('sdkwork-ai', 'sdkwork-birdcoder2'))
   expect(() => { verifyPackagedApplicationIdentity(foreign, {
-    productName: DESKTOP_PRODUCT_NAME, releaseRepository: 'sdkwork-ai/sdkwork-daxuedazi',
+    productName: DESKTOP_PRODUCT_NAME, releaseRepository: 'sdkwork-ai/sdkwork-aidaxuesheng',
   }) }).toThrow(/would install another product/u)
   // The same artifact is correct for the brand that publishes there.
   expect(() => { verifyPackagedApplicationIdentity(foreign, {
@@ -128,18 +128,18 @@ it('refuses a GitHub update feed that names another product release repository',
 
 it('ships the product name Electron reads in the application manifest and the builder configuration', async () => {
   const manifest: unknown = JSON.parse(source('package.json'))
-  expect(manifest).toMatchObject({ productName: 'daxuedazi' })
+  expect(manifest).toMatchObject({ productName: 'aidaxuesheng' })
 
   const { createElectronBuilderConfig } = await import('../scripts/electron-builder-config.mjs')
   const config = createElectronBuilderConfig({
-    DSH_DESKTOP_APP_ID: 'com.sdkwork.daxuedazi',
+    DSH_DESKTOP_APP_ID: 'com.aidaxuesheng.app',
     // The unsigned lane is what the release ships; signing is covered by the macOS specs.
     DSH_DESKTOP_UNSIGNED: '1',
     DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN: 'https://policy.example.com',
     DSH_DESKTOP_MANDATORY_UPDATE_CONFIG: JSON.stringify({ allowedAuthOrigins: ['https://login.example.com'] }),
   }, 'win32', 'x64')
   expect(config.productName).toBe(DESKTOP_PRODUCT_NAME)
-  expect(config.protocols).toEqual([{ name: DESKTOP_PRODUCT_NAME, schemes: [DESKTOP_PROTOCOL_SCHEME, 'com.sdkwork.daxuedazi'] }])
+  expect(config.protocols).toEqual([{ name: DESKTOP_PRODUCT_NAME, schemes: [DESKTOP_PROTOCOL_SCHEME, 'com.aidaxuesheng.app'] }])
 })
 
 it('registers its own URL scheme in the shell and in the development bundle', () => {
@@ -156,10 +156,10 @@ it('registers its own URL scheme in the shell and in the development bundle', ()
 
 it('installs its own desktop command, launcher and ownership records', () => {
   // The launchers must name the executable this application ships; upstream's
-  // `DeepSeek Harness.exe` never exists in a daxuedazi installation. Both shipped
+  // `DeepSeek Harness.exe` never exists in a aidaxuesheng installation. Both shipped
   // launchers are the templates `prepare-cli.ts` rewrites for the selected brand.
-  expect(source('cli/daxuedazi')).toContain('MacOS/daxuedazi')
-  expect(source(`cli/${DESKTOP_CLI_COMMAND_NAME}.cmd`)).toContain('daxuedazi.exe')
+  expect(source('cli/aidaxuesheng')).toContain('MacOS/aidaxuesheng')
+  expect(source(`cli/${DESKTOP_CLI_COMMAND_NAME}.cmd`)).toContain('aidaxuesheng.exe')
   expect(source('scripts/prepare-cli.ts')).toContain('brand.desktop.commandName')
   expect(source('src/command-manager-entry.ts')).toContain('brand.desktop.commandName')
   expect(source('src/command-management.ts')).toContain('this.options.commandName')

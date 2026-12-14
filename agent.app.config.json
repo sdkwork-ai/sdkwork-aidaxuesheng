@@ -17,7 +17,7 @@
     "identifiers": {
       "packageName": null,
       "bundleId": null,
-      "desktopAppId": "com.sdkwork.daxuedazi",
+      "desktopAppId": "com.aidaxuesheng.app",
       "containerImage": "registry.sdkwork.com/apps/sdkwork-birdcoder2"
     }
   },
@@ -39,9 +39,9 @@
   "oauth": {
     "relyingParty": {
       "enabled": true,
-      "clientId": "daxuedazi",
+      "clientId": "aidaxuesheng",
       "redirectUris": [
-        "daxuedazi://auth/callback",
+        "aidaxuesheng://auth/callback",
         "http://127.0.0.1:0/auth/callback"
       ],
       "allowedScopes": [
@@ -74,16 +74,16 @@
   },
   "environments": {
     "test": {
-      "accessUrl": "https://birdcoder2-test.sdkwork.com/"
+      "accessUrl": "https://harness-test.aidaxuesheng.com/"
     },
     "staging": {
-      "accessUrl": "https://birdcoder2-staging.sdkwork.com/"
+      "accessUrl": "https://harness-staging.aidaxuesheng.com/"
     },
     "demo": {
-      "accessUrl": "https://birdcoder2-demo.sdkwork.com/"
+      "accessUrl": "https://harness-demo.aidaxuesheng.com/"
     },
     "production": {
-      "accessUrl": "https://birdcoder2.sdkwork.com/"
+      "accessUrl": "https://harness.aidaxuesheng.com/"
     }
   },
   "media": {
@@ -198,7 +198,7 @@
       "packages": [
         {
           "id": "linux-x64-cloud-server-tar-gz",
-          "name": "Sdkwork Birdcoder cloud server archive",
+          "name": "AI学伴 cloud server archive",
           "sourceType": "BINARY_URL",
           "packageFormat": "TAR_GZ",
           "platform": "API",
@@ -216,7 +216,7 @@
         },
         {
           "id": "linux-x64-standalone-server-tar-gz",
-          "name": "Sdkwork Birdcoder standalone server archive",
+          "name": "AI学伴 standalone server archive",
           "sourceType": "BINARY_URL",
           "packageFormat": "TAR_GZ",
           "platform": "API",

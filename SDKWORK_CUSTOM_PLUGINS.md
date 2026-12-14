@@ -50,7 +50,7 @@ SDKWork 自定义插件统一以 **`sdkwork`** 标识，一眼可辨：
 | 8 | `packages/client/ui-sdkwork-course` | `@deepseek-ai/dsh-client-ui-sdkwork-course` | 课程模式，基于 SDKWork Course PC 表层。 |
 | 9 | `packages/client/ui-sdkwork-drive` | `@deepseek-ai/dsh-client-ui-sdkwork-drive` | 云盘（Drive）模式，基于 SDKWork Drive PC 表层。 |
 | 10 | `packages/client/ui-sdkwork-env` | `@deepseek-ai/dsh-client-ui-sdkwork-env` | 部署环境：ui-env 设置作用域（环境 + profile：网关、app id/key、token），共享 `ctx.env` 服务。 |
-| 11 | `packages/client/ui-sdkwork-feedback` | `@deepseek-ai/dsh-client-ui-sdkwork-feedback` | 反馈集成：设置菜单反馈弹窗，提交到 `api.birdcoder.com` 反馈收集器。 |
+| 11 | `packages/client/ui-sdkwork-feedback` | `@deepseek-ai/dsh-client-ui-sdkwork-feedback` | 反馈集成：设置菜单反馈弹窗，提交到 `api.aidaxuesheng.com` 反馈收集器。 |
 | 12 | `packages/client/ui-sdkwork-generations-assets` | `@deepseek-ai/dsh-client-ui-sdkwork-generations-assets` | Agents 资产模式：keyed 模式栏入口 + 内嵌资产页。 |
 | 13 | `packages/client/ui-sdkwork-generations-image` | `@deepseek-ai/dsh-client-ui-sdkwork-generations-image` | 图像生成模式：keyed 模式栏入口 + 内嵌创作页。 |
 | 14 | `packages/client/ui-sdkwork-generations-video` | `@deepseek-ai/dsh-client-ui-sdkwork-generations-video` | 视频生成模式：keyed 模式栏入口 + 内嵌创作页。 |

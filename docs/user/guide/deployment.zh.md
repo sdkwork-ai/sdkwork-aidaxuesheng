@@ -54,8 +54,8 @@ Web 服务器默认绑定 `127.0.0.1:7780`。对外网络部署必须设置 `DSH
 请克隆仓库并在仓库根目录构建。多阶段镜像会编译并打包工作区，将发布校验使用的同一组 npm tarball 安装到普通 npm 消费方中，校验已安装的 CLI 和当前架构对应的 Landlock 启动器，安装 bubblewrap 以及 `dsh plugin` 使用的固定 pnpm 版本，并以 UID 10001 运行。包管理器的数据和缓存位于可写的 `/data` 卷下。
 
 ```sh
-git clone https://github.com/sdkwork-ai/sdkwork-daxuedazi.git
-cd sdkwork-daxuedazi
+git clone https://github.com/sdkwork-ai/sdkwork-aidaxuesheng.git
+cd sdkwork-aidaxuesheng
 docker build -t localhost/deepseek-harness:local .
 ```
 
@@ -76,28 +76,48 @@ case "$(uname -m)" in
   aarch64|arm64) arch=arm64 ;;
   *) echo 'unsupported container architecture' >&2; exit 1 ;;
 esac
-sha256sum -c "daxuedazi-container-image-${version}-linux-${arch}.tar.gz.sha256"
-sha256sum -c "daxuedazi-container-${version}.tar.gz.sha256"
-gzip -dc "daxuedazi-container-image-${version}-linux-${arch}.tar.gz" | docker load
-tar -xzf "daxuedazi-container-${version}.tar.gz"
-cd "daxuedazi-container-${version}"
+sha256sum -c "aidaxuesheng-container-image-${version}-linux-${arch}.tar.gz.sha256"
+sha256sum -c "aidaxuesheng-container-${version}.tar.gz.sha256"
+gzip -dc "aidaxuesheng-container-image-${version}-linux-${arch}.tar.gz" | docker load
+tar -xzf "aidaxuesheng-container-${version}.tar.gz"
+cd "aidaxuesheng-container-${version}"
 DEEPSEEK_API_KEY=your-key docker compose up -d --wait --wait-timeout 180
 ```
 
 打开 `http://127.0.0.1:4080`。命名卷 `dsh-data` 保存 `$DSH_HOME`；`dsh-workspace` 保存默认 agent（智能体）的工作区。把 `DSH_DATA_DIR` 或 `DSH_WORKSPACE_DIR` 设为宿主路径，就会用绑定挂载替代对应的命名卷，这也是安装时把数据放在 Docker 卷根目录之外的方式。镜像健康检查请求 `/`，Web profile 挂载完成后该路径才会提供服务。
 
+### 安装时可自定义项
+
+安装期需要改动的每一项都是环境变量，因此打包后的 Compose 文件与 `etc/topology/` 下的环境文件都不需要改动：
+
+| 配置项 | 变量 | 默认值 |
+| --- | --- | --- |
+| 宿主地址与端口 | `DSH_PUBLISH_HOST`、`DSH_PUBLISH_PORT` | `127.0.0.1`、`4080` |
+| 容器内监听端口 | `DSH_WEB_PORT` | `4080` |
+| 受信任的浏览器 Host | `DSH_TRUSTED_HOSTS` | `localhost,127.0.0.1` |
+| 数据与工作区位置 | `DSH_DATA_DIR`、`DSH_WORKSPACE_DIR` | 命名卷 |
+| 部署层级 | `SDKWORK_DEPLOYMENT_PROFILE`、`SDKWORK_ENVIRONMENT` | `cloud`、`production` |
+| 模型服务 | `DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL`、`DEEPSEEK_SEARCH_BASE_URL` | 服务商默认值 |
+| 数据库配置档 | `SDKWORK_OEM_DATABASE_PROFILE_REF` | 该层级的配置档 |
+| 平台端点 | `SDKWORK_OEM_API_BASE_URL`、`SDKWORK_OEM_IAM_BASE_URL`、`SDKWORK_BIRDCODER_PLATFORM_API_GATEWAY_HTTP_URL` | 该层级的端点 |
+| 允许的浏览器来源 | `SDKWORK_CORS_ALLOWED_ORIGINS` | 该层级的清单 |
+
+`DSH_PUBLISH_PORT` 与 `DSH_WEB_PORT` 相互独立：前者只移动宿主机映射，后者移动监听端口本身，健康检查跟随监听端口。
+
+本镜像只**选择**数据库配置档，不持有数据库连接。连接串、凭据与 Redis 属于前置的 SDKWork webserver，因此 `SDKWORK_OEM_DATABASE_PROFILE_REF` 指定的是该 webserver 提供的配置档，容器自身不会建立任何 SQL 或 Redis 连接。层级文件同理：`etc/topology/<profile>.<environment>.env` 承载的是 Web 页面构建时面向的身份，层级对只决定容器读取哪一份已提交的文件，而不是改写其内容。品牌绑定（`SDKWORK_OEM`、`SDKWORK_OEM_BINDING_SHA256`、`SDKWORK_PROFILE_ID`）与 `VITE_*` 构建输入不是安装期设置：前者三者互校并与随包 OEM 清单比对，后者已经被烘焙进镜像所发布的页面。
+
 ## Kubernetes
 
-清单会创建一个副本、两个 `ReadWriteOnce` PVC、一个 ClusterIP Service、一个 NetworkPolicy，以及 HTTP 启动、就绪和存活探针。签入的清单使用 `localhost/deepseek-harness:local`；发布包使用同级镜像归档恢复的版本标签。应用 Kustomization 前，请将该镜像准确加载到每个目标节点。以下命令会构建源码 clone，将镜像保存为 Docker 归档，再把该归档加载到 Minikube。使用 kind 时，请将最后一条命令替换为 `kind load image-archive daxuedazi-container-local.tar`。
+清单会创建一个副本、两个 `ReadWriteOnce` PVC、一个 ClusterIP Service、一个 NetworkPolicy，以及 HTTP 启动、就绪和存活探针。签入的清单使用 `localhost/deepseek-harness:local`；发布包使用同级镜像归档恢复的版本标签。应用 Kustomization 前，请将该镜像准确加载到每个目标节点。以下命令会构建源码 clone，将镜像保存为 Docker 归档，再把该归档加载到 Minikube。使用 kind 时，请将最后一条命令替换为 `kind load image-archive aidaxuesheng-container-local.tar`。
 
 ```sh
 docker build -t localhost/deepseek-harness:local .
-docker save --output daxuedazi-container-local.tar localhost/deepseek-harness:local
+docker save --output aidaxuesheng-container-local.tar localhost/deepseek-harness:local
 minikube start --driver=docker --container-runtime=containerd
-minikube image load daxuedazi-container-local.tar
+minikube image load aidaxuesheng-container-local.tar
 ```
 
-离线安装 Release 时，请下载宿主架构对应的四个文件，并执行以下不会启动 Compose 的流程。它会校验两个摘要，将所选镜像产物转换为 Minikube 接受的归档格式，加载镜像，再进入解压后的部署包。使用 kind 时，请将 `minikube` 命令替换为 `kind load image-archive "daxuedazi-container-image-${version}-linux-${arch}.tar"`。
+离线安装 Release 时，请下载宿主架构对应的四个文件，并执行以下不会启动 Compose 的流程。它会校验两个摘要，将所选镜像产物转换为 Minikube 接受的归档格式，加载镜像，再进入解压后的部署包。使用 kind 时，请将 `minikube` 命令替换为 `kind load image-archive "aidaxuesheng-container-image-${version}-linux-${arch}.tar"`。
 
 ```sh
 version='X.Y.Z'
@@ -106,12 +126,12 @@ case "$(uname -m)" in
   aarch64|arm64) arch=arm64 ;;
   *) echo 'unsupported container architecture' >&2; exit 1 ;;
 esac
-sha256sum -c "daxuedazi-container-image-${version}-linux-${arch}.tar.gz.sha256"
-sha256sum -c "daxuedazi-container-${version}.tar.gz.sha256"
-gzip -dc "daxuedazi-container-image-${version}-linux-${arch}.tar.gz" > "daxuedazi-container-image-${version}-linux-${arch}.tar"
-minikube image load "daxuedazi-container-image-${version}-linux-${arch}.tar"
-tar -xzf "daxuedazi-container-${version}.tar.gz"
-cd "daxuedazi-container-${version}"
+sha256sum -c "aidaxuesheng-container-image-${version}-linux-${arch}.tar.gz.sha256"
+sha256sum -c "aidaxuesheng-container-${version}.tar.gz.sha256"
+gzip -dc "aidaxuesheng-container-image-${version}-linux-${arch}.tar.gz" > "aidaxuesheng-container-image-${version}-linux-${arch}.tar"
+minikube image load "aidaxuesheng-container-image-${version}-linux-${arch}.tar"
+tar -xzf "aidaxuesheng-container-${version}.tar.gz"
+cd "aidaxuesheng-container-${version}"
 ```
 
 应用 Kustomization 之前先创建 API key Secret。
@@ -153,7 +173,7 @@ Web 载体没有内置 TLS 或认证。对可信网络之外开放前，请使�
 
 ## 发布资产
 
-`sdkwork-daxuedazi-v<version>` 标签会构建原生 `linux/amd64` 与 `linux/arm64` 镜像，并加载每个已保存归档进行验证；品牌改名之前发布的 `sdkwork-daxuedazi-v<version>` 前缀标签会运行同一套工作流。工作流会校验并解压 `daxuedazi-container-<version>.tar.gz`，验证其内部文件 manifest，再在 amd64 上使用解压后的 Compose 文件及其只读根、`noexec` 临时挂载和命名卷启动服务；它要求 HTTP 响应，并验证容器重建后两个命名卷的数据。统一 GitHub Release 会保留两个镜像及其 SHA-256 文件、部署包及其 checksum、所有受支持的 Desktop 安装包、更新元数据和汇总 checksum。工作流不登录镜像 registry，也不推送 registry 标签。手动运行会执行相同构建，并将文件保留为 30 天的 Actions artifact，而不创建 Release。npm 发布工作流保持独立；`pnpm run release:pack` 不包含 Docker 镜像。生产环境请固定运维方自有 registry 的标签或 digest，并随应用版本更新 Kustomize 镜像覆盖值。
+`sdkwork-aidaxuesheng-v<version>` 标签会构建原生 `linux/amd64` 与 `linux/arm64` 镜像，并加载每个已保存归档进行验证；品牌改名之前发布的 `sdkwork-aidaxuesheng-v<version>` 前缀标签会运行同一套工作流。工作流会校验并解压 `aidaxuesheng-container-<version>.tar.gz`，验证其内部文件 manifest，再在 amd64 上使用解压后的 Compose 文件及其只读根、`noexec` 临时挂载和命名卷启动服务；它要求 HTTP 响应，并验证容器重建后两个命名卷的数据。统一 GitHub Release 会保留两个镜像及其 SHA-256 文件、部署包及其 checksum、所有受支持的 Desktop 安装包、更新元数据和汇总 checksum。工作流不登录镜像 registry，也不推送 registry 标签。手动运行会执行相同构建，并将文件保留为 30 天的 Actions artifact，而不创建 Release。npm 发布工作流保持独立；`pnpm run release:pack` 不包含 Docker 镜像。生产环境请固定运维方自有 registry 的标签或 digest，并随应用版本更新 Kustomize 镜像覆盖值。
 
 ## 排错
 

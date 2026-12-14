@@ -1,5 +1,5 @@
-BirdCoder
-BirdCoder
+AI学伴
+AI学伴
 Sign in timed out
 Sign in again
 Add API Key

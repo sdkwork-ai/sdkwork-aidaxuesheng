@@ -105,6 +105,6 @@ mod tests {
         assert_eq!(value["releaseScope"], "TENANT");
         assert_eq!(value["environment"], "production");
         assert_eq!(value["deploymentMode"], "saas");
-        assert_eq!(value["product"]["appKey"], "sdkwork-birdcoder2");
+        assert_eq!(value["product"]["appKey"], "aidaxuesheng");
     }
 }

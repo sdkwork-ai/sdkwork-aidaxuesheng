@@ -3,6 +3,6 @@
   "kind": "sdkwork.oem.catalog",
   "default": "birdcoder",
   "oems": {
-    "birdcoder": { "label": "BirdCoder", "binding": "birdcoder/oem.json" }
+    "birdcoder": { "label": "AI学伴", "binding": "birdcoder/oem.json" }
   }
 }

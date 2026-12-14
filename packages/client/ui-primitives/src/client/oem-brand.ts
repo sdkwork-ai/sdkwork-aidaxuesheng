@@ -14,19 +14,28 @@ export const OEM_BOOT_GLOBAL = '__DSH_OEM__'
 export const APP_NAMES_BOOT_GLOBAL = '__DSH_APP_NAMES__'
 /** Brand rendered when the page carries no OEM projection. Keep in step with the Host's `DEFAULT_BRAND_NAME`. */
 export const DEFAULT_BRAND_NAME = 'AI学伴'
-/** Vendor rendered on surfaces that name the publisher when the page carries no OEM projection. */
-export const DEFAULT_COMPANY_NAME = 'AI学伴'
+/**
+ * Vendor rendered on surfaces that name the publisher when the page carries no
+ * OEM projection. Keep in step with the Host's `DEFAULT_COMPANY_NAME`.
+ */
+export const DEFAULT_COMPANY_NAME = 'SDKWork'
 /** SDKWork IAM app-api origin shipped when the page carries no OEM projection. */
 export const DEFAULT_IAM_BASE_URL = 'https://api.aidaxuesheng.com'
 /** Hosted SDKWork IAM authorization origin shipped when the page carries no OEM projection. */
 export const DEFAULT_IAM_AUTHORIZE_BASE_URL = 'https://platform.aidaxuesheng.com'
 /** OAuth client the desktop browser login presents when the page carries no OEM projection: the shipped brand's deep-link scheme. */
-export const DEFAULT_IAM_CLIENT_ID = 'daxuedazi'
+export const DEFAULT_IAM_CLIENT_ID = 'aidaxuesheng'
 /** Deep-link callback the hosted IAM login returns through when the page carries no OEM projection. */
-export const DEFAULT_IAM_REDIRECT_URI = 'daxuedazi://auth/callback'
+export const DEFAULT_IAM_REDIRECT_URI = 'aidaxuesheng://auth/callback'
 
 /** Lower-case OAuth public-client ids; mirrors the Host profile validator. */
 const IAM_CLIENT_ID_PATTERN = /^[a-z][a-z0-9._-]{0,63}$/u
+
+/** Longest product line an About-style surface renders; mirrors the Host's `brand.tagline` bound. */
+const MAX_TAGLINE_LENGTH = 160
+
+/** Lower-case product keys; mirrors the Host profile's `brand.productKey` bound. */
+const PRODUCT_KEY_PATTERN = /^[a-z][a-z0-9._-]{0,63}$/u
 
 /** Lifecycle the page projection carries. */
 export type OemPageEnvironment = 'development' | 'testing' | 'staging' | 'demo' | 'production'
@@ -123,6 +132,52 @@ export function readOemCompanyName(
   const text = name.trim()
   if (text === '' || text.length > 64 || /[\u0000-\u001f\u007f]/u.test(text)) return DEFAULT_COMPANY_NAME
   return text
+}
+
+/**
+ * Read the deployment's one-line product positioning.
+ *
+ * A deployment that renames the product also describes it in its own words, so
+ * the profile carries that line. An absent or malformed line returns undefined,
+ * which tells the surface to render the interface dictionary's per-language
+ * line for the shipped brand — never a hardcoded reference-product slogan.
+ * @param source - projection value; defaults to the page global.
+ * @returns the validated line, or undefined when the profile names none.
+ */
+export function readOemBrandTagline(
+  source: unknown = (globalThis as Record<string, unknown>)[OEM_BOOT_GLOBAL],
+): string | undefined {
+  if (!record(source)) return undefined
+  const brand = source.brand
+  if (!record(brand)) return undefined
+  const line = brand.tagline
+  if (typeof line !== 'string') return undefined
+  const text = line.trim()
+  if (text === '' || text.length > MAX_TAGLINE_LENGTH || /[\u0000-\u001f\u007f]/u.test(text)) return undefined
+  return text
+}
+
+/**
+ * Read the deployment's product key.
+ *
+ * The About surface shows this key as 产品标识: the release brand's product
+ * identity, which a deployment may restate in its OEM profile. The
+ * application-family code is a technical namespace and never stands in for it
+ * (`OEM_BRANDING_SPEC.md` §8), so an absent or malformed key returns undefined
+ * and the surface renders its shipped brand key.
+ * @param source - projection value; defaults to the page global.
+ * @returns the validated key, or undefined when the profile names none.
+ */
+export function readOemProductKey(
+  source: unknown = (globalThis as Record<string, unknown>)[OEM_BOOT_GLOBAL],
+): string | undefined {
+  if (!record(source)) return undefined
+  const brand = source.brand
+  if (!record(brand)) return undefined
+  const key = brand.productKey
+  if (typeof key !== 'string') return undefined
+  const text = key.trim()
+  return PRODUCT_KEY_PATTERN.test(text) ? text : undefined
 }
 
 /**

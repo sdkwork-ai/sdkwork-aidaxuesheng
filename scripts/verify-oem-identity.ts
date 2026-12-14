@@ -22,27 +22,56 @@ import { applyBrandHome } from '../apps/desktop/src/brand.ts'
 import { brandPortCollisions, readBrands, type DesktopBrand } from '../apps/desktop/scripts/brand-manifest.mjs'
 
 /** Brand key the repository ships when nothing selects another manifest. */
-const SHIPPED_KEY = 'daxuedazi'
+const SHIPPED_KEY = 'aidaxuesheng'
 
 /** Second brand the repository can still package; it must share no installed identity. */
 const OTHER_KEY = 'birdcoder'
 
+/**
+ * Registrable base domain the shipped brand answers on.
+ *
+ * The root domain is the product site, and every service role is a derived host
+ * of it (`api[-tier]`, `platform[-tier]`, `docs`, `cdn`). Upstream's base is
+ * another product's, so a merge that restores `birdcoder.com`, `sdkwork.com` or
+ * a sibling brand's API host on a shipped surface is the defect this gate names.
+ */
+const SHIPPED_DOMAIN = 'aidaxuesheng.com'
+
+/**
+ * The store-facing app manifest of this product and of every surface it
+ * publishes.
+ *
+ * Each one is a store entry a person can see and open, so every one must carry
+ * the brand's display copy and a launch URL on the brand's domain. A partial
+ * rebrand is exactly how three of them stayed on the predecessor product.
+ */
+const APP_MANIFESTS = [
+  'agent.app.config.json',
+  'apps/desktop/agent.app.config.json',
+  'apps/sdkwork-birdcoder2-flutter-mobile/agent.app.config.json',
+  'apps/sdkwork-birdcoder2-h5/agent.app.config.json',
+  'apps/sdkwork-birdcoder2-mini-program/agent.app.config.json',
+  'apps/sdkwork-birdcoder2-pad/agent.app.config.json',
+  'apps/sdkwork-birdcoder2-pc/agent.app.config.json',
+  'apps/web/agent.app.config.json',
+] as const
+
 /** Every identity value the shipped manifest owns. */
 const SHIPPED_IDENTITY = Object.freeze({
-  appId: 'com.sdkwork.daxuedazi',
-  releaseRepository: 'sdkwork-ai/sdkwork-daxuedazi',
-  productName: 'daxuedazi',
-  executableName: 'daxuedazi',
-  protocol: 'daxuedazi',
-  commandName: 'daxuedazi',
-  registryKey: 'DaXueDaZi',
-  updaterCacheDirName: 'daxuedazi-updater',
-  artifactPrefix: 'daxuedazi',
+  appId: 'com.aidaxuesheng.app',
+  releaseRepository: 'sdkwork-ai/sdkwork-aidaxuesheng',
+  productName: 'aidaxuesheng',
+  executableName: 'aidaxuesheng',
+  protocol: 'aidaxuesheng',
+  commandName: 'aidaxuesheng',
+  registryKey: 'AiDaXueSheng',
+  updaterCacheDirName: 'aidaxuesheng-updater',
+  artifactPrefix: 'aidaxuesheng',
   webPort: 19400,
 })
 
 /** Harness home the shipped brand owns outright. */
-const SHIPPED_HOME = Object.freeze({ dirName: '.daxuedazi' })
+const SHIPPED_HOME = Object.freeze({ dirName: '.aidaxuesheng' })
 
 /** Identity values two installed brands must never share. */
 const SHARED_IDENTITY = ['appId', 'releaseRepository', 'productName', 'executableName', 'protocol', 'commandName', 'registryKey', 'updaterCacheDirName', 'artifactPrefix', 'webPort'] as const
@@ -99,7 +128,7 @@ const PACKAGING_IDENTITY_SURFACES = [
 const PINNED_APP_ID = /^\s*(?:export\s+)?DSH_DESKTOP_APP_ID\s*[:=]/mu
 
 /** A release repository spelled into the builder instead of coming from the brand manifest. */
-const FOREIGN_RELEASE_REPOSITORY = /sdkwork-(?:birdcoder|daxuedazi)\b/u
+const FOREIGN_RELEASE_REPOSITORY = /sdkwork-(?:birdcoder|aidaxuesheng)\b/u
 
 /** Installer language resources; the product name is a `{brand}` placeholder in every file. */
 const INSTALLER_LOCALES = ['en_US', 'zh_CN', 'ja_JP', 'es_ES', 'fr_FR', 'de_DE', 'ru_RU', 'pt_BR'] as const
@@ -113,7 +142,7 @@ const SHIPPED_GUIDES = [
 ] as const
 
 /** A GitHub repository URL naming the predecessor product inside a shipped guide. */
-const FOREIGN_RELEASE_URL = /github\.com\/[A-Za-z0-9-]+\/(?!sdkwork-daxuedazi\b)[A-Za-z0-9._-]*birdcoder[A-Za-z0-9._-]*/u
+const FOREIGN_RELEASE_URL = /github\.com\/[A-Za-z0-9-]+\/(?!sdkwork-aidaxuesheng\b)[A-Za-z0-9._-]*birdcoder[A-Za-z0-9._-]*/u
 
 /**
  * The application code this repository ships, declared once and consumed by
@@ -134,6 +163,13 @@ const APPLICATION_CODE = 'birdcoder2'
 const APPLICATION_IDENTITY_SURFACES = [
   'agent.workflow.json',
   'agent.app.config.json',
+  'apps/desktop/agent.app.config.json',
+  'apps/sdkwork-birdcoder2-flutter-mobile/agent.app.config.json',
+  'apps/sdkwork-birdcoder2-h5/agent.app.config.json',
+  'apps/sdkwork-birdcoder2-mini-program/agent.app.config.json',
+  'apps/sdkwork-birdcoder2-pad/agent.app.config.json',
+  'apps/sdkwork-birdcoder2-pc/agent.app.config.json',
+  'apps/web/agent.app.config.json',
   'specs/topology.spec.json',
   'specs/component.spec.json',
   'etc/sdkwork.deployment.config.json',
@@ -151,7 +187,6 @@ const LEGACY_APPLICATION_SLUG = /sdkwork-birdcoder(?!2)/u
 export const OEM_OWNED_FILES = [
   `brands/${SHIPPED_KEY}.json`,
   `brands/${OTHER_KEY}.json`,
-  'brands/aidaxuesheng.json',
   'brands/aidaxuesheng.oem.json',
   'apps/desktop/package.json',
   'apps/desktop/scripts/brand-manifest.mjs',
@@ -162,16 +197,60 @@ export const OEM_OWNED_FILES = [
   'apps/desktop/packaging/macos.env.example',
   'agent.workflow.json',
   'agent.app.config.json',
+  'apps/desktop/agent.app.config.json',
+  'apps/sdkwork-birdcoder2-flutter-mobile/agent.app.config.json',
+  'apps/sdkwork-birdcoder2-h5/agent.app.config.json',
+  'apps/sdkwork-birdcoder2-mini-program/agent.app.config.json',
+  'apps/sdkwork-birdcoder2-pad/agent.app.config.json',
+  'apps/sdkwork-birdcoder2-pc/agent.app.config.json',
+  'apps/web/agent.app.config.json',
   `brands/${OTHER_KEY}.oem.json`,
   'packages/client/web/src/boot-brand.ts',
   'apps/desktop/scripts/generate-installer-brand.mjs',
   'apps/desktop/src/locale.ts',
+  'apps/desktop/tests/expected/welcome/en.expected.txt',
+  'apps/desktop/tests/expected/fatal-dialog-en.txt',
   'apps/desktop-host/src/web-port.ts',
   'packages/client/locale/src/client/index.ts',
+  'packages/client/ui-sdkwork-about/src/client/locales.ts',
+  'packages/client/ui-sdkwork-about/src/client/installation-facts.ts',
+  'packages/client/ui-sdkwork-about/src/client/AboutContent.tsx',
+  'packages/client/ui-sdkwork-deploy/src/client/deployConversation.ts',
+  'packages/client/ui-sdkwork-knowledge/src/client/knowledgeConversation.ts',
+  'packages/client/ui-sdkwork-message-center/src/client/locales.ts',
+  'packages/client/ui-sdkwork-apikey/src/client/consoleApiKeysMessages.ts',
+  'packages/client/ui-sdkwork-skills/src/index.ts',
+  'packages/client/ui-sdkwork-import-to/src/client/ccSwitch/builders/claude.ts',
+  'packages/llm/llm-pi-ai/src/relay.ts',
+  'website/.vitepress/config.ts',
+  'apps/desktop/installer/installer-product-name.h',
+  'packages/client/ui-sdkwork-about/README.md',
+  'packages/client/ui-sdkwork-about/README.zh.md',
+  'apps/web/scripts/build-brand.ts',
+  'apps/web/vite.config.ts',
+  'apps/desktop/src/openmausbot/profile.ts',
+  'crates/sdkwork-birdcoder2-installation-service/src/model.rs',
   'specs/topology.spec.json',
   'specs/component.spec.json',
   'etc/sdkwork.deployment.config.json',
   'etc/client-env.materialization.json',
+  'etc/brand-domains.json',
+  'etc/oem/oem.catalog.json',
+  'etc/oem/birdcoder/oem.json',
+  'etc/topology/cloud.production.env',
+  'etc/topology/cloud.development.env',
+  'etc/topology/cloud.test.env',
+  'etc/topology/cloud.staging.env',
+  'etc/topology/cloud.demo.env',
+  'etc/topology/standalone.production.env',
+  'etc/topology/standalone.development.env',
+  'etc/topology/standalone.test.env',
+  'etc/topology/standalone.staging.env',
+  'etc/topology/standalone.demo.env',
+  'apps/desktop/.env.standalone.production',
+  'apps/desktop/.env.standalone.development',
+  'apps/web/.env.cloud.production',
+  'apps/web/.env.cloud.development',
   'deployments/kubernetes/values.yaml',
   'deployments/kubernetes/Chart.yaml',
   'bin/lib/module.sh',
@@ -180,8 +259,8 @@ export const OEM_OWNED_FILES = [
   'apps/desktop/scripts/dev.ts',
   'apps/desktop/scripts/development-identity.ts',
   'apps/desktop/scripts/electron-builder-config.mjs',
-  'apps/desktop/cli/daxuedazi',
-  'apps/desktop/cli/daxuedazi.cmd',
+  'apps/desktop/cli/aidaxuesheng',
+  'apps/desktop/cli/aidaxuesheng.cmd',
   'apps/desktop/src/main.ts',
   'apps/desktop/src/app-icon.ts',
   'apps/desktop/src/welcome-window.ts',
@@ -677,10 +756,10 @@ function checkShell(root: string, brand: DesktopBrand | undefined, failures: str
     failures.push(`oem identity: apps/desktop/src/locale.ts no longer tells users to run ${SHIPPED_IDENTITY.commandName} --version`)
   }
   for (const [path, token] of [
-    ['apps/desktop/cli/daxuedazi', `MacOS/${SHIPPED_IDENTITY.executableName}`],
-    ['apps/desktop/cli/daxuedazi.cmd', `${SHIPPED_IDENTITY.executableName}.exe`],
-    ['apps/desktop/cli/daxuedazi', '@BRAND_HOME@'],
-    ['apps/desktop/cli/daxuedazi.cmd', '@BRAND_HOME@'],
+    ['apps/desktop/cli/aidaxuesheng', `MacOS/${SHIPPED_IDENTITY.executableName}`],
+    ['apps/desktop/cli/aidaxuesheng.cmd', `${SHIPPED_IDENTITY.executableName}.exe`],
+    ['apps/desktop/cli/aidaxuesheng', '@BRAND_HOME@'],
+    ['apps/desktop/cli/aidaxuesheng.cmd', '@BRAND_HOME@'],
   ] as const) {
     if (!read(root, path).includes(token)) failures.push(`oem identity: ${path} no longer carries ${JSON.stringify(token)}`)
   }
@@ -1033,6 +1112,446 @@ function checkStartupIcon(root: string, failures: string[]): void {
 }
 
 /**
+ * Check the product's own display identity on the surfaces a person reads.
+ *
+ * The About surface, its dictionaries, the web build's published names, and the
+ * product profile the Host serves all name this product. An upstream merge that
+ * restores the reference product's name, positioning, vendor, or product key is
+ * the regression these checks exist for (AGENTS.md, "OEM display copy").
+ * @param root - Repository root.
+ * @param failures - Receives every display surface that stopped naming this product.
+ */
+function checkDisplayCopy(root: string, failures: string[]): void {
+  const aboutCopy = 'packages/client/ui-sdkwork-about/src/client/locales.ts'
+  const copy = read(root, aboutCopy)
+  if (!copy.includes("'hero.tagline': '你的 AI 学习伙伴'")) {
+    failures.push(`oem identity: ${aboutCopy} no longer carries the shipped product positioning; `
+      + 'a merge restored the reference product slogan instead of this product\'s line')
+  }
+  if (/编程工作台|coding workbench/u.test(copy)) {
+    failures.push(`oem identity: ${aboutCopy} still describes the reference product; `
+      + 'the About surface must present this product (AGENTS.md, "OEM display copy")')
+  }
+  const factsPath = 'packages/client/ui-sdkwork-about/src/client/installation-facts.ts'
+  const facts = read(root, factsPath)
+  if (!facts.includes("SHIPPED_PRODUCT_APP_KEY = 'aidaxuesheng'")) {
+    failures.push(`oem identity: ${factsPath} no longer carries the shipped brand's product key; `
+      + 'the About surface would show another product identifier')
+  }
+  for (const foreignKey of ['birdcoder', 'sdkwork-birdcoder2']) {
+    if (new RegExp(`SHIPPED_PRODUCT_APP_KEY = '${foreignKey}'`, 'u').test(facts)) {
+      failures.push(`oem identity: ${factsPath} presents ${foreignKey} as the product key; `
+        + 'the application-family code is an internal namespace, never the product identity')
+    }
+  }
+  const aboutContentPath = 'packages/client/ui-sdkwork-about/src/client/AboutContent.tsx'
+  if (!read(root, aboutContentPath).includes('readOemProductKey()')) {
+    failures.push(`oem identity: ${aboutContentPath} no longer reads the deployment product key; `
+      + 'an OEM deployment could not restate its own 产品标识')
+  }
+  const shippedProfilePath = 'brands/aidaxuesheng.oem.json'
+  try {
+    const profile = JSON.parse(read(root, shippedProfilePath)) as { brand?: { productKey?: unknown } }
+    if (profile.brand?.productKey !== 'aidaxuesheng') {
+      failures.push(`oem identity: ${shippedProfilePath} brand.productKey is ${JSON.stringify(profile.brand?.productKey ?? null)}; `
+        + 'the shipped profile must declare the brand product key')
+    }
+  } catch {
+    failures.push(`oem identity: ${shippedProfilePath} is missing or not valid JSON`)
+  }
+  const hostOemProductKey = read(root, 'packages/host/sdkwork-oem/src/config.ts')
+  for (const token of ['readonly productKey: string', "optionalString(brand, 'productKey', 'brand.productKey')"]) {
+    if (!hostOemProductKey.includes(token)) {
+      failures.push(`oem identity: packages/host/sdkwork-oem/src/config.ts no longer carries ${JSON.stringify(token)}`)
+    }
+  }
+  const contentPath = 'packages/client/ui-sdkwork-about/src/client/AboutContent.tsx'
+  const content = read(root, contentPath)
+  for (const token of ['readOemBrandTagline()', 'readOemCompanyName()']) {
+    if (!content.includes(token)) {
+      failures.push(`oem identity: ${contentPath} no longer reads ${JSON.stringify(token)}; `
+        + 'the About surface would pin the shipped positioning or publisher under an OEM profile')
+    }
+  }
+  const oemBrandPath = 'packages/client/ui-primitives/src/client/oem-brand.ts'
+  const oemBrand = read(root, oemBrandPath)
+  if (!oemBrand.includes("DEFAULT_COMPANY_NAME = 'SDKWork'")) {
+    failures.push(`oem identity: ${oemBrandPath} no longer ships the publisher name; `
+      + 'a page without the OEM projection would name the product instead of the vendor')
+  }
+  if (!oemBrand.includes('export function readOemBrandTagline')) {
+    failures.push(`oem identity: ${oemBrandPath} no longer reads the deployment positioning (` + 'brand.tagline)')
+  }
+  const webBrandPath = 'apps/web/scripts/build-brand.ts'
+  const webBrand = read(root, webBrandPath)
+  if (!webBrand.includes("DEFAULT_BRAND_KEY = 'aidaxuesheng'")) {
+    failures.push(`oem identity: ${webBrandPath} no longer ships the shipped brand as the default selection`)
+  }
+  if (!webBrand.includes('export function resolveBuildNames')) {
+    failures.push(`oem identity: ${webBrandPath} no longer resolves the manifest's per-locale names`)
+  }
+  const vitePath = 'apps/web/vite.config.ts'
+  if (!read(root, vitePath).includes('window.__DSH_APP_NAMES__')) {
+    failures.push(`oem identity: ${vitePath} no longer publishes __DSH_APP_NAMES__; `
+      + 'the boot page and the locale registry would fall back to one literal name')
+  }
+  const productPath = 'crates/sdkwork-birdcoder2-installation-service/src/model.rs'
+  const product = read(root, productPath)
+  for (const token of ['name: "AI学伴"', 'vendor: "SDKWork"', 'app_key: "aidaxuesheng"']) {
+    if (!product.includes(token)) {
+      failures.push(`oem identity: ${productPath} no longer ships ${token}; `
+        + 'a connected About read would name another product or vendor')
+    }
+  }
+  const hostOemPath = 'packages/host/sdkwork-oem/src/config.ts'
+  if (!read(root, hostOemPath).includes('readonly tagline: string')) {
+    failures.push(`oem identity: ${hostOemPath} no longer carries brand.tagline; `
+      + 'a deployment could not state its own product positioning')
+  }
+  // A product name spelled into a runtime string bypasses the token substitution,
+  // so it survives every rebrand and names the previous deployment on screen.
+  for (const path of [
+    'packages/client/ui-sdkwork-deploy/src/client/deployConversation.ts',
+    'packages/client/ui-sdkwork-knowledge/src/client/knowledgeConversation.ts',
+  ]) {
+    const source = read(root, path)
+    if (source.includes('AI学伴')) {
+      failures.push(`oem identity: ${path} spells the product name in a runtime message; `
+        + 'read the brand (readOemBrandNameForLocale) instead of hardcoding one deployment')
+    }
+    if (!source.includes('readOemBrandNameForLocale()')) {
+      failures.push(`oem identity: ${path} no longer reads the page brand for its signed-out message`)
+    }
+  }
+  const messageCopyPath = 'packages/client/ui-sdkwork-message-center/src/client/locales.ts'
+  if (read(root, messageCopyPath).includes('AI学伴')) {
+    failures.push(`oem identity: ${messageCopyPath} spells the product name in dictionary copy; `
+      + 'dictionaries must carry the BirdCoder substitution token')
+  }
+  const consoleMirrorPath = 'packages/client/ui-sdkwork-apikey/src/client/consoleApiKeysMessages.ts'
+  if (/Birdcoder/u.test(read(root, consoleMirrorPath))) {
+    failures.push(`oem identity: ${consoleMirrorPath} still spells the predecessor product; `
+      + 'the vendored console rows interpolate {{platformName}} from the brand projection')
+  }
+  const relayPath = 'packages/llm/llm-pi-ai/src/relay.ts'
+  const relay = read(root, relayPath)
+  if (relay.includes("displayName: 'BirdCoder'")) {
+    failures.push(`oem identity: ${relayPath} still names the relay provider card BirdCoder; `
+      + 'the Models page shows the shipped brand (AI学伴)')
+  }
+  if (!relay.includes("displayName: 'AI学伴'")) {
+    failures.push(`oem identity: ${relayPath} no longer ships the brand-named relay provider card`)
+  }
+  const skillsPath = 'packages/client/ui-sdkwork-skills/src/index.ts'
+  if (/BirdCoder/u.test(read(root, skillsPath))) {
+    failures.push(`oem identity: ${skillsPath} spells the predecessor product in the suppression copy; `
+      + 'skill transcript text stays brand-neutral')
+  }
+  const ccSwitchPath = 'packages/client/ui-sdkwork-import-to/src/client/ccSwitch/builders/claude.ts'
+  if (!read(root, ccSwitchPath).includes("CLAUDE_DESKTOP_PROFILE_NAME = 'AI学伴'")) {
+    failures.push(`oem identity: ${ccSwitchPath} no longer registers the brand name as the Claude Desktop profile`)
+  }
+  const websitePath = 'website/.vitepress/config.ts'
+  if (!read(root, websitePath).includes("title: 'AI学伴'")) {
+    failures.push(`oem identity: ${websitePath} no longer titles the documentation site with the shipped brand`)
+  }
+  const installerHeaderPath = 'apps/desktop/installer/installer-product-name.h'
+  const installerHeader = read(root, installerHeaderPath)
+  if (installerHeader.includes('BirdCoder')) {
+    failures.push(`oem identity: ${installerHeaderPath} falls back to the predecessor product name; `
+      + 'a bare checkout must still draw the shipped brand')
+  }
+  if (!installerHeader.includes('AI\\u5B66\\u4F34')) {
+    failures.push(`oem identity: ${installerHeaderPath} no longer carries the shipped installer product name`)
+  }
+  const botProfilePath = 'apps/desktop/src/openmausbot/profile.ts'
+  const botProfile = read(root, botProfilePath)
+  for (const token of ["displayName: 'AI学伴'", "relayUrl: 'https://api." + SHIPPED_DOMAIN + "/v1'"]) {
+    if (!botProfile.includes(token)) {
+      failures.push(`oem identity: ${botProfilePath} no longer ships ${token}; `
+        + 'the embedded Bot provider row names and reaches this product')
+    }
+  }
+  if (botProfile.includes('api.birdcoder.com')) {
+    failures.push(`oem identity: ${botProfilePath} still reaches the predecessor API host`)
+  }
+  const desktopLocalePath = 'apps/desktop/src/locale.ts'
+  const desktopLocale = read(root, desktopLocalePath)
+  if (!desktopLocale.includes("DESKTOP_SHIPPED_BRAND = 'AI学伴'")) {
+    failures.push(`oem identity: ${desktopLocalePath} no longer declares the shipped brand a bare resolution renders`)
+  }
+  const shippedFallbacks = desktopLocale.match(/brand: string \| BrandDisplayNames = DESKTOP_SHIPPED_BRAND/gu) ?? []
+  if (shippedFallbacks.length !== 2) {
+    failures.push(`oem identity: ${desktopLocalePath} falls back to the dictionary token in ${String(2 - shippedFallbacks.length)} resolver(s); `
+      + 'a surface that forgets the brand prop would render BirdCoder')
+  }
+  for (const fixture of ['apps/desktop/tests/expected/welcome/en.expected.txt', 'apps/desktop/tests/expected/fatal-dialog-en.txt']) {
+    const text = read(root, fixture)
+    if (text.includes('BirdCoder')) {
+      failures.push(`oem identity: ${fixture} pins the predecessor product name; `
+        + 'the shell renders the shipped brand when no profile overrides it')
+    }
+    if (!text.includes('AI学伴')) {
+      failures.push(`oem identity: ${fixture} no longer shows the shipped product name`)
+    }
+  }
+  if (!read(root, 'AGENTS.md').includes('## OEM display copy (merge-stable contract)')) {
+    failures.push('oem identity: AGENTS.md no longer states "## OEM display copy (merge-stable contract)"; '
+      + 'the merge rule for the product name and positioning was dropped')
+  }
+}
+
+/**
+ * Resolve one URL or bare host to its hostname.
+ * @param value - absolute URL, `host`, or the relative marker `/`.
+ * @returns the lower-case hostname, or undefined when the value names no host.
+ */
+function hostOf(value: string): string | undefined {
+  const text = value.trim()
+  if (text === '' || text === '/') return undefined
+  try {
+    return new URL(text.includes('://') ? text : `https://${text}`).hostname.toLowerCase()
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Whether one host is the shipped root domain or a derived host of it.
+ * @param host - hostname to test.
+ * @returns true for `<root>` and `<role>.<root>`.
+ */
+function onShippedDomain(host: string | undefined): boolean {
+  return host !== undefined && (host === SHIPPED_DOMAIN || host.endsWith(`.${SHIPPED_DOMAIN}`))
+}
+
+/**
+ * Whether one host carries the API role of the brand's domain, never the apex.
+ *
+ * The root domain serves the product site; the gateway is `api.<root>` and only
+ * carries an environment suffix in a non-production tier. A build that points
+ * its API base at the apex or at another brand's `api.` host is the confusion
+ * this check names.
+ * @param host - hostname to test.
+ * @returns true for `api.<root>` and `api-<tier>.<root>`.
+ */
+function isApiHost(host: string | undefined): boolean {
+  return host !== undefined && /^api(?:-[a-z]+)?\./u.test(host) && onShippedDomain(host)
+}
+
+/**
+ * Check the brand domain family, the deployment binding, and the materialized
+ * domain surfaces still name this deployment's root domain and API role.
+ *
+ * Upstream's base domain is another product's, so a merge can quietly restore
+ * `birdcoder.com`, a sibling's API host, or an apex-as-API pairing while every
+ * identity value survives. The root domain is the product site; the API is
+ * always a derived `api[-tier].` host (AGENTS.md, "OEM brand domains").
+ * @param root - Repository root.
+ * @param failures - Receives every surface that left the family.
+ */
+function checkBrandDomainFamily(root: string, failures: string[]): void {
+  const registryPath = 'etc/brand-domains.json'
+  try {
+    const registry = JSON.parse(read(root, registryPath)) as { primary?: unknown; bases?: unknown }
+    const bases = Array.isArray(registry.bases)
+      ? registry.bases.filter((entry): entry is string => typeof entry === 'string')
+      : []
+    if (registry.primary !== SHIPPED_DOMAIN) {
+      failures.push(`oem identity: ${registryPath} primary is ${JSON.stringify(registry.primary ?? null)}; `
+        + `the shipped brand answers on ${SHIPPED_DOMAIN} and its own base must lead the family`)
+    }
+    if (bases[0] !== SHIPPED_DOMAIN) {
+      failures.push(`oem identity: ${registryPath} bases do not lead with ${SHIPPED_DOMAIN}; `
+        + 'the shipped endpoint must be the application\'s own brand, not another base\'s')
+    }
+    if (!bases.includes(SHIPPED_DOMAIN)) {
+      failures.push(`oem identity: ${registryPath} does not list ${SHIPPED_DOMAIN} among its base domains`)
+    }
+  } catch {
+    failures.push(`oem identity: ${registryPath} is missing or not valid JSON`)
+  }
+
+  const brandPath = `brands/${SHIPPED_KEY}.json`
+  const brand = read(root, brandPath)
+  for (const token of [`https://${SHIPPED_DOMAIN}/privacy`, `https://${SHIPPED_DOMAIN}/terms`,
+    `https://docs.${SHIPPED_DOMAIN}`]) {
+    if (!brand.includes(token)) {
+      failures.push(`oem identity: ${brandPath} no longer links ${token}; the product links must stay on the brand's own root domain`)
+    }
+  }
+
+  const configPath = 'etc/sdkwork.deployment.config.json'
+  try {
+    const index = JSON.parse(read(root, configPath)) as {
+      environments?: Record<string, { applicationOrigin?: unknown; cloudApiBaseUrl?: unknown }>
+    }
+    for (const [environment, entry] of Object.entries(index.environments ?? {})) {
+      const originHost = typeof entry.applicationOrigin === 'string' ? hostOf(entry.applicationOrigin) : undefined
+      const local = originHost === '127.0.0.1' || originHost === 'localhost' || originHost === '::1'
+      if (originHost !== undefined && !local && !onShippedDomain(originHost)) {
+        failures.push(`oem identity: ${configPath} environments.${environment}.applicationOrigin is ${originHost}; `
+          + `the application is served from ${SHIPPED_DOMAIN}`)
+      }
+      const first = typeof entry.cloudApiBaseUrl === 'string' ? entry.cloudApiBaseUrl.split(';')[0] : undefined
+      if (first !== undefined && first.trim() !== '' && !isApiHost(hostOf(first))) {
+        failures.push(`oem identity: ${configPath} environments.${environment}.cloudApiBaseUrl leads with ${first}; `
+          + `the API base is the derived api[-tier].${SHIPPED_DOMAIN} host, never the root or a sibling's API host`)
+      }
+    }
+  } catch {
+    failures.push(`oem identity: ${configPath} is missing or not valid JSON`)
+  }
+
+  const bindingPath = 'etc/oem/birdcoder/oem.json'
+  try {
+    const binding = JSON.parse(read(root, bindingPath)) as {
+      brand?: { primaryDomain?: unknown }
+      environments?: Record<string, Record<string, unknown>>
+    }
+    if (binding.brand?.primaryDomain !== SHIPPED_DOMAIN) {
+      failures.push(`oem identity: ${bindingPath} brand.primaryDomain is ${JSON.stringify(binding.brand?.primaryDomain ?? null)}; `
+        + `the deployment binding must declare the family primary ${SHIPPED_DOMAIN}`)
+    }
+    for (const [environment, entry] of Object.entries(binding.environments ?? {})) {
+      for (const field of ['apiBaseUrl', 'deployBaseUrl', 'iamBaseUrl'] as const) {
+        const href = entry[field]
+        if (typeof href !== 'string' || href.trim() === '') continue
+        if (!isApiHost(hostOf(href))) {
+          failures.push(`oem identity: ${bindingPath} environments.${environment}.${field} is ${href}; `
+            + `every API, deploy, and IAM origin is a derived api[-tier].${SHIPPED_DOMAIN} host`)
+        }
+      }
+    }
+  } catch {
+    failures.push(`oem identity: ${bindingPath} is missing or not valid JSON`)
+  }
+
+  for (const profile of ['cloud', 'standalone']) {
+    for (const environment of ['development', 'test', 'staging', 'demo', 'production']) {
+      const path = `etc/topology/${profile}.${environment}.env`
+      const text = read(root, path)
+      if (text === '') {
+        failures.push(`oem identity: ${path} is missing; the materialized domain surfaces are part of the OEM contract`)
+        continue
+      }
+      if (!text.includes(`SDKWORK_OEM_PRIMARY_DOMAIN=${SHIPPED_DOMAIN}`)) {
+        failures.push(`oem identity: ${path} no longer carries SDKWORK_OEM_PRIMARY_DOMAIN=${SHIPPED_DOMAIN}; `
+          + 're-run materialize-topology-env after the merge')
+      }
+      for (const line of text.split('\n')) {
+        const match = /^SDKWORK_OEM_SURFACE_[A-Z0-9_]+_PRIMARY_DOMAIN=(.*)$/u.exec(line.trim())
+        if (match === null) continue
+        if (!onShippedDomain(hostOf(match[1] ?? ''))) {
+          failures.push(`oem identity: ${path} declares a surface host ${JSON.stringify(match[1] ?? '')} outside ${SHIPPED_DOMAIN}`)
+        }
+      }
+    }
+  }
+
+  for (const path of ['apps/desktop/.env.standalone.production', 'apps/desktop/.env.standalone.development',
+    'apps/web/.env.cloud.production', 'apps/web/.env.cloud.development']) {
+    const text = read(root, path)
+    if (!text.includes(`VITE_SDKWORK_PRIMARY_DOMAIN=${SHIPPED_DOMAIN}`)) {
+      failures.push(`oem identity: ${path} no longer declares VITE_SDKWORK_PRIMARY_DOMAIN=${SHIPPED_DOMAIN}; `
+        + 're-run materialize-client-env after the merge')
+    }
+    for (const line of text.split('\n')) {
+      const match = /^VITE_SDKWORK_BIRDCODER_PLATFORM_API_GATEWAY_HTTP_URL=(.*)$/u.exec(line.trim())
+      if (match === null) continue
+      if (!isApiHost(hostOf(match[1] ?? ''))) {
+        failures.push(`oem identity: ${path} points its gateway at ${JSON.stringify(match[1] ?? '')}; `
+          + 'a browser build must reach the brand\'s own api host')
+      }
+    }
+  }
+
+  const hostOemPath = 'packages/host/sdkwork-oem/src/config.ts'
+  const hostOem = read(root, hostOemPath)
+  for (const token of [
+    `DEFAULT_PLATFORM_ORIGIN = 'https://platform.${SHIPPED_DOMAIN}'`,
+    `DEFAULT_INFERENCE_ORIGIN = 'https://api.${SHIPPED_DOMAIN}'`,
+    `Object.freeze(['https://${SHIPPED_DOMAIN}'])`,
+  ]) {
+    if (!hostOem.includes(token)) {
+      failures.push(`oem identity: ${hostOemPath} no longer ships ${JSON.stringify(token)}; `
+        + 'the product site, login, and API hosts are role hosts of the brand root')
+    }
+  }
+  if (!read(root, 'packages/client/ui-primitives/src/client/oem-brand.ts')
+    .includes(`DEFAULT_IAM_BASE_URL = 'https://api.${SHIPPED_DOMAIN}'`)) {
+    failures.push('oem identity: packages/client/ui-primitives/src/client/oem-brand.ts no longer ships '
+      + `https://api.${SHIPPED_DOMAIN} as the IAM app-api origin`)
+  }
+}
+
+/**
+ * Check every store-facing app manifest names this product and launches it on
+ * the brand's domain.
+ *
+ * The manifests are written by the app factory and the publishing console, so a
+ * rebrand that touches only the root manifest leaves the other surfaces on the
+ * predecessor name — every entry a person can open must carry the brand.
+ * @param root - Repository root.
+ * @param failures - Receives every manifest field that names another product.
+ */
+function checkAppManifests(root: string, failures: string[]): void {
+  for (const path of APP_MANIFESTS) {
+    const text = read(root, path)
+    if (text === '') {
+      failures.push(`oem identity: ${path} is missing; every published surface carries a store manifest`)
+      continue
+    }
+    let manifest: {
+      app?: {
+        name?: unknown
+        displayName?: unknown
+        description?: unknown
+        identifiers?: { containerImage?: unknown }
+      }
+      release?: unknown
+      artifacts?: unknown
+      environments?: Record<string, { accessUrl?: unknown }>
+    }
+    try {
+      manifest = JSON.parse(text)
+    } catch {
+      failures.push(`oem identity: ${path} is not valid JSON`)
+      continue
+    }
+    const app = manifest.app ?? {}
+    for (const field of ['name', 'displayName'] as const) {
+      if (app[field] !== 'AI学伴') {
+        failures.push(`oem identity: ${path} app.${field} is ${JSON.stringify(app[field] ?? null)}; `
+          + 'every store entry is the product named AI学伴')
+      }
+    }
+    if (!String(app.description ?? '').startsWith('AI学伴')) {
+      failures.push(`oem identity: ${path} app.description does not describe AI学伴`)
+    }
+    // The shipped copy only: `metadata.publishing` is the console link record and
+    // legitimately snapshots the remote app's previous name until it is renamed.
+    const shippedCopy = JSON.stringify({ release: manifest.release ?? null, artifacts: manifest.artifacts ?? null })
+    if (/BirdCoder|Birdcoder/u.test(shippedCopy)) {
+      failures.push(`oem identity: ${path} still carries the predecessor product name in its release notes or artifact labels`)
+    }
+    const image = String(app.identifiers?.containerImage ?? '')
+    if (/(?:^|\/)sdkwork-birdcoder(?:$|[^0-9])/u.test(image)) {
+      failures.push(`oem identity: ${path} containerImage is ${JSON.stringify(image)}; `
+        + 'the image names the declared application code, never the retired single slug')
+    }
+    for (const [environment, entry] of Object.entries(manifest.environments ?? {})) {
+      const url = entry.accessUrl
+      if (typeof url !== 'string' || url.trim() === '') continue
+      if (!onShippedDomain(hostOf(url))) {
+        failures.push(`oem identity: ${path} environments.${environment}.accessUrl is ${url}; `
+          + `a store entry opens the application on ${SHIPPED_DOMAIN}`)
+      }
+    }
+  }
+}
+
+/**
  * Check the merge instructions still point at this inventory and gate.
  * @param root - Repository root.
  * @param failures - Receives every missing contract statement.
@@ -1076,6 +1595,9 @@ export function verifyOemIdentity(root: string = resolve(dirname(fileURLToPath(i
   checkHomeIsolation(shipped, failures)
   checkProductChrome(root, failures)
   checkStartupIcon(root, failures)
+  checkDisplayCopy(root, failures)
+  checkBrandDomainFamily(root, failures)
+  checkAppManifests(root, failures)
   checkMergeInstructions(root, failures)
   return { failures, checked: OEM_OWNED_FILES.length }
 }

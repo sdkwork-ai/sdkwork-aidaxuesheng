@@ -155,11 +155,11 @@
     },
     {
       "path": "apps/desktop/cli/birdcoder",
-      "reason": "Upstream ships this launcher under the product name; the fork renames it to `apps/desktop/cli/daxuedazi` (git detects it as R090 from the base revision). Upstream did not modify the file in this range, so the rename carries no upstream change."
+      "reason": "Upstream ships this launcher under the product name; the fork renamed it to `apps/desktop/cli/daxuedazi` (R090) and, in the 2026-12-14 brand migration, to `apps/desktop/cli/aidaxuesheng` (the brand manifest's commandName). Upstream did not modify the file, so the rename carries no upstream change."
     },
     {
       "path": "apps/desktop/cli/birdcoder.cmd",
-      "reason": "Windows twin of the same rename (R088): the fork ships `daxuedazi.cmd`."
+      "reason": "Windows twin of the same rename (R088); the fork ships `aidaxuesheng.cmd`."
     }
   ],
   "modifiedByFork": [

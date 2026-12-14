@@ -216,8 +216,11 @@ fn required(field: &'static str, value: String) -> Result<String, InstallationEr
 
 /// Product slice of the identity an installation freezes at install time.
 ///
-/// The shipped values are the BirdCoder identity from `agent.app.config.json`.
-/// A deployment that ships another display identity supplies its own profile
+/// The shipped values are this repository's product identity: the display name
+/// and vendor from `agent.app.config.json`, the release brand's product key
+/// (`brands/<key>.json` `key` — never the application-family code, which stays an
+/// internal namespace), and the shipped brand manifest's own product links. A
+/// deployment that ships another display identity supplies its own profile
 /// through the API assembly context; this crate keeps no second brand switch.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -241,20 +244,20 @@ pub struct InstallationProductProfile {
 }
 
 impl InstallationProductProfile {
-    /// The shipped BirdCoder identity (`agent.app.config.json`).
+    /// The shipped product identity (`agent.app.config.json`).
     /// @returns the product profile this repository deploys by default.
     #[must_use]
     pub fn birdcoder() -> Self {
         Self {
-            name: "Birdcoder".to_owned(),
-            vendor: "SDKWORK".to_owned(),
-            app_key: "birdcoder".to_owned(),
-            icon_url: "https://cdn.aidaxuesheng.com/apps/sdkwork-birdcoder/assets/icon-1024.png"
+            name: "AI学伴".to_owned(),
+            vendor: "SDKWork".to_owned(),
+            app_key: "aidaxuesheng".to_owned(),
+            icon_url: "https://cdn.sdkwork.com/apps/sdkwork-birdcoder2/assets/icon-1024.png"
                 .to_owned(),
-            website_url: "https://www.aidaxuesheng.com".to_owned(),
-            support_url: "https://www.aidaxuesheng.com/docs/support".to_owned(),
-            privacy_policy_url: "https://www.aidaxuesheng.com/docs/privacy".to_owned(),
-            terms_of_service_url: "https://www.aidaxuesheng.com/docs/terms".to_owned(),
+            website_url: "https://aidaxuesheng.com".to_owned(),
+            support_url: "https://docs.aidaxuesheng.com".to_owned(),
+            privacy_policy_url: "https://aidaxuesheng.com/privacy".to_owned(),
+            terms_of_service_url: "https://aidaxuesheng.com/terms".to_owned(),
         }
     }
 

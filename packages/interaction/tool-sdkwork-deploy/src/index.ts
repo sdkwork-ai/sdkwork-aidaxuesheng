@@ -233,8 +233,8 @@ export function apply(ctx: Context): void {
           'sdkwork-deploy/request',
           { ...request, agent: exec.agent },
           () => Promise.reject(new SdkworkDeployRelayError(
-            'No connected BirdCoder client can run this app operation: the signed-in browser client owns the deploy session. '
-            + 'Open this Session in the BirdCoder desktop or web app and call sdkwork_deploy_app again.',
+            'No connected app client can run this app operation: the signed-in browser client owns the deploy session. '
+            + 'Open this Session in the desktop or web app and call sdkwork_deploy_app again.',
             NO_CLIENT,
           )),
         )

@@ -1,7 +1,7 @@
-BirdCoder
-BirdCoder
+AI学伴
+AI学伴
 Add an API key to get started
-Configure official DeepSeek models to start using BirdCoder
+Configure official DeepSeek models to start using AI学伴
 Enter API key [password]
 Save and continue [disabled]
 Set up later

@@ -10,7 +10,7 @@ English | [中文](README.zh.md)
 ## Summary
 
 
-SDKWork feedback integration plugin: the settings-menu feedback dialog submitting user feedback to the appstore feedback collector (`POST /app/v3/api/appstore/catalog/feedback` over the configured base URL, default `https://api.birdcoder.com`) through the `@sdkwork/appstore-app-sdk` composed client, mounted as a frame overlay dialog host.
+SDKWork feedback integration plugin: the settings-menu feedback dialog submitting user feedback to the appstore feedback collector (`POST /app/v3/api/appstore/catalog/feedback` over the configured base URL, default `https://api.aidaxuesheng.com`) through the `@sdkwork/appstore-app-sdk` composed client, mounted as a frame overlay dialog host.
 
 ## Table of Contents
 

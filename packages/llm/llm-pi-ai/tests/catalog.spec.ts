@@ -1364,8 +1364,8 @@ describe('harness-shipped relay routes', () => {
     expect(
       [...catalogModels('sdkwork').values()]
         .every(model => model.baseUrl === (model.api === 'anthropic-messages'
-          ? 'https://api.sdkwork.com/anthropic'
-          : 'https://api.sdkwork.com/v1')),
+          ? 'https://api.aidaxuesheng.com/anthropic'
+          : 'https://api.aidaxuesheng.com/v1')),
     ).toBe(true)
   })
 
@@ -1805,7 +1805,7 @@ describe('harness-shipped relay routes', () => {
 
   it('resolves an empty profile from the shipped seed, renamed by the profile when it says so', () => {
     const profile = resolveProfiles({ birdcoder: { apiKeyEnv: KEY_ENV } }).get('birdcoder')
-    expect(profile?.displayName).toBe('BirdCoder')
+    expect(profile?.displayName).toBe('AI学伴')
     expect(profile?.piProvider?.baseUrl).toBe('https://api.aidaxuesheng.com/anthropic')
     const models = profile?.piProvider?.getModels() ?? []
     expect(models).not.toHaveLength(0)

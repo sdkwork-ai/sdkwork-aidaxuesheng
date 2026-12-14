@@ -20,7 +20,7 @@ import { join, resolve } from 'node:path'
  * file is created one staging suffix deeper than its final home. With the shipped
  * per-machine default that root is:
  *
- *   `C:\Program Files\` (16) + the application directory (16, covering `daxuedazi` and a
+ *   `C:\Program Files\` (16) + the application directory (16, covering `aidaxuesheng` and a
  *   localized product name) + `.new-` and a braced GUID (43) = 75 characters.
  *
  * Measured against that root rather than a bare installation directory, the released

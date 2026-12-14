@@ -28,6 +28,7 @@ import {
   type AppResponse,
   type ApplicationPublishResult,
 } from '@sdkwork/deployments-app-sdk'
+import { readOemBrandNameForLocale } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   CARD_APP_KIND,
   createDeployAppPublishingService,
@@ -96,7 +97,7 @@ export async function publishFromConversation(
   let stage: SdkworkDeployFailureStage = 'resolveProject'
   try {
     if (!ports.isSignedIn()) {
-      return signedOutFailure(ports.host, 'Sign in to AI学伴 in this app before publishing; the publish uses the account this app is already signed in to.')
+      return signedOutFailure(ports.host, `Sign in to ${readOemBrandNameForLocale()} in this app before publishing; the publish uses the account this app is already signed in to.`)
     }
     const host = ports.host
     const publishedBy = host.readCurrentUser()?.displayName
@@ -196,7 +197,7 @@ export async function publishFromConversation(
     return { ok: true, status: 'published', site }
   } catch (error) {
     if (isUnauthorized(error)) {
-      return signedOutFailure(ports.host, 'AI学伴 rejected the session; sign in again in this app and retry the operation.')
+      return signedOutFailure(ports.host, `${readOemBrandNameForLocale()} rejected the session; sign in again in this app and retry the operation.`)
     }
     return failed(stage, codeOf(error), messageOf(error))
   }
@@ -218,7 +219,7 @@ export async function createAppFromConversation(
   let stage: SdkworkDeployFailureStage = 'resolveProject'
   try {
     if (!ports.isSignedIn()) {
-      return signedOutFailure(ports.host, 'Sign in to AI学伴 in this app before creating an application; the create uses the account this app is already signed in to.')
+      return signedOutFailure(ports.host, `Sign in to ${readOemBrandNameForLocale()} in this app before creating an application; the create uses the account this app is already signed in to.`)
     }
     const host = ports.host
     const registeredBy = host.readCurrentUser()?.displayName
@@ -320,7 +321,7 @@ export async function createAppFromConversation(
     }))
   } catch (error) {
     if (isUnauthorized(error)) {
-      return signedOutFailure(ports.host, 'AI学伴 rejected the session; sign in again in this app and retry the operation.')
+      return signedOutFailure(ports.host, `${readOemBrandNameForLocale()} rejected the session; sign in again in this app and retry the operation.`)
     }
     return failed(stage, codeOf(error), messageOf(error))
   }

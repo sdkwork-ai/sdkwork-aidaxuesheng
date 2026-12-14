@@ -10,7 +10,7 @@ kind: "package-reference"
 ## 概述
 
 
-SDKWork 反馈集成插件：设置菜单的反馈弹窗，通过 `@sdkwork/appstore-app-sdk` 组合客户端向 appstore 反馈收集端提交用户反馈（`POST /app/v3/api/appstore/catalog/feedback`，base URL 可配置，默认 `https://api.birdcoder.com`），挂载为 frame overlay 弹窗宿主。
+SDKWork 反馈集成插件：设置菜单的反馈弹窗，通过 `@sdkwork/appstore-app-sdk` 组合客户端向 appstore 反馈收集端提交用户反馈（`POST /app/v3/api/appstore/catalog/feedback`，base URL 可配置，默认 `https://api.aidaxuesheng.com`），挂载为 frame overlay 弹窗宿主。
 
 ## 目录
 

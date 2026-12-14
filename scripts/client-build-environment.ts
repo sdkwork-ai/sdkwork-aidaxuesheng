@@ -20,7 +20,7 @@ export const CLIENT_BUILD_PROFILE_SELECTOR = 'DSH_BUILD_CLIENT_PROFILE'
 const OFFICIAL_CLIENT_BUILD_ENVIRONMENT = {
   DSH_CLIENT_BUILD_PROFILE: 'official',
   // FORK DIVERGENCE: the installed application's display name, not the upstream
-  // product name. Keep in step with `brands/daxuedazi.json` displayNames.default;
+  // product name. Keep in step with `brands/aidaxuesheng.json` displayNames.default;
   // `client-build-environment.client.spec.ts` guards the two. This value becomes
   // the document title of the startup page, so an upstream merge that restores
   // the old literal would rename the app before any plugin can rebrand it.

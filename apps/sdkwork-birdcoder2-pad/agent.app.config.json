@@ -4,9 +4,9 @@
   "kind": "agent.app",
   "app": {
     "key": "sdkwork-birdcoder2-pad",
-    "name": "BirdCoder2 Pad",
-    "displayName": "BirdCoder2 Pad",
-    "description": "BirdCoder2 tablet-first application for iPadOS and Android tablets.",
+    "name": "AI学伴",
+    "displayName": "AI学伴",
+    "description": "AI学伴 tablet-first application for iPadOS and Android tablets.",
     "vendor": "SDKWork",
     "officialWebsiteUrl": "https://sdkwork.com/apps/sdkwork-birdcoder2",
     "supportUrl": "https://sdkwork.com/support",
@@ -120,7 +120,7 @@
       "packages": [
         {
           "id": "ipados-universal-standalone-tablet-ipa",
-          "name": "BirdCoder2 iPadOS Tablet Bundle",
+          "name": "AI学伴 iPadOS Tablet Bundle",
           "sourceType": "APP_STORE",
           "packageFormat": "IPA",
           "platform": "APP_IOS",
@@ -142,7 +142,7 @@
         },
         {
           "id": "ipados-universal-cloud-tablet-ipa",
-          "name": "BirdCoder2 iPadOS Tablet Bundle",
+          "name": "AI学伴 iPadOS Tablet Bundle",
           "sourceType": "APP_STORE",
           "packageFormat": "IPA",
           "platform": "APP_IOS",
@@ -164,7 +164,7 @@
         },
         {
           "id": "android-tablet-arm64-standalone-tablet-aab",
-          "name": "BirdCoder2 Android Tablet Bundle",
+          "name": "AI学伴 Android Tablet Bundle",
           "sourceType": "APP_STORE",
           "packageFormat": "AAB",
           "platform": "APP_ANDROID",
@@ -186,7 +186,7 @@
         },
         {
           "id": "android-tablet-arm64-cloud-tablet-aab",
-          "name": "BirdCoder2 Android Tablet Bundle",
+          "name": "AI学伴 Android Tablet Bundle",
           "sourceType": "APP_STORE",
           "packageFormat": "AAB",
           "platform": "APP_ANDROID",
@@ -225,9 +225,9 @@
       {
         "version": "0.1.0",
         "releaseChannel": "INTERNAL",
-        "title": "BirdCoder2 Pad 0.1.0 pre-launch",
+        "title": "AI学伴 Pad 0.1.0 pre-launch",
         "summary": "Standard-layout tablet scaffold; iPadOS and Android tablet packages remain disabled pending governed artifacts.",
-        "content": "The Pad surface is the tablet-first composition root for the BirdCoder2 application. It consumes SDKWork app-api through injected app SDKs and owns no persistence of its own.",
+        "content": "The Pad surface is the tablet-first composition root for the AI学伴 application. It consumes SDKWork app-api through injected app SDKs and owns no persistence of its own.",
         "highlights": [
           "iPadOS and Android tablet targets share one renderer and one package family",
           "Tablet adaptation contract covers four window classes, both orientations, and multitasking modes",
@@ -280,7 +280,7 @@
       },
       "birdcoder": {
         "appId": "83a9ad0d-c09e-4fa1-a181-183c54fd22ba",
-        "appName": "BirdCoder2 Pad",
+        "appName": "AI学伴",
         "appSlug": "birdcoder2-pad",
         "appKey": "sdkwork-birdcoder2-pad",
         "sourceDirectory": "D:\\sdkwork-space\\sdkwork-birdcoder2\\apps\\sdkwork-birdcoder2-pad",
@@ -290,7 +290,7 @@
   },
   "environments": {
     "production": {
-      "accessUrl": "https://sdkwork-birdcoder2-pad.production.sdkwork.com/"
+      "accessUrl": "https://harness.aidaxuesheng.com/"
     }
   }
 }

@@ -32,6 +32,6 @@
     "registryKey": "AiDaXueSheng",
     "updaterCacheDirName": "aidaxuesheng-updater",
     "artifactPrefix": "aidaxuesheng",
-    "webPort": 19440
+    "webPort": 19400
   }
 }

@@ -11,7 +11,7 @@ import { readBrands } from '../scripts/brand-manifest.mjs'
 import { resolveBrandReleaseRepository } from '../scripts/brand-release-repository.mjs'
 
 it('defaults to the shipped brand release repository', () => {
-  expect(resolveBrandReleaseRepository({})).toEqual({ owner: 'sdkwork-ai', repo: 'sdkwork-daxuedazi', fullName: 'sdkwork-ai/sdkwork-daxuedazi' })
+  expect(resolveBrandReleaseRepository({})).toEqual({ owner: 'sdkwork-ai', repo: 'sdkwork-aidaxuesheng', fullName: 'sdkwork-ai/sdkwork-aidaxuesheng' })
 })
 
 it('follows the selected brand instead of a product constant', () => {
@@ -19,25 +19,25 @@ it('follows the selected brand instead of a product constant', () => {
 })
 
 it('accepts the repository running the packaging lane when it is the brand home', () => {
-  expect(resolveBrandReleaseRepository({ GITHUB_REPOSITORY: 'sdkwork-ai/sdkwork-daxuedazi' }).fullName)
-    .toBe('sdkwork-ai/sdkwork-daxuedazi')
+  expect(resolveBrandReleaseRepository({ GITHUB_REPOSITORY: 'sdkwork-ai/sdkwork-aidaxuesheng' }).fullName)
+    .toBe('sdkwork-ai/sdkwork-aidaxuesheng')
   // GitHub repository names are case-insensitive.
-  expect(resolveBrandReleaseRepository({ GITHUB_REPOSITORY: 'SDKWork-AI/SDKWork-DaXueDaZi' }).fullName)
-    .toBe('sdkwork-ai/sdkwork-daxuedazi')
+  expect(resolveBrandReleaseRepository({ GITHUB_REPOSITORY: 'SDKWork-AI/SDKWork-AiDaXueSheng' }).fullName)
+    .toBe('sdkwork-ai/sdkwork-aidaxuesheng')
 })
 
 it('refuses to package a brand outside its release repository', () => {
   // Regression: every brand used to publish and update through the BirdCoder
   // repository, so an OEM build installed that product's release.
   const packaging = { GITHUB_REPOSITORY: 'sdkwork-ai/sdkwork-birdcoder2' }
-  expect(() => resolveBrandReleaseRepository(packaging)).toThrow(/publishes its releases from sdkwork-ai\/sdkwork-daxuedazi/u)
+  expect(() => resolveBrandReleaseRepository(packaging)).toThrow(/publishes its releases from sdkwork-ai\/sdkwork-aidaxuesheng/u)
   expect(() => resolveBrandReleaseRepository(packaging)).toThrow(/packages it in sdkwork-ai\/sdkwork-birdcoder2/u)
   expect(() => resolveBrandReleaseRepository({ ...packaging, DSH_BRAND: 'birdcoder' })).not.toThrow()
 })
 
 it('refuses a malformed repository value', () => {
   expect(() => resolveBrandReleaseRepository({ GITHUB_REPOSITORY: 'sdkwork-ai' })).toThrow(/owner\/repo/u)
-  expect(() => resolveBrandReleaseRepository({ GITHUB_REPOSITORY: 'sdkwork-ai/sdkwork-daxuedazi/extra' })).toThrow(/owner\/repo/u)
+  expect(() => resolveBrandReleaseRepository({ GITHUB_REPOSITORY: 'sdkwork-ai/sdkwork-aidaxuesheng/extra' })).toThrow(/owner\/repo/u)
 })
 
 it('gives every shipped brand its own release repository', () => {

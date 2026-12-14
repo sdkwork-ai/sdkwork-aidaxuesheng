@@ -81,9 +81,41 @@ env:
   DSH_TELEMETRY_DISABLED: '1'
 
 jobs:
+  # A job-level `if` cannot read `secrets`, so the credential is resolved into an
+  # output first. This fork ships no `MODELSCOPE_API_TOKEN` (the dataset is
+  # mirrored by the upstream deployment that owns the write token), and a mirror
+  # miss must not turn a run red after every packaging lane went green: an
+  # unconfigured repository reports a notice and skips the upload, and a run with
+  # the token behaves exactly as before. Adding the secret turns the mirror back
+  # on without touching this file.
+  credential:
+    name: Check the upload credential
+    if: vars.MODELSCOPE_SYNC_ENABLED != 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - name: Resolve whether the upload credential exists
+        id: check
+        shell: bash
+        env:
+          MODELSCOPE_API_TOKEN: ${{ secrets.MODELSCOPE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${MODELSCOPE_API_TOKEN:-}" ]]; then
+            echo 'configured=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo 'configured=false' >> "$GITHUB_OUTPUT"
+          echo "::notice title=ModelScope mirror skipped::MODELSCOPE_API_TOKEN is unset; add a write-level ModelScope token as a repository secret to mirror releases."
+
   sync:
     name: Sync ${{ inputs.version }} to ModelScope
-    if: vars.MODELSCOPE_SYNC_ENABLED != 'false'
+    needs: credential
+    if: >-
+      vars.MODELSCOPE_SYNC_ENABLED != 'false' &&
+      (needs.credential.outputs.configured == 'true' || inputs.dry-run)
     runs-on: ${{ vars.MODELSCOPE_SYNC_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 120
     env:

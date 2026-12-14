@@ -18,20 +18,20 @@
   en: a44250c3a5fe3ab1
   zh: 8fbaec2c2b48fd7a
 /birdcoder-desktop/terminal-command:
-  en: 18143e6ae6785417
-  zh: 65692cdcafc5a546
+  en: 3e0ded79a95bad1e
+  zh: bdbabe33c5a2118e
 /birdcoder-desktop/closing-the-window-and-quitting:
-  en: d4c89e4fddb8c6a8
-  zh: 68175110fad3ab48
+  en: 8f3313fdbef72a86
+  zh: 2106c233e1869e73
 /birdcoder-desktop/key-technical-decisions:
   en: 8bc6f07da2bfafde
   zh: 669b036da5343a5a
 /birdcoder-desktop/key-technical-decisions/bundled-workspace-dependencies:
-  en: eaeebfa9cfee191f
-  zh: 6e3d3fd79ca42598
+  en: e6c4eed4920fba4c
+  zh: 12d42af2e7955927
 /birdcoder-desktop/bundled-command-runtime:
-  en: bf2fc0a5f06e911d
-  zh: 0f3180f17d72d737
+  en: 34fa54989b4754b9
+  zh: 3eb4f2c4d3d95584
 /birdcoder-desktop/installation-ownership:
   en: f4a00385962b78ba
   zh: 606763f95cd95f75
@@ -42,29 +42,29 @@
   en: 98cf848762482d48
   zh: 74f9100a39ec8c2f
 /birdcoder-desktop/develop:
-  en: a2817bbe9439c6e8
-  zh: 68bf83c2c6a64def
+  en: 5d439d51105affdc
+  zh: de681513d2e8d520
 /birdcoder-desktop/develop/startup-onboarding:
-  en: 0d92735bdf6aa688
-  zh: 95163bb5298f6fdb
+  en: eb08b147265913d6
+  zh: a03fbe59721c961a
 /birdcoder-desktop/develop/welcome-window-appearance:
   en: c8e8536ba6a7381a
   zh: 5a017e3e88d3167a
 /birdcoder-desktop/package:
-  en: a34419863b3685b3
-  zh: 156f329ba9aba717
+  en: 56c881cd96669b37
+  zh: fe8ab171fdeafbd8
 /birdcoder-desktop/package/bundled-openmausbot-application:
   en: d4ea799338d182cd
   zh: f7b218b1cfc4759d
 /birdcoder-desktop/windows-installer-interface:
-  en: 8a95f7c97b880ef1
-  zh: 100336da61c0870a
+  en: fec94ee2c5376bfb
+  zh: 7525ca5957a41d37
 /birdcoder-desktop/updates:
   en: 92ca7f02df390094
   zh: 7d346679e9f358f2
 /birdcoder-desktop/updates/local-desktop-settings:
-  en: e6a17201c12eefd7
-  zh: f8cb5e3b3fefee11
+  en: 7d95be39c7cb0209
+  zh: 3d9b632a59b2129e
 /birdcoder-desktop/updates/mandatory-update-policy:
   en: a3582015f8f092e4
   zh: 4b2a8bc6c1d5a574
@@ -75,8 +75,8 @@
   en: bb955ffdc950ea96
   zh: c8dc29beb670cf96
 /birdcoder-desktop/known-limitations:
-  en: 5e599be93ce769a2
-  zh: 8d6e7165c175acdc
+  en: 887adf95014c95ae
+  zh: 57803af4ebef47a6
 /birdcoder-desktop/dev-note:
   en: 8e26b460ba31f21b
   zh: fbcd0307b3867125

@@ -152,11 +152,11 @@ describe('IamService sign-out flow', () => {
     service.attachSignOutConfirm({ open: vi.fn(), close: vi.fn() })
     const signOut = vi.spyOn(service.controller, 'signOut').mockResolvedValue(undefined)
     expect(service.signOutUrl())
-      .toBe('https://platform.aidaxuesheng.com/oauth/logout?client_id=daxuedazi')
+      .toBe('https://platform.aidaxuesheng.com/oauth/logout?client_id=aidaxuesheng')
     service.confirmSignOut()
     await vi.waitFor(() => {
       expect(bridge.open).toHaveBeenCalledWith(
-        'https://platform.aidaxuesheng.com/oauth/logout?client_id=daxuedazi',
+        'https://platform.aidaxuesheng.com/oauth/logout?client_id=aidaxuesheng',
       )
     })
     // The desktop shell owns the system browser; the page never opens its own tab.

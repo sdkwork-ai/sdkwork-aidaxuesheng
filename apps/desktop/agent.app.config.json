@@ -4,9 +4,9 @@
   "kind": "agent.app",
   "app": {
     "key": "sdkwork-birdcoder2-desktop",
-    "name": "BirdCoder Desktop",
-    "displayName": "BirdCoder Desktop",
-    "description": "BirdCoder2 Electron desktop application.",
+    "name": "AI学伴",
+    "displayName": "AI学伴",
+    "description": "AI学伴 Electron desktop application.",
     "vendor": "SDKWork",
     "officialWebsiteUrl": "https://sdkwork.com/apps/sdkwork-birdcoder2",
     "supportUrl": "https://sdkwork.com/support",
@@ -119,7 +119,7 @@
       "packages": [
         {
           "id": "web-universal-cloud-browser-zip",
-          "name": "BirdCoder2 Web Bundle",
+          "name": "AI学伴 Web Bundle",
           "sourceType": "WEB_URL",
           "packageFormat": "ZIP",
           "platform": "WEB",
@@ -140,7 +140,7 @@
         },
         {
           "id": "windows-x64-standalone-desktop-zip",
-          "name": "BirdCoder2 Windows Bundle",
+          "name": "AI学伴 Windows Bundle",
           "sourceType": "BINARY_URL",
           "packageFormat": "ZIP",
           "platform": "DESKTOP_WINDOWS",
@@ -161,7 +161,7 @@
         },
         {
           "id": "macos-universal-standalone-desktop-dmg",
-          "name": "BirdCoder2 macOS Bundle",
+          "name": "AI学伴 macOS Bundle",
           "sourceType": "BINARY_URL",
           "packageFormat": "DMG",
           "platform": "DESKTOP_MACOS",
@@ -182,7 +182,7 @@
         },
         {
           "id": "linux-x64-standalone-desktop-appimage",
-          "name": "BirdCoder2 Linux Bundle",
+          "name": "AI学伴 Linux Bundle",
           "sourceType": "BINARY_URL",
           "packageFormat": "APPIMAGE",
           "platform": "DESKTOP_LINUX",
@@ -223,9 +223,9 @@
       {
         "version": "0.1.0",
         "releaseChannel": "INTERNAL",
-        "title": "BirdCoder2 PC 0.1.0 pre-launch",
+        "title": "AI学伴 Desktop 0.1.0 pre-launch",
         "summary": "Standard-layout scaffold; browser and desktop packages remain disabled pending governed artifacts.",
-        "content": "The PC surface is the large-screen composition root for the BirdCoder2 application and consumes SDKWork app-api through injected app SDKs. It owns no persistence of its own.",
+        "content": "The PC surface is the large-screen composition root for the AI学伴 application and consumes SDKWork app-api through injected app SDKs. It owns no persistence of its own.",
         "highlights": [
           "Browser and Tauri desktop surfaces share one renderer",
           "App/console/admin package families separated with backend-admin boundary isolated",
@@ -282,7 +282,7 @@
   },
   "environments": {
     "production": {
-      "accessUrl": "https://birdcoder2-desktop.sdkwork.com/"
+      "accessUrl": "https://harness.aidaxuesheng.com/"
     }
   }
 }

@@ -266,7 +266,10 @@ describe('ui-model-selection dual entry', () => {
     const input = projection('owned')
     const options = await b.popup().options(input, new AbortController().signal)
     b.rejectSelection()
-    await expect(b.popup().onSelect(options[0], input)).rejects.toThrow(zh['error.sessionInUse'])
+    // The dictionary carries the `BirdCoder` substitution token; the locale
+    // runtime renders the deployment's brand (shipped: AI学伴).
+    const busyCopy = zh['error.sessionInUse'].replaceAll('BirdCoder', 'AI学伴')
+    await expect(b.popup().onSelect(options[0], input)).rejects.toThrow(busyCopy)
     expect(b.ctx.modelDirectories.directoryFor(sid('owned')).store.getSnapshot()).toMatchObject({
       status: 'error', pending: null, error: 'session/writer-held: writer held',
     })

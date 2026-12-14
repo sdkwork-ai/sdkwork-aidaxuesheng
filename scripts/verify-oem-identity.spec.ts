@@ -45,24 +45,24 @@ it('passes on this checkout, so a green run proves nothing was dropped', () => {
 
 it('fails when the shipped brand manifest loses an identity value', () => {
   const root = fixture()
-  edit(root, 'brands/daxuedazi.json', text => text.replace('"executableName": "daxuedazi"', '"executableName": "birdcoder"'))
+  edit(root, 'brands/aidaxuesheng.json', text => text.replace('"executableName": "aidaxuesheng"', '"executableName": "birdcoder"'))
   const failures = verifyOemIdentity(root).failures
   expect(failures.some(failure => failure.includes('desktop.executableName'))).toBe(true)
 })
 
 it('fails when two brands share an installed identity or a home', () => {
   const root = fixture()
-  edit(root, 'brands/birdcoder.json', text => text.replace('"appId": "com.sdkwork.birdcoder"', '"appId": "com.sdkwork.daxuedazi"'))
+  edit(root, 'brands/birdcoder.json', text => text.replace('"appId": "com.sdkwork.birdcoder"', '"appId": "com.aidaxuesheng.app"'))
   expect(verifyOemIdentity(root).failures.some(failure => failure.includes('both brands'))).toBe(true)
 
   const home = fixture()
-  edit(home, 'brands/birdcoder.json', text => text.replace('"dirName": ".birdcoder"', '"dirName": ".daxuedazi"'))
+  edit(home, 'brands/birdcoder.json', text => text.replace('"dirName": ".birdcoder"', '"dirName": ".aidaxuesheng"'))
   expect(verifyOemIdentity(home).failures.some(failure => failure.includes('share home.dirName'))).toBe(true)
 })
 
 it('fails when the packaged product name stops matching the shipped brand', () => {
   const root = fixture()
-  edit(root, 'apps/desktop/package.json', text => text.replace('"productName": "daxuedazi"', '"productName": "BirdCoder"'))
+  edit(root, 'apps/desktop/package.json', text => text.replace('"productName": "aidaxuesheng"', '"productName": "BirdCoder"'))
   expect(verifyOemIdentity(root).failures.some(failure => failure.includes('apps/desktop/package.json productName'))).toBe(true)
 })
 
@@ -110,11 +110,11 @@ it('fails when a packaging surface pins another product identity', () => {
 
 it('fails when a brand-derived surface stops following the manifest', () => {
   const workflow = fixture()
-  edit(workflow, 'agent.workflow.json', text => text.replace('"artifactPrefix": "daxuedazi"', '"artifactPrefix": "sdkwork-birdcoder2"'))
+  edit(workflow, 'agent.workflow.json', text => text.replace('"artifactPrefix": "aidaxuesheng"', '"artifactPrefix": "sdkwork-birdcoder2"'))
   expect(verifyOemIdentity(workflow).failures.some(failure => failure.includes('agent.workflow.json release.artifactPrefix'))).toBe(true)
 
   const store = fixture()
-  edit(store, 'agent.app.config.json', text => text.replace('"desktopAppId": "com.sdkwork.daxuedazi"', '"desktopAppId": "com.sdkwork.birdcoder.desktop"'))
+  edit(store, 'agent.app.config.json', text => text.replace('"desktopAppId": "com.aidaxuesheng.app"', '"desktopAppId": "com.sdkwork.birdcoder.desktop"'))
   expect(verifyOemIdentity(store).failures.some(failure => failure.includes('desktopAppId'))).toBe(true)
 
   const locale = fixture()
@@ -131,7 +131,7 @@ it('fails when a brand-derived surface stops following the manifest', () => {
   expect(verifyOemIdentity(profile).failures.some(failure => failure.includes('birdcoder.oem.json'))).toBe(true)
 
   const scheme = fixture()
-  edit(scheme, 'brands/birdcoder.oem.json', text => text.replace('"birdcoder://auth/callback"', '"daxuedazi://auth/callback"'))
+  edit(scheme, 'brands/birdcoder.oem.json', text => text.replace('"birdcoder://auth/callback"', '"aidaxuesheng://auth/callback"'))
   expect(verifyOemIdentity(scheme).failures.some(failure => failure.includes('iamRedirectUri'))).toBe(true)
 
   const port = fixture()
@@ -150,14 +150,14 @@ it('fails when a brand-derived surface stops following the manifest', () => {
 it('fails when the OEM IAM callback leaves the shipped brand scheme', () => {
   const root = fixture()
   edit(root, 'packages/host/sdkwork-oem/src/config.ts',
-    text => text.replace("DEFAULT_IAM_REDIRECT_URI = 'daxuedazi://auth/callback'", "DEFAULT_IAM_REDIRECT_URI = 'birdcoder://auth/callback'"))
+    text => text.replace("DEFAULT_IAM_REDIRECT_URI = 'aidaxuesheng://auth/callback'", "DEFAULT_IAM_REDIRECT_URI = 'birdcoder://auth/callback'"))
   expect(verifyOemIdentity(root).failures.some(failure => failure.includes('sdkwork-oem/src/config.ts'))).toBe(true)
 })
 
 it('fails when the OEM IAM client stops naming the shipped brand', () => {
   const root = fixture()
   edit(root, 'packages/client/ui-primitives/src/client/oem-brand.ts',
-    text => text.replace("DEFAULT_IAM_CLIENT_ID = 'daxuedazi'", "DEFAULT_IAM_CLIENT_ID = 'birdcoder'"))
+    text => text.replace("DEFAULT_IAM_CLIENT_ID = 'aidaxuesheng'", "DEFAULT_IAM_CLIENT_ID = 'birdcoder'"))
   expect(verifyOemIdentity(root).failures.some(failure => failure.includes('OAuth client'))).toBe(true)
 })
 
@@ -170,7 +170,7 @@ it('fails when the uninstaller targets another brand data directory', () => {
 
 it('ignores the retired adoptLegacyDshHome key a manifest may still carry', () => {
   const root = fixture()
-  edit(root, 'brands/daxuedazi.json', text => text.replace('"dirName": ".daxuedazi"', '"dirName": ".daxuedazi",\n    "adoptLegacyDshHome": true'))
+  edit(root, 'brands/aidaxuesheng.json', text => text.replace('"dirName": ".aidaxuesheng"', '"dirName": ".aidaxuesheng",\n    "adoptLegacyDshHome": true'))
   expect(verifyOemIdentity(root).failures.filter(failure => failure.includes('adoptLegacyDshHome'))).toEqual([])
 })
 
@@ -245,6 +245,116 @@ it('fails when a merge restores the upstream hero tagline', () => {
   edit(root, 'packages/client/ui-conversation/src/client/locales.ts',
     text => text.replace("'hero.headline': '帮助大学生成长与实现梦想'", "'hero.headline': '探索未至之境'"))
   expect(verifyOemIdentity(root).failures.some(failure => failure.includes('shipped zh hero line'))).toBe(true)
+})
+
+it('fails when a merge restores the reference product copy on the About surface', () => {
+  const slogan = fixture()
+  edit(slogan, 'packages/client/ui-sdkwork-about/src/client/locales.ts',
+    text => text.replace("'hero.tagline': '你的 AI 学习伙伴'", "'hero.tagline': '你的 AI 编程工作台'"))
+  expect(verifyOemIdentity(slogan).failures.some(failure => failure.includes('reference product slogan'))).toBe(true)
+
+  const key = fixture()
+  edit(key, 'packages/client/ui-sdkwork-about/src/client/installation-facts.ts',
+    text => text.replace("SHIPPED_PRODUCT_APP_KEY = 'aidaxuesheng'", "SHIPPED_PRODUCT_APP_KEY = 'birdcoder'"))
+  expect(verifyOemIdentity(key).failures.some(failure => failure.includes('presents birdcoder as the product key'))).toBe(true)
+
+  const tagline = fixture()
+  edit(tagline, 'packages/client/ui-sdkwork-about/src/client/AboutContent.tsx',
+    text => text.replace('readOemBrandTagline() ?? ', ''))
+  expect(verifyOemIdentity(tagline).failures.some(failure => failure.includes('readOemBrandTagline()'))).toBe(true)
+})
+
+it('fails when the web build or product profile stops naming this product', () => {
+  const selection = fixture()
+  edit(selection, 'apps/web/scripts/build-brand.ts',
+    text => text.replace("DEFAULT_BRAND_KEY = 'aidaxuesheng'", "DEFAULT_BRAND_KEY = 'birdcoder'"))
+  expect(verifyOemIdentity(selection).failures.some(failure => failure.includes('default selection'))).toBe(true)
+
+  const published = fixture()
+  edit(published, 'apps/web/vite.config.ts',
+    text => text.replace('window.__DSH_APP_NAMES__', 'window.__DSH_APP_TITLES__'))
+  expect(verifyOemIdentity(published).failures.some(failure => failure.includes('__DSH_APP_NAMES__'))).toBe(true)
+
+  const profile = fixture()
+  edit(profile, 'crates/sdkwork-birdcoder2-installation-service/src/model.rs',
+    text => text.replace('name: "AI学伴"', 'name: "Birdcoder"'))
+  expect(verifyOemIdentity(profile).failures.some(failure => failure.includes('connected About read'))).toBe(true)
+})
+
+it('fails when the brand domain family or its derived API hosts leave the root domain', () => {
+  const family = fixture()
+  edit(family, 'etc/brand-domains.json',
+    text => text.replace('"primary": "aidaxuesheng.com"', '"primary": "birdcoder.com"'))
+  expect(verifyOemIdentity(family).failures.some(failure => failure.includes('its own base must lead the family'))).toBe(true)
+
+  const binding = fixture()
+  edit(binding, 'etc/oem/birdcoder/oem.json',
+    text => text.replace('"primaryDomain": "aidaxuesheng.com"', '"primaryDomain": "birdcoder.com"'))
+  expect(verifyOemIdentity(binding).failures.some(failure => failure.includes('deployment binding must declare the family primary'))).toBe(true)
+
+  const gateway = fixture()
+  edit(gateway, 'apps/web/.env.cloud.production',
+    text => text.replace('VITE_SDKWORK_BIRDCODER_PLATFORM_API_GATEWAY_HTTP_URL=https://api.aidaxuesheng.com',
+      'VITE_SDKWORK_BIRDCODER_PLATFORM_API_GATEWAY_HTTP_URL=https://api.dtupay.com'))
+  expect(verifyOemIdentity(gateway).failures.some(failure => failure.includes("brand's own api host"))).toBe(true)
+
+  const primary = fixture()
+  edit(primary, 'etc/topology/cloud.production.env',
+    text => text.replace('SDKWORK_OEM_PRIMARY_DOMAIN=aidaxuesheng.com', 'SDKWORK_OEM_PRIMARY_DOMAIN=birdcoder.com'))
+  expect(verifyOemIdentity(primary).failures.some(failure => failure.includes('materialize-topology-env'))).toBe(true)
+})
+
+it('fails when a published surface keeps the predecessor product in its store manifest', () => {
+  const name = fixture()
+  edit(name, 'apps/web/agent.app.config.json', text => text.replace('"name": "AI学伴"', '"name": "BirdCoder Web"'))
+  expect(verifyOemIdentity(name).failures.some(failure => failure.includes('store entry is the product named'))).toBe(true)
+
+  const launch = fixture()
+  edit(launch, 'apps/desktop/agent.app.config.json',
+    text => text.replace('"accessUrl": "https://harness.aidaxuesheng.com/"', '"accessUrl": "https://birdcoder2-desktop.sdkwork.com/"'))
+  expect(verifyOemIdentity(launch).failures.some(failure => failure.includes('store entry opens the application'))).toBe(true)
+
+  const image = fixture()
+  edit(image, 'apps/web/agent.app.config.json',
+    text => text.replace('registry.sdkwork.com/apps/sdkwork-birdcoder2"', 'registry.sdkwork.com/apps/sdkwork-birdcoder"'))
+  expect(verifyOemIdentity(image).failures.some(failure => failure.includes('retired single slug'))).toBe(true)
+})
+
+it('fails when a shipped default outside a dictionary names the predecessor product', () => {
+  const bot = fixture()
+  edit(bot, 'apps/desktop/src/openmausbot/profile.ts',
+    text => text.replace("displayName: 'AI学伴'", "displayName: 'BirdCoder'"))
+  expect(verifyOemIdentity(bot).failures.some(failure => failure.includes('embedded Bot provider row'))).toBe(true)
+
+  const relay = fixture()
+  edit(relay, 'packages/llm/llm-pi-ai/src/relay.ts',
+    text => text.replace("displayName: 'AI学伴'", "displayName: 'BirdCoder'"))
+  expect(verifyOemIdentity(relay).failures.some(failure => failure.includes('relay provider card'))).toBe(true)
+
+  const installer = fixture()
+  edit(installer, 'apps/desktop/installer/installer-product-name.h',
+    text => text.replace('AI\\u5B66\\u4F34', 'BirdCoder'))
+  expect(verifyOemIdentity(installer).failures.some(failure => failure.includes('installer product name'))).toBe(true)
+})
+
+it('fails when a display resolver falls back to the substitution token', () => {
+  const root = fixture()
+  edit(root, 'apps/desktop/src/locale.ts',
+    text => text.replace('brand: string | BrandDisplayNames = DESKTOP_SHIPPED_BRAND',
+      'brand: string | BrandDisplayNames = DESKTOP_DEFAULT_BRAND'))
+  expect(verifyOemIdentity(root).failures.some(failure => failure.includes('dictionary token'))).toBe(true)
+})
+
+it('fails when the About surface presents the application code as the product key', () => {
+  const about = fixture()
+  edit(about, 'packages/client/ui-sdkwork-about/src/client/installation-facts.ts',
+    text => text.replace("SHIPPED_PRODUCT_APP_KEY = 'aidaxuesheng'", "SHIPPED_PRODUCT_APP_KEY = 'sdkwork-birdcoder2'"))
+  expect(verifyOemIdentity(about).failures.some(failure => failure.includes('presents sdkwork-birdcoder2 as the product key'))).toBe(true)
+
+  const profile = fixture()
+  edit(profile, 'brands/aidaxuesheng.oem.json',
+    text => text.replace('"productKey": "aidaxuesheng"', '"productKey": "sdkwork-birdcoder2"'))
+  expect(verifyOemIdentity(profile).failures.some(failure => failure.includes('shipped profile must declare the brand product key'))).toBe(true)
 })
 
 it('fails when the startup icon wiring or raster disappears', () => {

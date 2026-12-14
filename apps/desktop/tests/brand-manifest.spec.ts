@@ -55,20 +55,20 @@ function temporaryDirectory(): string {
   return directory
 }
 
-it('ships the daxuedazi brand this application builds today', () => {
+it('ships the aidaxuesheng brand this application builds today', () => {
   const brand = shippedBrand()
-  expect(brand.key).toBe('daxuedazi')
-  expect(brand.home).toEqual({ dirName: '.daxuedazi' })
+  expect(brand.key).toBe('aidaxuesheng')
+  expect(brand.home).toEqual({ dirName: '.aidaxuesheng' })
   expect(brand.desktop).toEqual({
-    appId: 'com.sdkwork.daxuedazi',
-    releaseRepository: 'sdkwork-ai/sdkwork-daxuedazi',
-    productName: 'daxuedazi',
-    executableName: 'daxuedazi',
-    protocol: 'daxuedazi',
-    commandName: 'daxuedazi',
-    registryKey: 'DaXueDaZi',
-    updaterCacheDirName: 'daxuedazi-updater',
-    artifactPrefix: 'daxuedazi',
+    appId: 'com.aidaxuesheng.app',
+    releaseRepository: 'sdkwork-ai/sdkwork-aidaxuesheng',
+    productName: 'aidaxuesheng',
+    executableName: 'aidaxuesheng',
+    protocol: 'aidaxuesheng',
+    commandName: 'aidaxuesheng',
+    registryKey: 'AiDaXueSheng',
+    updaterCacheDirName: 'aidaxuesheng-updater',
+    artifactPrefix: 'aidaxuesheng',
     webPort: 19400,
     // The shipped brand resolves its updates from the packaged `app-update.yml`
     // alone; a Deploy distribution declares both of these together.
@@ -76,12 +76,12 @@ it('ships the daxuedazi brand this application builds today', () => {
     updateConfigUrl: undefined,
     updateAllowedHosts: [],
   })
-  expect(readBrandManifest(join(BRAND_DIRECTORY, 'daxuedazi.json'))).toEqual(brand)
+  expect(readBrandManifest(join(BRAND_DIRECTORY, 'aidaxuesheng.json'))).toEqual(brand)
 })
 
 it('gives every shipped brand its own port block', () => {
   const brands = readBrands(BRAND_DIRECTORY)
-  expect(brands.map(brand => brand.key)).toEqual(['aidaxuesheng', 'birdcoder', 'daxuedazi'])
+  expect(brands.map(brand => brand.key)).toEqual(['aidaxuesheng', 'birdcoder'])
   expect(brandPortCollisions(brands)).toEqual([])
   const shipped = shippedBrand()
   const moved = (webPort: number): typeof shipped => ({ ...shipped, key: 'moved', desktop: { ...shipped.desktop, webPort } })
@@ -105,10 +105,10 @@ it('selects one manifest by key, by explicit path, and by default', () => {
 
   expect(resolveBrand({ DSH_BRAND: 'acme' }, directory).key).toBe('acme')
   expect(resolveBrand({ DSH_BRAND_CONFIG: explicit }).key).toBe('acme')
-  expect(resolveBrand({}).key).toBe('daxuedazi')
-  expect(brandManifestPath({}, directory)).toBe(join(directory, 'daxuedazi.json'))
+  expect(resolveBrand({}).key).toBe('aidaxuesheng')
+  expect(brandManifestPath({}, directory)).toBe(join(directory, 'aidaxuesheng.json'))
   // A blank selection is the shipped brand, never the working directory.
-  expect(resolveBrand({ DSH_BRAND: '  ' }).key).toBe('daxuedazi')
+  expect(resolveBrand({ DSH_BRAND: '  ' }).key).toBe('aidaxuesheng')
 })
 
 it('rejects an identity that belongs to the upstream application', () => {
@@ -193,7 +193,7 @@ describe('localized installed application name', () => {
     }
     // The visible name and the ASCII Electron identity must stay separate:
     // productName is app.name, which derives userData, logs and the single-instance lock.
-    expect(brand.desktop.productName).toBe('daxuedazi')
+    expect(brand.desktop.productName).toBe('aidaxuesheng')
     expect(new Set(Object.values(brand.displayNames)).has(brand.desktop.productName)).toBe(false)
   })
 

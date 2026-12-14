@@ -241,7 +241,7 @@ const MESSAGES_API = 'anthropic-messages'
 /**
  * The harness-shipped relay routes, keyed by provider route. Both seed from
  * the same SDKWork catalog projection; a deployment whose relay differs
- * overrides per profile. BirdCoder serves Anthropic Messages by default
+ * overrides per profile. The relay serves Anthropic Messages by default
  * because its gateway is built for Claude Code first; the OpenAI Responses
  * (Codex) and Chat Completions faces remain selectable through a profile's
  * `api`.
@@ -255,7 +255,7 @@ const HARNESS_RELAYS: Readonly<Record<string, HarnessRelayEntry>> = {
     models: RELAY_MODEL_PRESETS,
   },
   birdcoder: {
-    displayName: 'BirdCoder',
+    displayName: 'AI学伴',
     baseUrl: 'https://api.aidaxuesheng.com/v1',
     anthropicBaseUrl: 'https://api.aidaxuesheng.com/anthropic',
     api: MESSAGES_API,

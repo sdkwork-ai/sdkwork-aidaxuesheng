@@ -17,7 +17,7 @@ import {
 } from '../scripts/development-identity.ts'
 
 /** Shipped brand directory name, used by the manifest fixtures below. */
-const SHIPPED_KEY = 'daxuedazi'
+const SHIPPED_KEY = 'aidaxuesheng'
 
 /** @returns a temporary directory removed when the test finishes. */
 function temporaryDirectory(prefix: string): string {
@@ -105,7 +105,7 @@ it('keeps an explicit home that no brand owns', () => {
 
 it('keeps this brand own home, so a deliberate look at it still works', () => {
   const { homeDirectory, brandDirectory } = brandHomes()
-  const brandHome = join(homeDirectory, '.daxuedazi')
+  const brandHome = join(homeDirectory, '.aidaxuesheng')
   expect(developmentLaneHome({
     brand: shippedBrand(),
     environment: { DSH_HOME: brandHome },

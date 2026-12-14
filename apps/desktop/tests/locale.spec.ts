@@ -1,6 +1,6 @@
 import { SHIPPED_LOCALE_IDS } from '../../../scripts/shipped-locales.ts'
 import { describe, expect, it } from 'vitest'
-import { BRAND_DISPLAY_LOCALES, DESKTOP_DEFAULT_BRAND, en, formatDesktopMessage, normalizeBrandLocale, resolveDesktopLocale, resolveDesktopStartupLocale, ja, zh, es, fr, de, ru, pt } from '../src/locale.ts'
+import { BRAND_DISPLAY_LOCALES, DESKTOP_SHIPPED_BRAND, en, formatDesktopMessage, normalizeBrandLocale, resolveDesktopLocale, resolveDesktopStartupLocale, ja, zh, es, fr, de, ru, pt } from '../src/locale.ts'
 
 describe('desktop locale dictionaries', () => {
   it('uses the same concise Chinese configuration error in the toast and details', () => {
@@ -12,18 +12,20 @@ describe('desktop locale dictionaries', () => {
   it('ships baseline and Japanese keys and falls back for unsupported languages', () => {
     expect(Object.keys(zh)).toEqual(Object.keys(en))
     expect(Object.keys(ja)).toEqual(Object.keys(en))
-    // The fork's resolver also reports the brand it applied to the copy.
-    expect(resolveDesktopLocale('JA-jp')).toEqual({ id: 'ja', brand: DESKTOP_DEFAULT_BRAND, messages: ja })
-    expect(resolveDesktopLocale('zh-Hans-CN').messages).toEqual(zh)
-    expect(resolveDesktopLocale('en-US').messages).toEqual(en)
-    expect(resolveDesktopLocale('it-IT').messages).toEqual(en)
+    // The fork's resolver also reports the brand it applied to the copy; a bare
+    // resolution renders the shipped brand, never the dictionary token.
+    expect(resolveDesktopLocale('JA-jp')).toMatchObject({ id: 'ja', brand: DESKTOP_SHIPPED_BRAND })
+    expect(Object.values(resolveDesktopLocale('JA-jp').messages).some(text => text.includes('BirdCoder'))).toBe(false)
+    expect(Object.keys(resolveDesktopLocale('zh-Hans-CN').messages)).toEqual(Object.keys(zh))
+    expect(Object.keys(resolveDesktopLocale('en-US').messages)).toEqual(Object.keys(en))
+    expect(Object.keys(resolveDesktopLocale('it-IT').messages)).toEqual(Object.keys(en))
   })
 
   it.each([
     ['es', 'es-MX', es], ['fr', 'fr-CA', fr], ['de', 'de-DE', de],
     ['ru', 'ru-RU', ru], ['pt', 'pt-BR', pt],
   ] as const)('resolves %s, preserves placeholders, and honors saved preferences', (id, tag, messages) => {
-    expect(resolveDesktopLocale(tag.toUpperCase())).toEqual({ id, brand: DESKTOP_DEFAULT_BRAND, messages })
+    expect(resolveDesktopLocale(tag.toUpperCase())).toMatchObject({ id, brand: DESKTOP_SHIPPED_BRAND })
     expect(resolveDesktopStartupLocale(id, ['zh-CN']).id).toBe(id)
     expect(resolveDesktopStartupLocale(null, ['it-IT', tag, 'en-US']).id).toBe(id)
     expect(Object.keys(messages)).toEqual(Object.keys(en))
@@ -62,7 +64,7 @@ describe('desktop locale dictionaries', () => {
     expect(branded.messages.welcomeKeyDescription).toBe('Configure official DeepSeek models to start using Acme Coder')
     // The terminal command is build-time identity, not the display brand: with no
     // command argument the copy keeps the shipped command.
-    expect(branded.messages.cliCommandMenu).toBe('Manage daxuedazi Command…')
+    expect(branded.messages.cliCommandMenu).toBe('Manage aidaxuesheng Command…')
     expect(resolveDesktopStartupLocale('zh', [], 'Acme Coder').messages.aboutMenu).toBe('关于 Acme Coder')
   })
 
@@ -70,10 +72,10 @@ describe('desktop locale dictionaries', () => {
     const birdcoder = resolveDesktopLocale('en', 'BirdCoder', 'birdcoder')
     expect(birdcoder.messages.cliCommandMenu).toBe('Manage birdcoder Command…')
     expect(birdcoder.messages.cliCommandNewTerminal).toContain('birdcoder --version')
-    expect(birdcoder.messages.cliCommandShadowed).not.toContain('daxuedazi')
+    expect(birdcoder.messages.cliCommandShadowed).not.toContain('aidaxuesheng')
     const chinese = resolveDesktopLocale('zh', 'BirdCoder', 'birdcoder')
     expect(chinese.messages.cliCommandMenu).toContain('birdcoder')
-    expect(chinese.messages.cliCommandMenu).not.toContain('daxuedazi')
+    expect(chinese.messages.cliCommandMenu).not.toContain('aidaxuesheng')
   })
 
   it('resolves a per-locale application name against the selected dictionary', () => {

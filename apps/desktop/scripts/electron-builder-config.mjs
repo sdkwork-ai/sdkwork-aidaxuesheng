@@ -47,7 +47,13 @@ import {
   verifyPackagedApplicationIdentity,
   writePackagedUpdaterCacheDir,
 } from './desktop-application-identity.mjs'
-import { DEFAULT_BRAND_KEY, brandManifestPath, resolveBrand } from './brand-manifest.mjs'
+import {
+  BRAND_DISPLAY_LOCALES,
+  DEFAULT_BRAND_KEY,
+  brandManifestPath,
+  resolveBrand,
+  resolveBrandDisplayName,
+} from './brand-manifest.mjs'
 import {
   resolveMacOSAppUpdateFeed,
   verifyMacOSAppUpdateConfig,
@@ -55,17 +61,6 @@ import {
 } from './macos-app-update-config.mjs'
 import { resolveBrandApplicationId } from './brand-application-id.mjs'
 import { resolveBrandReleaseRepository } from './brand-release-repository.mjs'
-
-/**
- * The fork's GitHub Release repository.
- *
- * electron-builder writes the updater metadata (`latest.yml` and its per-platform
- * siblings) only when a publish provider is configured, and the release contract
- * requires those files beside the installers. Packaging always runs with
- * `--publish never`, so the provider is never contacted during packaging.
- */
-const GITHUB_RELEASE_OWNER = 'sdkwork-ai'
-const GITHUB_RELEASE_REPO = 'sdkwork-birdcoder2'
 
 /**
  * Scope the Deploy update stream to the brand being packaged.
@@ -171,10 +166,28 @@ export function createElectronBuilderConfig(
   // must not share — product name, scheme, command, updater cache, artifact
   // spelling, home directory — comes from the selected brand manifest, so one
   // packaging lane per brand yields a shell that cannot collide with another
-  // installed brand. `DSH_BRAND` selects it; `brands/birdcoder.json` is the
-  // shipped brand.
+  // installed brand. `DSH_BRAND` selects it; `brands/aidaxuesheng.json` is the
+  // shipped brand and `brands/birdcoder.json` the second one.
   const brand = resolveBrand(env)
   const brandManifest = brandManifestPath(env)
+  // FORK DIVERGENCE (AGENTS.md, "Application brand name"): electron-builder
+  // derives every visible application name from `productName`, but that value is
+  // also Electron's `app.name` and therefore owns userData, the single-instance
+  // lock and the logs directory. Renaming it to the localized display name would
+  // strand an existing installation's data, so the ASCII identity stays and each
+  // *visible* name is overridden from the brand manifest's `displayNames`.
+  const installedDisplayName = resolveBrandDisplayName(brand, undefined)
+  /** Resolver handed to the NSIS string renderer so each installer language spells its own name. */
+  const installedNameForLocale = locale => resolveBrandDisplayName(brand, locale)
+  // freedesktop .desktop files localize Name with `Name[<locale>]` entries while
+  // `Name` stays the untranslated default. electron-builder merges these through
+  // `linux.desktop.entry`, after its own productName-derived Name.
+  const linuxDesktopNames = Object.freeze({
+    Name: installedDisplayName,
+    ...Object.fromEntries(BRAND_DISPLAY_LOCALES.map(locale => [
+      `Name[${locale.replace('-', '_')}]`, resolveBrandDisplayName(brand, locale),
+    ])),
+  })
   const shippedOemProfile = brandManifest.replace(/\.json$/u, '.oem.json')
   // FORK DIVERGENCE (AGENTS.md, "Desktop application identity"): the brand
   // manifest owns the installed identity. The resolver refuses a lane that
@@ -419,9 +432,15 @@ export function createElectronBuilderConfig(
     // their output directory (`unsigned-artifacts/` and `artifacts/`); only the
     // internal `--skip-notarization` mode carries upstream's `-unnotarized` marker,
     // with its own `unnotarized-artifacts/` directory.
+    // Intentionally NOT the localized display name: `extraMetadata.productName`
+    // and this field become Electron's `app.name`, which owns userData, the
+    // single-instance lock, logs and the updater cache. Every user-visible name
+    // is overridden below (nsis.shortcutName, CFBundleDisplayName, .desktop
+    // Name, dmg.title) so the installed application shows `installedDisplayName`
+    // without moving an existing installation's data.
     productName: brand.desktop.productName,
     // The default copyright uses author.name; this line names the product instead (upstream).
-    copyright: `Copyright © ${new Date().getFullYear()} \${productName}`,
+    copyright: `Copyright © ${new Date().getFullYear()} ${installedDisplayName}`,
     executableName: brand.desktop.executableName,
     artifactName: `${brand.desktop.artifactPrefix}-\${version}-\${os}-\${arch}${skipNotarization ? '-unnotarized' : ''}.\${ext}`,
     directories: {
@@ -438,13 +457,14 @@ export function createElectronBuilderConfig(
         '-OutputDirectory', join(buildPaths.root, 'installer-ui')], {
         env: scrubWindowsSigningEnvironment(env), windowsHide: true,
       })
-      await writeFile(join(buildPaths.root, 'installer-ui', 'strings.nsh'), renderInstallerStrings(readInstallerLocales(), brand.desktop.productName), 'utf8')
+      await writeFile(join(buildPaths.root, 'installer-ui', 'strings.nsh'),
+        renderInstallerStrings(readInstallerLocales(), installedNameForLocale), 'utf8')
       // The native helper draws the restart banner title and the report headers,
       // so its product name is generation-time copy as well; the checked-in
       // `installer-product-name.h` includes this file and falls back when absent.
       await writeFile(
         join(buildPaths.root, 'installer-ui', PRODUCT_HEADER_FILENAME),
-        renderInstallerProductHeader(brand.desktop.productName),
+        renderInstallerProductHeader(installedDisplayName),
         'utf8',
       )
       if (windowsSigner !== undefined) {
@@ -503,8 +523,15 @@ export function createElectronBuilderConfig(
       category: 'public.app-category.developer-tools',
       // macOS matches the application locale against this bundle, not Electron Framework resources.
       extendInfo: {
-        CFBundleLocalizations: ['en', 'zh_CN', 'ja', 'es', 'fr', 'de', 'ru', 'pt'],
-        NSMicrophoneUsageDescription: 'BirdCoder uses your microphone to transcribe speech into message drafts.',
+        CFBundleLocalizations: BRAND_DISPLAY_LOCALES.map(locale => locale.replace('-', '_')),
+        // electron-builder writes both keys from `productName`; extendInfo is
+        // merged afterwards, so Finder, the Dock and the application menu show
+        // the localized display name while the bundle and userData stay put.
+        CFBundleName: installedDisplayName,
+        CFBundleDisplayName: installedDisplayName,
+        // The TCC prompt is the only microphone copy the user sees before the app
+        // can ask, so it names the selected brand instead of a build-time literal.
+        NSMicrophoneUsageDescription: `${installedDisplayName} uses your microphone to transcribe speech into message drafts.`,
       },
       // Ad-hoc signing keeps the modified Electron executable runnable without a Developer ID.
       identity: unsigned ? '-' : macOSSigning?.signingIdentity,
@@ -526,6 +553,9 @@ export function createElectronBuilderConfig(
     dmg: {
       format: 'ULMO',
       sign: !unsigned,
+      // The mounted volume's name is visible before the app launches; without
+      // this electron-builder spells `${productName} ${version}` (the ASCII identity).
+      title: installedDisplayName,
       // FORK DIVERGENCE (upstream suppresses it): `writeUpdateInfo: false` makes
       // dmg-builder skip `createBlockmap` entirely, so the release loses both the
       // `.dmg.blockmap` asset and the DMG's entry in `latest-mac.yml` — and
@@ -631,7 +661,11 @@ export function createElectronBuilderConfig(
 
       icon: icons.linux,
       category: 'Development',
-      synopsis: 'Desktop agent harness',
+      // The application-menu name and its per-locale variants. electron-builder
+      // defaults `Name` to `productName`; `desktop.entry` overwrites it after
+      // that, so the installed launcher reads AI学伴 without renaming the binary.
+      desktop: { entry: linuxDesktopNames },
+      synopsis: `${installedDisplayName} desktop application`,
       maintainer: 'SDKWork AI <support@aidaxuesheng.com>',
       vendor: 'SDKWork AI',
       // FORK DIVERGENCE (upstream ships the AppImage alone): the release contract
@@ -642,7 +676,11 @@ export function createElectronBuilderConfig(
     deb: { packageName: 'birdcoder' },
     rpm: { packageName: 'birdcoder' },
     nsis: {
-      uninstallDisplayName: '${productName}',
+      // Both are user-visible: the Start-menu/desktop shortcut label and the
+      // Control Panel "Programs and Features" row. Left unset they inherit the
+      // ASCII `productName`; the brand's localized name wins here instead.
+      shortcutName: installedDisplayName,
+      uninstallDisplayName: installedDisplayName,
       installerSidebar: join(buildPaths.root, 'installer-ui', 'uninstaller-sidebar.bmp'),
       uninstallerSidebar: join(buildPaths.root, 'installer-ui', 'uninstaller-sidebar.bmp'),
       include: nsisInclude ?? fileURLToPath(new URL('./installer.nsh', import.meta.url)),

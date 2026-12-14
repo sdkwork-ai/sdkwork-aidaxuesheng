@@ -672,6 +672,38 @@ cmd_verify() {
     check "OEM brand identity gate (pnpm run verify-oem-identity)" 0
   fi
 
+  info "5d) OEM brand domain family, deployment binding, and materialized env (AGENTS.md: OEM brand domains)"
+  if [ -f ../sdkwork-specs/tools/check-brand-domains.mjs ]; then
+    local domain_output
+    if domain_output=$(node ../sdkwork-specs/tools/check-brand-domains.mjs --root . 2>&1); then
+      check "OEM brand domain family (check-brand-domains)" 1
+    else
+      printf '%s\n' "$domain_output" | sed 's/^/    /'
+      check "OEM brand domain family (check-brand-domains)" 0
+    fi
+    if domain_output=$(node ../sdkwork-specs/tools/check-oem-binding-standard.mjs --root . --all --require-materialized 2>&1); then
+      check "OEM deployment binding (check-oem-binding-standard)" 1
+    else
+      printf '%s\n' "$domain_output" | sed 's/^/    /'
+      check "OEM deployment binding (check-oem-binding-standard)" 0
+    fi
+    if domain_output=$(node ../sdkwork-specs/tools/materialize-topology-env.mjs --root . --check 2>&1); then
+      check "OEM topology env is regenerated (materialize-topology-env --check)" 1
+    else
+      printf '%s\n' "$domain_output" | sed 's/^/    /'
+      check "OEM topology env is regenerated (materialize-topology-env --check)" 0
+    fi
+    if domain_output=$(node ../sdkwork-specs/tools/materialize-client-env.mjs --root . --check 2>&1); then
+      check "OEM client env is regenerated (materialize-client-env --check)" 1
+    else
+      printf '%s\n' "$domain_output" | sed 's/^/    /'
+      check "OEM client env is regenerated (materialize-client-env --check)" 0
+    fi
+  else
+    info "  skipped: ../sdkwork-specs is not checked out; the domain family gates live there"
+    check "OEM brand domain family (check-brand-domains)" 0
+  fi
+
   info "6) release bookkeeping (version family + CHANGELOG)"
   local ver tagv first
   ver=$(root_version)

@@ -17,7 +17,7 @@ fork 关系通过经典的双远程 git 配置维持，而不依赖 GitHub 原�
 | 远程 | 地址 | 角色 |
 | --- | --- | --- |
 | `upstream` | `https://github.com/deepseek-ai/deepseek-harness.git` | 同步源（只读） |
-| `origin` | `https://github.com/sdkwork-ai/sdkwork-daxuedazi.git` | 本项目自己的仓库 |
+| `origin` | `https://github.com/sdkwork-ai/sdkwork-aidaxuesheng.git` | 本项目自己的仓库 |
 
 查看：`git remote -v`
 
@@ -86,6 +86,9 @@ scripts/sync-upstream.sh anchor     # 记录新的上游 tip，随合并一起�
 | 命中 [OEM 自有内容清单](brands/README.zh.md#oem-owned-surfaces) 的文件 | 取上游结构，再把 OEM 字段重新落回去；丢失字段的文件属于合并缺陷 |
 | 控制 OEM 产品表面（`ui.sceneSwitcher` / `ui.skillTags` 场景外观，`ui.appStore` / `ui.templateLibrary` / `ui.demandHall` 商店行默认可见性）的文件 | 保留配置门禁：出厂构建既不挂载英雄区场景胶囊与输入框下方技能标签条，也隐藏应用商店、模板库与需求大厅的侧栏行，同时保留设置里的开关；无条件挂载、删除商店插件，或在侧栏偏好之外隐藏行，属于合并缺陷 |
 | 承载启动图标（Dock、Windows 任务栏身份、欢迎/主窗口、托盘、安装器）的文件 | 保留 AI学伴 规范位图与每个接线点：`brand.icon` / `ui.icon` 会被拒绝，合并把显式图标换成 Electron 默认值即属缺陷 |
+| 承载产品显示文案（关于页定位语、厂商兜底、产品标识、链接、分语言名称投影、服务端安装产品档案）的文件 | 保留本产品文案：品牌名和产品名都属于本部署，合并回上游的编程工作台口号、旧产品标识或别的厂商，即使品牌名还在，也属于合并缺陷 |
+| 品牌域名族（框架主机注册表、`etc/brand-domains.json`、部署绑定、`etc/sdkwork.deployment.config.json`、`specs/topology.spec.json`）以及任何生成的拓扑/客户端 env | 取上游结构，然后把本部署的根域与角色主机落回去并**重新生成**：对齐域名族、重跑两个 materializer、让它们的 `--check` 通过；把上游基础域、族顺序或 `api.` 主机当成本部署的，属于合并缺陷 |
+| 已发布商店清单（`agent.app.config.json`、`apps/*/agent.app.config.json`）或字典之外的随包名称（中转提供方卡片、安装器原生兜底、文档站标题、运行时消息） | 每个表面都是名为 AI学伴 的产品并从品牌入口启动；运行时消息读取品牌而不是硬编码。其中出现上游产品名或前代主机，属于文案缺陷 |
 | 上游核心功能代码 | 采上游版本 |
 | 两边都改过同一表面 | 两边行为都保留，以上游结构为基线 |
 | 上游删除了本 fork 改过的文件 | 逐文件判断，并把结论写进报告 |
@@ -105,7 +108,7 @@ scripts/sync-upstream.sh anchor     # 记录新的上游 tip，随合并一起�
 2. 没有残留冲突标记、没有未解决的索引条目；
 3. 相对回滚点消失的路径，上游也已不再提供（没有误删）；
 4. **本 fork 从未改动过的文件，在合并结果里必须与上游逐字节一致**——这一项才抓得住「上游内容被静默吞掉」，逐文件看冲突清单永远看不出来；
-5. 品牌表面、sdkwork 包与锚点里记录的保留/删除清单仍然成立——`pnpm run verify-oem-identity` 覆盖 [brands/README.zh.md](brands/README.zh.md#oem-owned-surfaces) 里的 OEM 自有内容（出厂品牌取值、`~/.daxuedazi` home 规则、品牌之间互不重叠的[端口块](brands/README.zh.md#ports)以及保持该布局的源码通道派生、IAM 回调 scheme、OEM 场景外观默认值及其客户端门禁、OEM 商店行默认值及其侧栏出厂隐藏映射、产物命名派生与文档指引），`verify` 的第 5 步会调用它。
+5. 品牌表面、sdkwork 包与锚点里记录的保留/删除清单仍然成立——`pnpm run verify-oem-identity` 覆盖 [brands/README.zh.md](brands/README.zh.md#oem-owned-surfaces) 里的 OEM 自有内容（出厂品牌取值、`~/.aidaxuesheng` home 规则、品牌之间互不重叠的[端口块](brands/README.zh.md#ports)以及保持该布局的源码通道派生、IAM 回调 scheme、OEM 场景外观默认值及其客户端门禁、OEM 商店行默认值及其侧栏出厂隐藏映射、产物命名派生与文档指引），`verify` 的第 5 步会调用它。
 
 第 4 项只覆盖本 fork 从未改动过的路径，看不出本 fork 已改过的文件内部的错误裁决。
 凡是 Host 与 Client 双面都变过的包，推进锚点前要用合并结果重跑该包自己的测试

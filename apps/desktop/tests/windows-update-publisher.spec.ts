@@ -91,9 +91,9 @@ describe('Windows update publisher', () => {
       }, 'win32', 'x64')
       expect(config.win.forceCodeSigning).toBe(true)
       // FORK DIVERGENCE: the fork brands every packaged artifact with the selected
-      // brand's stem (`daxuedazi-…` for the shipped brand), which is also the file
+      // brand's stem (`aidaxuesheng-…` for the shipped brand), which is also the file
       // name the release contract's asset list expects.
-      expect(config.artifactName).toBe('daxuedazi-${version}-${os}-${arch}.${ext}')
+      expect(config.artifactName).toBe('aidaxuesheng-${version}-${os}-${arch}.${ext}')
       expect(typeof config.win.signtoolOptions.sign).toBe('function')
       const manager = new WindowsSignToolManager({ platformSpecificBuildOptions: config.win, getCscLink: () => undefined })
       expect(await manager.computedPublisherName.value).toEqual(['CN=Publisher,O=Company,C=CN'])

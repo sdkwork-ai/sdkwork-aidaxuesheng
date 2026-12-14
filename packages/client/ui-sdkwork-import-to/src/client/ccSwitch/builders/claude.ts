@@ -21,7 +21,7 @@ import { endpointOf } from './common.ts'
 export const CLAUDE_DESKTOP_PROFILE_ID = '00000000-0000-4000-8000-0000000b17c0'
 
 /** Display name of the profile this plugin registers in Claude Desktop. */
-export const CLAUDE_DESKTOP_PROFILE_NAME = 'BirdCoder'
+export const CLAUDE_DESKTOP_PROFILE_NAME = 'AI学伴'
 
 /**
  * Claude Code's live `settings.json`.

@@ -32,6 +32,29 @@ services:
       DEEPSEEK_API_KEY:
       DEEPSEEK_BASE_URL:
       DEEPSEEK_SEARCH_BASE_URL:
+      # Deployment identity and platform endpoints are the second override
+      # family: the committed `etc/topology/<profile>.<environment>.env` below
+      # supplies the tier's defaults, and an installation retargets them from its
+      # own `.env` (or the shell) without editing a file that the next checkout
+      # replaces. Compose's `environment` wins over `env_file`, so a supplied
+      # value takes effect; an unsupplied one leaves the committed value intact.
+      # The brand binding (`SDKWORK_OEM`, `SDKWORK_OEM_BINDING_SHA256`,
+      # `SDKWORK_PROFILE_ID`) is deliberately absent: those three are checked
+      # against each other and against the packed OEM manifest, so half of the
+      # pair cannot be retargeted from a `.env` without failing the boot check.
+      # The `VITE_*` mirrors are build-time inputs of the Web page bundled into
+      # the image for the same reason — overriding them at run time would move
+      # the server away from the page it already shipped.
+      SDKWORK_DEPLOYMENT_PROFILE:
+      SDKWORK_ENVIRONMENT:
+      # Names the database profile this deployment resolves through the platform;
+      # the connection string itself belongs to the SDKWork webserver, so this
+      # image selects a profile instead of holding credentials.
+      SDKWORK_OEM_DATABASE_PROFILE_REF:
+      SDKWORK_OEM_API_BASE_URL:
+      SDKWORK_OEM_IAM_BASE_URL:
+      SDKWORK_BIRDCODER_PLATFORM_API_GATEWAY_HTTP_URL:
+      SDKWORK_CORS_ALLOWED_ORIGINS:
       DSH_HOME: /data
       DSH_WEB_HOST: 0.0.0.0
       # Installation-time override for the container listener; the entrypoint

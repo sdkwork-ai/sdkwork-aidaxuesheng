@@ -1,4 +1,4 @@
-# One sdkwork-daxuedazi-v* tag packages every Desktop target, two native
+# One sdkwork-aidaxuesheng-v* tag packages every Desktop target, two native
 # container images, and the Compose/Kubernetes bundle, then publishes their exact
 # asset set in one GitHub Release. Container images remain offline Docker
 # archives. The legacy birdcoder-v* prefix still triggers the same release so
@@ -7,7 +7,7 @@ name: Release (dsh artifacts)
 
 on:
   push:
-    tags: ['sdkwork-daxuedazi-v*', 'birdcoder-v*']
+    tags: ['sdkwork-aidaxuesheng-v*', 'birdcoder-v*']
   workflow_dispatch:
     inputs:
       version:
@@ -107,7 +107,7 @@ jobs:
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             case "$GITHUB_REF_NAME" in
-              sdkwork-daxuedazi-v*) version="${GITHUB_REF_NAME#sdkwork-daxuedazi-v}" ;;
+              sdkwork-aidaxuesheng-v*) version="${GITHUB_REF_NAME#sdkwork-aidaxuesheng-v}" ;;
               birdcoder-v*) version="${GITHUB_REF_NAME#birdcoder-v}" ;;
               *) echo "unsupported release tag $GITHUB_REF_NAME" >&2; exit 1 ;;
             esac
@@ -606,7 +606,7 @@ jobs:
       (needs.resolve.outputs.rebuild-desktop != 'true' || needs.desktop.result == 'success') &&
       (needs.resolve.outputs.rebuild-container-image != 'true' || needs.container-image.result == 'success') &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      (startsWith(github.ref, 'refs/tags/sdkwork-daxuedazi-v') ||
+      (startsWith(github.ref, 'refs/tags/sdkwork-aidaxuesheng-v') ||
        startsWith(github.ref, 'refs/tags/birdcoder-v'))
     needs: [resolve, desktop, container-bundle, container-image]
     runs-on: ubuntu-24.04
@@ -800,14 +800,18 @@ jobs:
 
   # The mirror runs after the Release exists and never holds it up: a failure
   # marks this job and the run red, and re-running this job alone repairs the
-  # dataset without repackaging anything. A partial packaging dispatch publishes
-  # no Release, so the `release` job's success gate already excludes it.
+  # dataset without repackaging anything. A missing MODELSCOPE_API_TOKEN is not a
+  # failure — modelscope-sync.yml resolves the credential and skips the upload
+  # with a notice — so only a real upload error reddens the run. A partial
+  # packaging dispatch publishes no Release, so the `release` job's success gate
+  # already excludes it.
   modelscope:
     name: Mirror release to ModelScope
     needs: [resolve, release]
     if: >-
       always() && needs.release.result == 'success' &&
-      startsWith(github.ref, 'refs/tags/birdcoder-v')
+      (startsWith(github.ref, 'refs/tags/birdcoder-v') ||
+       startsWith(github.ref, 'refs/tags/sdkwork-aidaxuesheng-v'))
     uses: ./.github/workflows/modelscope-sync.yml
     with:
       version: ${{ needs.resolve.outputs.version }}

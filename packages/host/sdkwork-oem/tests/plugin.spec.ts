@@ -51,7 +51,7 @@ describe('sdkwork-oem plugin', () => {
       deepseek: { platformOrigin: 'https://platform.acme.test', inferenceOrigin: 'https://gateway.acme.test' },
     }))
     const ctx = await mount(configFile)
-    expect(ctx.oem.brand).toEqual({ name: 'Acme Coder', companyName: 'Acme', showApiKeyEntry: false })
+    expect(ctx.oem.brand).toEqual({ name: 'Acme Coder', companyName: 'Acme', tagline: '', productKey: '', showApiKeyEntry: false })
     expect(ctx.oem.ui).toMatchObject({ sceneSwitcher: false, skillTags: false })
     expect(ctx.oem.application.origins).toEqual(['https://aidaxuesheng.com'])
     expect(ctx.oem.sdkwork.iamBaseUrl).toBe('https://api.aidaxuesheng.com')
@@ -69,13 +69,13 @@ describe('sdkwork-oem plugin', () => {
       name: OEM_BOOT_GLOBAL,
       value: {
         environment: 'production',
-        brand: { name: 'Acme', companyName: 'SDKWork', showApiKeyEntry: false },
+        brand: { name: 'Acme', companyName: 'SDKWork', tagline: '', productKey: '', showApiKeyEntry: false },
         ui: { sceneSwitcher: false, skillTags: false, appStore: false, templateLibrary: false, demandHall: false },
         sdkwork: {
           iamBaseUrl: 'https://api.aidaxuesheng.com',
           iamAuthorizeBaseUrl: 'https://platform.aidaxuesheng.com',
-          iamClientId: 'daxuedazi',
-          iamRedirectUri: 'daxuedazi://auth/callback',
+          iamClientId: 'aidaxuesheng',
+          iamRedirectUri: 'aidaxuesheng://auth/callback',
           iamLoopbackRedirect: false,
         },
       },
@@ -90,25 +90,25 @@ describe('sdkwork-oem plugin', () => {
     // Another brand's client id on this brand's deep-link callback: the mix
     // upstream fixed after it broke a BirdCoder install.
     const configFile = await profile(JSON.stringify({
-      sdkwork: { iamClientId: 'birdcoder', iamRedirectUri: 'daxuedazi://auth/callback' },
+      sdkwork: { iamClientId: 'birdcoder', iamRedirectUri: 'aidaxuesheng://auth/callback' },
     }))
     await expect(mount(configFile)).rejects.toThrow(/sdkwork\.iamClientId/)
   })
 
   it('derives the OAuth identity from the brand the desktop shell reports', async () => {
-    vi.stubEnv('DSH_BRAND_PROTOCOL', 'daxuedazi')
+    vi.stubEnv('DSH_BRAND_PROTOCOL', 'aidaxuesheng')
     const ctx = await mount(await profile('{}'))
-    expect(ctx.oem.sdkwork.iamClientId).toBe('daxuedazi')
-    expect(ctx.oem.sdkwork.iamRedirectUri).toBe('daxuedazi://auth/callback')
+    expect(ctx.oem.sdkwork.iamClientId).toBe('aidaxuesheng')
+    expect(ctx.oem.sdkwork.iamRedirectUri).toBe('aidaxuesheng://auth/callback')
     const table: IndexInjection[] = []
     ctx.emit('webserver/index-inject', table, PAGE_PEER)
     expect(table[0]).toMatchObject({
-      value: { sdkwork: { iamClientId: 'daxuedazi', iamRedirectUri: 'daxuedazi://auth/callback' } },
+      value: { sdkwork: { iamClientId: 'aidaxuesheng', iamRedirectUri: 'aidaxuesheng://auth/callback' } },
     })
   })
 
   it('rejects another brand\'s OAuth pair under the brand this launch runs as', async () => {
-    vi.stubEnv('DSH_BRAND_PROTOCOL', 'daxuedazi')
+    vi.stubEnv('DSH_BRAND_PROTOCOL', 'aidaxuesheng')
     const configFile = await profile(JSON.stringify({
       sdkwork: { iamClientId: 'birdcoder', iamRedirectUri: 'birdcoder://auth/callback' },
     }))

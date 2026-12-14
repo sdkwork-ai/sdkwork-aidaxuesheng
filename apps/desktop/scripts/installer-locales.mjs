@@ -1,13 +1,20 @@
 /** Per-language JSON resources shared by NSIS packaging, native UI tests and the i18n check. */
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { shippedBrand } from './brand-manifest.mjs'
 
 const defaultDirectory = fileURLToPath(new URL('../installer/locales/', import.meta.url))
 
-/** Token the language resources carry where the product name belongs. */
-export const PRODUCT_TOKEN = '{product}'
-/** Product name the shipped brand renders; the default for a caller that selects no brand. */
-export const SHIPPED_PRODUCT_NAME = 'BirdCoder'
+/** Token the language resources carry where the brand display name belongs. */
+export const BRAND_TOKEN = '{brand}'
+/**
+ * Display name the shipped brand renders; the default for a caller that selects no brand.
+ *
+ * This is display copy, never the installed identity: the executable, the URL
+ * scheme, the home directory and the artifact names keep their own values from
+ * the brand manifest.
+ */
+export const SHIPPED_PRODUCT_NAME = shippedBrand().displayName
 /** Generated header the native installer helper includes for the product name. */
 export const PRODUCT_HEADER_FILENAME = 'installer-product.h'
 /** Header directory the native helper reads; `installer-product-name.h` falls back when absent. */
@@ -60,7 +67,7 @@ export function readInstallerLocales(directory = defaultDirectory) {
       const actual = locale[field]
       if (Object.keys(expected).sort().join(',') !== Object.keys(actual).sort().join(',')) throw new Error(`${locale.id}: ${field} keys differ from English`)
       for (const [key, text] of Object.entries(expected)) {
-        const placeholders = (/** @type {string} */ value) => (value.match(/%.?|\{product\}|(?<![A-Za-z0-9/])\/[A-Z][A-Z_]*(?:=[\w-]+)?/gu) ?? []).join(',')
+        const placeholders = (/** @type {string} */ value) => (value.match(/%.?|\{brand\}|(?<![A-Za-z0-9/])\/[A-Z][A-Z_]*(?:=[\w-]+)?/gu) ?? []).join(',')
         if (placeholders(text) !== placeholders(actual[key])) throw new Error(`${locale.id}: ${key} changes format placeholders or commands`)
       }
     }
@@ -71,20 +78,29 @@ export function readInstallerLocales(directory = defaultDirectory) {
 /**
  * Generate guarded NSIS LangString declarations from validated JSON resources.
  *
- * The resources spell the product name as {@link PRODUCT_TOKEN}, so one set of
- * translations serves every brand: the caller passes the manifest's product name
- * and the generated declarations carry it.
+ * The resources spell the brand as {@link BRAND_TOKEN}, so one set of
+ * translations serves every brand: the caller passes the manifest's display name
+ * — or a per-language resolver — and the generated declarations carry it. The
+ * same name is also emitted as `INSTALLER_APP_NAME`, which the installer caption
+ * and branding text read, so installer chrome and installer copy never disagree.
  * @param {ReturnType<typeof readInstallerLocales>} locales - Resources for all languages or one isolated native-test build.
- * @param {string} [productName] - Product name every string renders; the shipped brand when omitted.
+ * @param {string | ((localeId: string) => string)} [brandName] - One display name for every language, or a per-language resolver.
  * @returns {string} UTF-8 NSIS source, with literal dollar signs, quotes and line breaks escaped.
  */
-export function renderInstallerStrings(locales, productName = SHIPPED_PRODUCT_NAME) {
+export function renderInstallerStrings(locales, brandName = SHIPPED_PRODUCT_NAME) {
+  const resolveName = typeof brandName === 'function' ? brandName : () => brandName
   const escape = (/** @type {string} */ text) => text.replace(/\$|"|\r|\n/gu, character => ({ '$': '$$', '"': '$\\"', '\r': '$\\r', '\n': '$\\n' })[character])
-  const name = productName.trim()
-  if (name === '') throw new Error('installer strings: product name must not be empty')
-  return '; Generated from installer/locales/*.json.\n' + locales.map(locale =>
-    `!ifdef LANG_${locale.nsisLanguage}\n` + Object.entries(locale.strings).map(([key, text]) =>
-      `LangString ${key} \${LANG_${locale.nsisLanguage}} "${escape(text.replaceAll(PRODUCT_TOKEN, name))}"\n`).join('') + '!endif\n').join('')
+  return '; Generated from installer/locales/*.json.\n' + locales.map(locale => {
+    const name = resolveName(locale.id)
+    if (typeof name !== 'string' || name.trim() === '') {
+      throw new Error(`installer strings: ${locale.id} has no brand display name`)
+    }
+    return `!ifdef LANG_${locale.nsisLanguage}\n`
+      + `LangString INSTALLER_APP_NAME \${LANG_${locale.nsisLanguage}} "${escape(name)}"\n`
+      + Object.entries(locale.strings).map(([key, text]) =>
+        `LangString ${key} \${LANG_${locale.nsisLanguage}} "${escape(text.replaceAll(BRAND_TOKEN, name))}"\n`).join('')
+      + '!endif\n'
+  }).join('')
 }
 
 /**

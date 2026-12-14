@@ -5,8 +5,8 @@ import { cleanup, render } from '@testing-library/react'
 import { BirdWordmark } from '../src/client/BirdWordmark.tsx'
 import {
   DEFAULT_BRAND_NAME, DEFAULT_COMPANY_NAME, DEFAULT_IAM_CLIENT_ID, DEFAULT_IAM_REDIRECT_URI, OEM_BOOT_GLOBAL,
-  readOemBrandName, readOemCompanyName, readOemEnvironment, readOemIamAuthorizeBaseUrl, readOemIamBaseUrl,
-  readOemIamClientId, readOemIamRedirectUri, readOemShowApiKeyEntry,
+  readOemBrandName, readOemBrandTagline, readOemCompanyName, readOemEnvironment, readOemIamAuthorizeBaseUrl,
+  readOemIamBaseUrl, readOemIamClientId, readOemIamRedirectUri, readOemShowApiKeyEntry,
 } from '../src/client/oem-brand.ts'
 
 const BOOT = { brand: { name: 'Acme Coder', companyName: 'Acme' } }
@@ -34,6 +34,9 @@ describe('readOemBrandName', () => {
 
 describe('readOemCompanyName', () => {
   it('falls back to the shipped vendor without a usable projection', () => {
+    // The publisher, not the product: a page without the projection must not
+    // name the brand as the company that publishes it.
+    expect(DEFAULT_COMPANY_NAME).toBe('SDKWork')
     expect(readOemCompanyName()).toBe(DEFAULT_COMPANY_NAME)
     expect(readOemCompanyName({ brand: { name: 'Acme' } })).toBe(DEFAULT_COMPANY_NAME)
     expect(readOemCompanyName({ brand: { companyName: '  ' } })).toBe(DEFAULT_COMPANY_NAME)
@@ -44,6 +47,21 @@ describe('readOemCompanyName', () => {
   it('reads the deployment vendor from the projection', () => {
     expect(readOemCompanyName(BOOT)).toBe('Acme')
     expect(readOemCompanyName({ brand: { companyName: ' Acme Labs ' } })).toBe('Acme Labs')
+  })
+})
+
+describe('readOemBrandTagline', () => {
+  it('keeps the dictionary line when the profile names no positioning', () => {
+    expect(readOemBrandTagline()).toBeUndefined()
+    expect(readOemBrandTagline({ brand: { name: 'Acme' } })).toBeUndefined()
+    expect(readOemBrandTagline({ brand: { tagline: '   ' } })).toBeUndefined()
+    expect(readOemBrandTagline({ brand: { tagline: 7 } })).toBeUndefined()
+    expect(readOemBrandTagline({ brand: { tagline: 'bad\u0000line' } })).toBeUndefined()
+    expect(readOemBrandTagline({ brand: { tagline: 'x'.repeat(161) } })).toBeUndefined()
+  })
+
+  it('reads and trims the deployment positioning', () => {
+    expect(readOemBrandTagline({ brand: { tagline: '  Acme learning companion  ' } })).toBe('Acme learning companion')
   })
 })
 
@@ -93,7 +111,7 @@ describe('readOemIamClientId', () => {
     }
     expect(readOemIamClientId({ brand: { name: 'Acme' } })).toBeUndefined()
     expect(readOemIamClientId()).toBeUndefined()
-    expect(DEFAULT_IAM_CLIENT_ID).toBe('daxuedazi')
+    expect(DEFAULT_IAM_CLIENT_ID).toBe('aidaxuesheng')
   })
 })
 
@@ -115,7 +133,7 @@ describe('readOemIamRedirectUri', () => {
     }
     expect(readOemIamRedirectUri({ sdkwork: {} })).toBeUndefined()
     expect(readOemIamRedirectUri()).toBeUndefined()
-    expect(DEFAULT_IAM_REDIRECT_URI).toBe('daxuedazi://auth/callback')
+    expect(DEFAULT_IAM_REDIRECT_URI).toBe('aidaxuesheng://auth/callback')
   })
 })
 

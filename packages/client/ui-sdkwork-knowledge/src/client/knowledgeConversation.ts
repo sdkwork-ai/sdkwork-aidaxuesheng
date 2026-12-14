@@ -24,6 +24,7 @@ import type {
   SdkworkMediaAccount,
   SdkworkMediaArticle,
 } from '@deepseek-ai/dsh-tool-sdkwork-knowledge/types'
+import { readOemBrandNameForLocale } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { KnowledgeBaseRecord } from './knowledgeCatalog.ts'
 
 /** Display label per platform, used by an availability message. */
@@ -162,7 +163,7 @@ export async function runKnowledgeConversation(
   request: SdkworkKnowledgeRequestEvent,
 ): Promise<SdkworkKnowledgeResult> {
   if (!ports.isSignedIn()) {
-    return failed(request.action, 'signedOut', 'SIGNED_OUT', 'Sign in to AI学伴 in this app first; the account this app is signed in to owns the knowledge base write and the media account configuration.')
+    return failed(request.action, 'signedOut', 'SIGNED_OUT', `Sign in to ${readOemBrandNameForLocale()} in this app first; the account this app is signed in to owns the knowledge base write and the media account configuration.`)
   }
   try {
     switch (request.action) {

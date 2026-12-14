@@ -87,7 +87,7 @@ env:
   # suppresses, and only the desktop surfaces would fail to log in.
   SDKWORK_DEPLOY_APPLICATION_ID: app_01a18b4f-6f61-7ff1-b86c-75b54995883f
   # The installed application identity is the selected brand's `desktop.appId`
-  # from `brands/<key>.json`; this lane packages the shipped brand (daxuedazi)
+  # from `brands/<key>.json`; this lane packages the shipped brand (aidaxuesheng)
   # because it sets no DSH_BRAND. Do not pin DSH_DESKTOP_APP_ID here: a lane
   # default naming another product (this repository once carried
   # `com.sdkwork.birdcoder`) hashes into that product's Windows installer GUID,

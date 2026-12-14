@@ -39,7 +39,7 @@ Web/桌面 bundle 也随包提供同一份 `birdcoder` 配置档，并把 `agent
     pollIntervalMs: 2000
     # Operator-authored front-end model surface projected onto the relay catalog.
     modelCatalogEnabled: true
-    modelCatalogEndpoint: https://api.birdcoder.com/app/v3/api/ai/frontend_config
+    modelCatalogEndpoint: https://api.aidaxuesheng.com/app/v3/api/ai/frontend_config
     # Empty means frontend-model-config.json beside the session (shell projection).
     modelCatalogDocumentFile: ""
     modelCatalogChannelCode: llm

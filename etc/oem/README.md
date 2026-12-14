@@ -18,9 +18,11 @@ etc/oem/<key>/oem.json          one customer deployment
 
 ## Current binding
 
-`birdcoder` is the shipped binding. It carries:
+`birdcoder` is the shipped binding — the deployment key is a technical selector, not the brand. It carries:
 
-- the display brand (`BirdCoder` / `SDKWork`) and the registrable primary domain (`birdcoder.com`);
+- the display brand (`AI学伴` / `SDKWork`) and the registrable primary domain (`aidaxuesheng.com`),
+  which the family registry (`../brand-domains.json`) declares first and the application is served
+  from (`harness.aidaxuesheng.com`);
 - per-lifecycle `apiBaseUrl`, `deployBaseUrl`, and `iamBaseUrl` — the origins every materialized
   profile and browser build resolves its gateway from;
 - the tenant (`100001`) and organization (`0`) every public application token names;

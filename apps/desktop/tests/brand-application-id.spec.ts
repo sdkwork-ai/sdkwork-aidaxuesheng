@@ -12,8 +12,8 @@ import { expect, it } from 'vitest'
 import { resolveBrandApplicationId } from '../scripts/brand-application-id.mjs'
 
 it('defaults to the shipped brand identity', () => {
-  expect(resolveBrandApplicationId({})).toBe('com.sdkwork.daxuedazi')
-  expect(resolveBrandApplicationId({ DSH_DESKTOP_APP_ID: '  ' })).toBe('com.sdkwork.daxuedazi')
+  expect(resolveBrandApplicationId({})).toBe('com.aidaxuesheng.app')
+  expect(resolveBrandApplicationId({ DSH_DESKTOP_APP_ID: '  ' })).toBe('com.aidaxuesheng.app')
 })
 
 it('follows the selected brand', () => {
@@ -37,7 +37,7 @@ it('refuses the sibling brand identity, naming both brands and the consequence',
   // into the existing BirdCoder directory.
   const packaging = { DSH_DESKTOP_APP_ID: 'com.sdkwork.birdcoder' }
   expect(() => resolveBrandApplicationId(packaging)).toThrow(/installed identity of brand "birdcoder"/u)
-  expect(() => resolveBrandApplicationId(packaging)).toThrow(/packages brand "daxuedazi"/u)
+  expect(() => resolveBrandApplicationId(packaging)).toThrow(/packages brand "aidaxuesheng"/u)
   expect(() => resolveBrandApplicationId(packaging)).toThrow(/upgrade or remove that other application/u)
   // The value is still valid for the brand it belongs to.
   expect(() => resolveBrandApplicationId({ ...packaging, DSH_BRAND: 'birdcoder' })).not.toThrow()

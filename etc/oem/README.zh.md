@@ -13,9 +13,9 @@ etc/oem/<key>/oem.json          one customer deployment
 
 ## 当前绑定
 
-`birdcoder` 是随包发布的绑定，它携带：
+`birdcoder` 是随包发布的绑定——绑定键是技术选择器，不是品牌名。它携带：
 
-- 展示品牌（`BirdCoder` / `SDKWork`）与可注册的主域（`birdcoder.com`）；
+- 展示品牌（`AI学伴` / `SDKWork`）与可注册的主域（`aidaxuesheng.com`），该域在域名族清单（`../brand-domains.json`）中排首位，应用本身也从它提供（`harness.aidaxuesheng.com`）；
 - 按生命周期区分的 `apiBaseUrl`、`deployBaseUrl` 与 `iamBaseUrl`——每个物化 profile 与浏览器构建都从这些 origin 解析各自的网关；
 - 每个公开应用 token 所指的租户（`100001`）与组织（`0`）；
 - 仓库锚点，以及每个客户端面一个锚点（`SDKWORK_DEPLOY_APPLICATION_ID*`），token 物化器据此签发；

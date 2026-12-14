@@ -37,7 +37,7 @@ import {
 } from '../apps/desktop/scripts/sdkwork-lane-profiles.ts'
 
 /** Brand this checkout ships, and whose installed identity the lanes must avoid. */
-const SHIPPED_KEY = 'daxuedazi'
+const SHIPPED_KEY = 'aidaxuesheng'
 
 /** Lanes a developer can start from this checkout. */
 const LANES: readonly DevelopmentLaneName[] = ['development', 'online']

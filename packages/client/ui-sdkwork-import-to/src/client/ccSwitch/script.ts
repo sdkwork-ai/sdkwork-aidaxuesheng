@@ -31,7 +31,7 @@ function actionFor(file: ImportFile): FileAction {
  */
 function powershellScript(label: string, files: readonly ImportFile[]): string {
   const lines = [
-    `# BirdCoder import -> ${label}`,
+    `# Import to ${label}`,
     '# Runs in PowerShell 7 (pwsh). Existing live files are never overwritten;',
     '# merge files keep their fragment in a .birdcoder-import sidecar.',
     "$ErrorActionPreference = 'Stop'",
@@ -84,7 +84,7 @@ function powershellScript(label: string, files: readonly ImportFile[]): string {
  */
 function posixScript(label: string, files: readonly ImportFile[]): string {
   const lines = [
-    `# BirdCoder import -> ${label}`,
+    `# Import to ${label}`,
     '# Existing live files are never overwritten;',
     '# merge files keep their fragment in a .birdcoder-import sidecar.',
     'set -eu',

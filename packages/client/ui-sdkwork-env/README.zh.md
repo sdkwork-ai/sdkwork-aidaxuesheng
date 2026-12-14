@@ -32,7 +32,7 @@ SDKWork 部署环境插件：共享的 `ui-sdkwork-env` 设置作用域（活动
 | `testing` | 见下 | 测试/预发环境 profile |
 | `production` | 见下 | 生产环境 profile |
 
-每个 profile 默认产品网关 origin（development 为 `http://api-dev.birdcoder.com`、testing 为 `https://api-test.birdcoder.com`、demo 为 `https://api-demo.birdcoder.com`、production 为 `https://api.birdcoder.com`），`appId: sdkwork-birdcoder`、`appKey: sdkwork-birdcoder`、`accessToken` 为空、`imApiBaseUrl` 为空（IM 与 profile 的 API 网关同源，遵循 `ENVIRONMENT_SPEC` 第 6 节）、`imEmbedUrl` 为空（IM 适配层加载本构建自带的嵌入包），`cloudRouterUrl` 默认为该层级的 CloudRouter 门户 origin（`http://platform-dev.birdcoder.com:3905`、`https://platform-test.birdcoder.com`、`https://platform-demo.birdcoder.com`、`https://platform.birdcoder.com`）。部署方只需覆盖确实运行方式不同的字段；`imApiBaseUrl` 与 `imEmbedUrl` 接受绝对 URL，`imEmbedUrl` 还接受由部署源站提供的根相对路径（脚本以页面权限执行，因此只接受可信部署地址）：
+每个 profile 默认产品网关 origin（development 为 `http://api-dev.aidaxuesheng.com`、testing 为 `https://api-test.aidaxuesheng.com`、demo 为 `https://api-demo.aidaxuesheng.com`、production 为 `https://api.aidaxuesheng.com`，即品牌根域的 `api[-tier].` 角色主机），`appId: sdkwork-birdcoder2`、`appKey: sdkwork-birdcoder2`（已声明的应用代码，不是品牌名）、`accessToken` 为空、`imApiBaseUrl` 为空（IM 与 profile 的 API 网关同源，遵循 `ENVIRONMENT_SPEC` 第 6 节）、`imEmbedUrl` 为空（IM 适配层加载本构建自带的嵌入包），`cloudRouterUrl` 默认为该层级的 CloudRouter 门户 origin（`http://router-dev.aidaxuesheng.com:3905`、`https://router-test.aidaxuesheng.com`、`https://router-demo.aidaxuesheng.com`、`https://router.aidaxuesheng.com`）。部署方只需覆盖确实运行方式不同的字段；`imApiBaseUrl` 与 `imEmbedUrl` 接受绝对 URL，`imEmbedUrl` 还接受由部署源站提供的相对根路径（脚本以页面权限执行，因此只接受可信部署地址）：
 
 ```yaml
 ui-sdkwork-env:

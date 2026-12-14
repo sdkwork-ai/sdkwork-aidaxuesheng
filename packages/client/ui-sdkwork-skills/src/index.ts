@@ -6,7 +6,7 @@
  * zero-ranked catalog provider that re-advertises every disabled name with
  * `modelInvocable: false` and `userInvocable: false`. A candidate's rank
  * decides same-name winners within one layer, and the filesystem roots rank
- * 100 (`.dsh/skills`), 200 (`.agents/skills`, where every BirdCoder built-in
+ * 100 (`.dsh/skills`), 200 (`.agents/skills`, where every shipped built-in
  * lives), 300 (custom), 400/500 (user) and 600 (bundled) — so a rank below 100
  * wins against all of them without touching a single upstream file. Both
  * consumers of the merged catalog then drop the name on their own boundary:
@@ -59,8 +59,8 @@ const SUPPRESSED: SkillInvocationPolicy = { modelInvocable: false, userInvocable
  * suppressed candidate is filtered out of both catalogs, so only the name and
  * the policy are observable.
  */
-const SUPPRESSION_REASON = 'Suppressed by the BirdCoder skill manager'
-const SUPPRESSION_CONTENT = 'This skill is suppressed on this device through the BirdCoder skill settings.'
+const SUPPRESSION_REASON = 'Suppressed by the skill manager'
+const SUPPRESSION_CONTENT = 'This skill is suppressed on this device through the skill settings.'
 
 /**
  * Read the suppressed names this Host applies. Malformed entries are dropped

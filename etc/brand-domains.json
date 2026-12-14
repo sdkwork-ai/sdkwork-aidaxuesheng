@@ -1,8 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "sdkwork.brand-domains",
-  "primary": "birdcoder.com",
+  "primary": "aidaxuesheng.com",
   "bases": [
+    "aidaxuesheng.com",
     "birdcoder.com",
     "sdkwork.com",
     "dtupay.com",
@@ -21,9 +22,9 @@
     "86offer.cn"
   ],
   "environments": {
-    "development": { "primary": "sdkwork.com" },
-    "test": { "primary": "sdkwork.com" },
-    "staging": { "primary": "sdkwork.com" },
-    "demo": { "primary": "sdkwork.com" }
+    "development": { "primary": "aidaxuesheng.com" },
+    "test": { "primary": "aidaxuesheng.com" },
+    "staging": { "primary": "aidaxuesheng.com" },
+    "demo": { "primary": "aidaxuesheng.com" }
   }
 }

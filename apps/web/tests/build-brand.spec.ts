@@ -2,7 +2,9 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_BRAND_KEY, escapeHtmlText, replaceDocumentTitle, resolveBuildTitle, retitleManifest } from '../scripts/build-brand.ts'
+import {
+  DEFAULT_BRAND_KEY, escapeHtmlText, replaceDocumentTitle, resolveBuildNames, resolveBuildTitle, retitleManifest,
+} from '../scripts/build-brand.ts'
 
 /** One temporary manifest directory a case can extend. */
 function brandDir(manifests: Record<string, unknown> = {}): string {
@@ -51,6 +53,48 @@ describe('resolveBuildTitle', () => {
       const dir = brandDir({ [DEFAULT_BRAND_KEY]: manifest })
       expect(() => resolveBuildTitle({}, dir)).toThrow(/needs a displayName/)
     }
+  })
+})
+
+describe('resolveBuildNames', () => {
+  it('publishes the selected manifest name for every shipped locale', () => {
+    const dir = brandDir({
+      [DEFAULT_BRAND_KEY]: {
+        displayName: 'AI学伴',
+        displayNames: { default: 'AI学伴', en: 'Xueban AI', 'zh-CN': 'AI学伴' },
+      },
+    })
+    expect(resolveBuildNames({}, dir)).toEqual({
+      default: 'AI学伴',
+      en: 'Xueban AI',
+      'zh-CN': 'AI学伴',
+      ja: 'AI学伴',
+      es: 'AI学伴',
+      fr: 'AI学伴',
+      de: 'AI学伴',
+      ru: 'AI学伴',
+      pt: 'AI学伴',
+    })
+  })
+
+  it('falls back to displayName when the manifest carries no name map', () => {
+    const dir = brandDir({ [DEFAULT_BRAND_KEY]: { displayName: 'Acme' } })
+    expect(resolveBuildNames({}, dir)).toEqual({
+      default: 'Acme', en: 'Acme', 'zh-CN': 'Acme', ja: 'Acme', es: 'Acme', fr: 'Acme', de: 'Acme', ru: 'Acme', pt: 'Acme',
+    })
+  })
+
+  it('keeps the checked-in identity when a build carries no manifests', () => {
+    expect(resolveBuildNames({}, brandDir())).toBeUndefined()
+  })
+
+  it('fails loud on an unknown locale or an unusable name', () => {
+    const unknown = brandDir({ [DEFAULT_BRAND_KEY]: { displayName: 'Acme', displayNames: { 'zh_CN': 'Acme' } } })
+    expect(() => resolveBuildNames({}, unknown)).toThrow(/displayNames\.zh_CN is not a shipped locale/)
+    const blank = brandDir({ [DEFAULT_BRAND_KEY]: { displayName: 'Acme', displayNames: { en: ' ' } } })
+    expect(() => resolveBuildNames({}, blank)).toThrow(/displayNames\.en must be 1-64 characters/)
+    const list = brandDir({ [DEFAULT_BRAND_KEY]: { displayName: 'Acme', displayNames: [] } })
+    expect(() => resolveBuildNames({}, list)).toThrow(/displayNames must be a JSON object/)
   })
 })
 

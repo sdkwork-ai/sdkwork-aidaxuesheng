@@ -2,15 +2,15 @@
 
 export const en = {
   // FORK DIVERGENCE (AGENTS.md, "Desktop application identity"): the Desktop
-  // command is `daxuedazi`; upstream installs `dsh` and names it in the same
+  // command is `aidaxuesheng`; upstream installs `dsh` and names it in the same
   // dialogs, so this copy must never spell the shared command name.
-  cliCommandMenu: 'Manage daxuedazi Command…',
-  cliCommandTitle: 'Manage daxuedazi Command',
+  cliCommandMenu: 'Manage aidaxuesheng Command…',
+  cliCommandTitle: 'Manage aidaxuesheng Command',
   cliCommandLocation: 'Desktop command: {path}',
-  cliCommandSelected: 'Current daxuedazi command: {path}',
+  cliCommandSelected: 'Current aidaxuesheng command: {path}',
   cliCommandTarget: 'Current launcher target: {path}',
-  cliCommandShadowed: 'Another daxuedazi takes precedence. Remove or reorder that installation to use the Desktop command by default. You can also run the Desktop command by its full path.',
-  cliCommandSelectionUnknown: 'Your shell command could not be verified. An alias or another daxuedazi installation may take precedence.',
+  cliCommandShadowed: 'Another aidaxuesheng takes precedence. Remove or reorder that installation to use the Desktop command by default. You can also run the Desktop command by its full path.',
+  cliCommandSelectionUnknown: 'Your shell command could not be verified. An alias or another aidaxuesheng installation may take precedence.',
   cliCommandInstalled: 'The Desktop command is installed.',
   cliCommandNotInstalled: 'Add the Desktop command to your terminal.',
   cliCommandBroken: 'The Desktop command needs repair.',
@@ -21,14 +21,14 @@ export const en = {
   cliCommandSwitch: 'Continue with the Desktop command?',
   cliCommandPreserve: 'An existing command will be preserved. Other installations and shell startup files will not be changed.',
   cliCommandContinue: 'Continue',
-  cliCommandInstallApp: 'Install Desktop in your Applications folder before managing the daxuedazi command.',
+  cliCommandInstallApp: 'Install Desktop in your Applications folder before managing the aidaxuesheng command.',
   cliCommandUpdating: 'An update is being installed. Manage the command after installation finishes.',
-  cliCommandNewTerminal: 'Open a new terminal and run daxuedazi --version.',
+  cliCommandNewTerminal: 'Open a new terminal and run aidaxuesheng --version.',
   cliCommandRemoved: 'Desktop command registration removed.',
   cliCommandPreviousRestored: 'The previous launcher has been restored.',
   cliCommandOtherKept: 'Other command installations have been left in place.',
   cliCommandBackupKept: 'A previous launcher is preserved at: {path}',
-  cliCommandChanged: 'The command or PATH changed while this dialog was open. Open Manage daxuedazi Command again to review the current state.',
+  cliCommandChanged: 'The command or PATH changed while this dialog was open. Open Manage aidaxuesheng Command again to review the current state.',
   cliCommandOwnershipError: 'The command registration or backup changed. No unrelated command was removed.',
   cliCommandFailed: 'The command could not be updated. Check that the application is installed and the destination is writable, then retry.',
   application: 'Application',
@@ -219,6 +219,16 @@ export type DesktopMessages = { readonly [Key in keyof typeof en]: string }
 export const DESKTOP_DEFAULT_BRAND = 'BirdCoder'
 
 /**
+ * Display name a resolution renders when the caller states no brand.
+ *
+ * The dictionaries spell {@link DESKTOP_DEFAULT_BRAND}, which is a substitution
+ * token, not a product name; a surface that resolves copy without a brand must
+ * still show the shipped product, never the token. The shell passes the selected
+ * manifest's names, so this fallback only covers bare calls and build fixtures.
+ */
+export const DESKTOP_SHIPPED_BRAND = 'AI学伴'
+
+/**
  * Locale keys a brand's localized application name may declare. They match the
  * brand manifest, the installer languages and the macOS bundle localizations.
  */
@@ -249,12 +259,12 @@ export function normalizeBrandLocale(locale: string | undefined): string | undef
  * Resolve the application name for one locale.
  * @param names - Complete name map, or a single OEM override used for every language.
  * @param locale - OS/Electron locale tag.
- * @param fallback - Name used when the map is blank; dictionary token by default.
+ * @param fallback - Name used when the map is blank; the shipped brand by default.
  */
 export function resolveBrandDisplayName(
   names: BrandDisplayNames | string,
   locale: string | undefined,
-  fallback: string = DESKTOP_DEFAULT_BRAND,
+  fallback: string = DESKTOP_SHIPPED_BRAND,
 ): string {
   if (typeof names === 'string') return names.trim() === '' ? fallback : names
   const key = normalizeBrandLocale(locale)
@@ -270,7 +280,7 @@ export function resolveBrandDisplayName(
  * with `brand.desktop.commandName`; changing it without respelling every
  * dictionary would render the token itself.
  */
-export const DESKTOP_DEFAULT_COMMAND = 'daxuedazi'
+export const DESKTOP_DEFAULT_COMMAND = 'aidaxuesheng'
 
 function brandMessages(messages: DesktopMessages, brand: string, command: string = DESKTOP_DEFAULT_COMMAND): DesktopMessages {
   if (brand === DESKTOP_DEFAULT_BRAND && command === DESKTOP_DEFAULT_COMMAND) return messages
@@ -286,13 +296,13 @@ function brandMessages(messages: DesktopMessages, brand: string, command: string
 }
 
 export const zh = {
-  cliCommandMenu: '管理 daxuedazi 命令…',
-  cliCommandTitle: '管理 daxuedazi 命令',
+  cliCommandMenu: '管理 aidaxuesheng 命令…',
+  cliCommandTitle: '管理 aidaxuesheng 命令',
   cliCommandLocation: 'Desktop 命令：{path}',
-  cliCommandSelected: '当前 daxuedazi 命令：{path}',
+  cliCommandSelected: '当前 aidaxuesheng 命令：{path}',
   cliCommandTarget: '当前启动器目标：{path}',
-  cliCommandShadowed: '另一个 daxuedazi 的优先级更高。请移除或调整该安装的顺序，以默认使用 Desktop 命令；也可以通过完整路径运行 Desktop 命令。',
-  cliCommandSelectionUnknown: '无法确认 shell 中的命令。别名或另一个 daxuedazi 安装可能具有更高优先级。',
+  cliCommandShadowed: '另一个 aidaxuesheng 的优先级更高。请移除或调整该安装的顺序，以默认使用 Desktop 命令；也可以通过完整路径运行 Desktop 命令。',
+  cliCommandSelectionUnknown: '无法确认 shell 中的命令。别名或另一个 aidaxuesheng 安装可能具有更高优先级。',
   cliCommandInstalled: 'Desktop 命令已安装。',
   cliCommandNotInstalled: '将 Desktop 命令添加到终端。',
   cliCommandBroken: 'Desktop 命令需要修复。',
@@ -303,14 +313,14 @@ export const zh = {
   cliCommandSwitch: '继续使用 Desktop 命令？',
   cliCommandPreserve: '现有命令会被保留，不会修改其他安装或 shell 启动文件。',
   cliCommandContinue: '继续',
-  cliCommandInstallApp: '请先将 Desktop 安装到“应用程序”文件夹，再管理 daxuedazi 命令。',
+  cliCommandInstallApp: '请先将 Desktop 安装到“应用程序”文件夹，再管理 aidaxuesheng 命令。',
   cliCommandUpdating: '正在安装更新。请在安装完成后管理命令。',
-  cliCommandNewTerminal: '打开新终端并运行 daxuedazi --version。',
+  cliCommandNewTerminal: '打开新终端并运行 aidaxuesheng --version。',
   cliCommandRemoved: '已移除 Desktop 命令注册。',
   cliCommandPreviousRestored: '已恢复之前的启动器。',
   cliCommandOtherKept: '其他命令安装保持不变。',
   cliCommandBackupKept: '之前的启动器保留在：{path}',
-  cliCommandChanged: '对话框打开期间命令或 PATH 已改变。请重新打开“管理 daxuedazi 命令”检查当前状态。',
+  cliCommandChanged: '对话框打开期间命令或 PATH 已改变。请重新打开“管理 aidaxuesheng 命令”检查当前状态。',
   cliCommandOwnershipError: '命令注册或备份已改变，未移除无关命令。',
   cliCommandFailed: '无法更新命令。请检查应用是否已安装、目标位置是否可写，然后重试。',
   application: '应用',
@@ -490,13 +500,13 @@ export const zh = {
 
 /** Japanese copy, checked against the English keys. */
 export const ja = {
-  cliCommandMenu: 'daxuedazi コマンドを管理…',
-  cliCommandTitle: 'daxuedazi コマンドを管理',
+  cliCommandMenu: 'aidaxuesheng コマンドを管理…',
+  cliCommandTitle: 'aidaxuesheng コマンドを管理',
   cliCommandLocation: 'デスクトップコマンド: {path}',
-  cliCommandSelected: '現在の daxuedazi コマンド: {path}',
+  cliCommandSelected: '現在の aidaxuesheng コマンド: {path}',
   cliCommandTarget: '現在のランチャーターゲット: {path}',
-  cliCommandShadowed: '別の daxuedazi が優先されています。デフォルトでデスクトップコマンドを使用するには、そのインストールを削除するか順序を変更してください。デスクトップコマンドはフルパスでも実行できます。',
-  cliCommandSelectionUnknown: 'シェルコマンドを確認できませんでした。エイリアスや別の daxuedazi インストールが優先されている可能性があります。',
+  cliCommandShadowed: '別の aidaxuesheng が優先されています。デフォルトでデスクトップコマンドを使用するには、そのインストールを削除するか順序を変更してください。デスクトップコマンドはフルパスでも実行できます。',
+  cliCommandSelectionUnknown: 'シェルコマンドを確認できませんでした。エイリアスや別の aidaxuesheng インストールが優先されている可能性があります。',
   cliCommandInstalled: 'デスクトップコマンドがインストールされています。',
   cliCommandNotInstalled: 'デスクトップコマンドをターミナルに追加します。',
   cliCommandBroken: 'デスクトップコマンドの修復が必要です。',
@@ -507,14 +517,14 @@ export const ja = {
   cliCommandSwitch: 'デスクトップコマンドで続行しますか？',
   cliCommandPreserve: '既存のコマンドは保持されます。他のインストールやシェルの起動ファイルは変更されません。',
   cliCommandContinue: '続行',
-  cliCommandInstallApp: 'daxuedazi コマンドを管理する前に、デスクトップをアプリケーションフォルダにインストールしてください。',
+  cliCommandInstallApp: 'aidaxuesheng コマンドを管理する前に、デスクトップをアプリケーションフォルダにインストールしてください。',
   cliCommandUpdating: 'アップデートをインストール中です。インストール完了後にコマンドを管理してください。',
-  cliCommandNewTerminal: '新しいターミナルを開いて daxuedazi --version を実行してください。',
+  cliCommandNewTerminal: '新しいターミナルを開いて aidaxuesheng --version を実行してください。',
   cliCommandRemoved: 'デスクトップコマンドの登録を削除しました。',
   cliCommandPreviousRestored: '以前のランチャーを復元しました。',
   cliCommandOtherKept: '他のコマンドインストールはそのまま残されています。',
   cliCommandBackupKept: '以前のランチャーは次の場所に保持されています: {path}',
-  cliCommandChanged: 'このダイアログを開いている間にコマンドまたは PATH が変更されました。現在の状態を確認するには、daxuedazi コマンドを管理を再度開いてください。',
+  cliCommandChanged: 'このダイアログを開いている間にコマンドまたは PATH が変更されました。現在の状態を確認するには、aidaxuesheng コマンドを管理を再度開いてください。',
   cliCommandOwnershipError: 'コマンド登録またはバックアップが変更されました。無関係なコマンドは削除されていません。',
   cliCommandFailed: 'コマンドを更新できませんでした。アプリケーションがインストールされ、保存先に書き込み権限があることを確認してから再試行してください。',
   application: 'アプリケーション',
@@ -694,13 +704,13 @@ export const ja = {
 
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
-  cliCommandMenu: 'Administrar el comando daxuedazi…',
-  cliCommandTitle: 'Administrar el comando daxuedazi',
+  cliCommandMenu: 'Administrar el comando aidaxuesheng…',
+  cliCommandTitle: 'Administrar el comando aidaxuesheng',
   cliCommandLocation: 'Comando de escritorio: {path}',
-  cliCommandSelected: 'Comando daxuedazi actual: {path}',
+  cliCommandSelected: 'Comando aidaxuesheng actual: {path}',
   cliCommandTarget: 'Objetivo actual del lanzador: {path}',
-  cliCommandShadowed: 'Otro daxuedazi tiene prioridad. Elimine o reordene esa instalación para usar el comando Escritorio de forma predeterminada. También puede ejecutar el comando Escritorio por su ruta completa.',
-  cliCommandSelectionUnknown: 'No se pudo verificar su comando de shell. Un alias u otra instalación de daxuedazi puede tener prioridad.',
+  cliCommandShadowed: 'Otro aidaxuesheng tiene prioridad. Elimine o reordene esa instalación para usar el comando Escritorio de forma predeterminada. También puede ejecutar el comando Escritorio por su ruta completa.',
+  cliCommandSelectionUnknown: 'No se pudo verificar su comando de shell. Un alias u otra instalación de aidaxuesheng puede tener prioridad.',
   cliCommandInstalled: 'El comando Escritorio está instalado.',
   cliCommandNotInstalled: 'Agregue el comando Escritorio a su terminal.',
   cliCommandBroken: 'El comando de escritorio necesita reparación.',
@@ -711,14 +721,14 @@ export const es = {
   cliCommandSwitch: '¿Continuar con el comando Escritorio?',
   cliCommandPreserve: 'Se conservará un comando existente. Otras instalaciones y archivos de inicio del shell no se modificarán.',
   cliCommandContinue: 'Continuar',
-  cliCommandInstallApp: 'Instale Desktop en su carpeta de Aplicaciones antes de administrar el comando daxuedazi.',
+  cliCommandInstallApp: 'Instale Desktop en su carpeta de Aplicaciones antes de administrar el comando aidaxuesheng.',
   cliCommandUpdating: 'Se está instalando una actualización. Administre el comando una vez finalizada la instalación.',
-  cliCommandNewTerminal: 'Abra una nueva terminal y ejecute daxuedazi --version.',
+  cliCommandNewTerminal: 'Abra una nueva terminal y ejecute aidaxuesheng --version.',
   cliCommandRemoved: 'Se eliminó el registro de comandos de escritorio.',
   cliCommandPreviousRestored: 'El lanzador anterior ha sido restaurado.',
   cliCommandOtherKept: 'Otras instalaciones de mando se han dejado en su lugar.',
   cliCommandBackupKept: 'Se conserva un lanzador anterior en: {path}',
-  cliCommandChanged: 'El comando o RUTA cambió mientras este cuadro de diálogo estaba abierto. Abra Administrar comando daxuedazi nuevamente para revisar el estado actual.',
+  cliCommandChanged: 'El comando o RUTA cambió mientras este cuadro de diálogo estaba abierto. Abra Administrar comando aidaxuesheng nuevamente para revisar el estado actual.',
   cliCommandOwnershipError: 'El registro del comando o la copia de seguridad cambió. No se eliminó ningún comando no relacionado.',
   cliCommandFailed: 'El comando no se pudo actualizar. Verifique que la aplicación esté instalada y que se pueda escribir en el destino, luego vuelva a intentarlo.',
   application: 'Solicitud',
@@ -898,12 +908,12 @@ export const es = {
 
 /** French dictionary, checked against the English keys. */
 export const fr = {
-  cliCommandMenu: 'Gérer la commande daxuedazi…',
-  cliCommandTitle: 'Gérer la commande daxuedazi',
+  cliCommandMenu: 'Gérer la commande aidaxuesheng…',
+  cliCommandTitle: 'Gérer la commande aidaxuesheng',
   cliCommandLocation: 'Commande de bureau : {path}',
-  cliCommandSelected: 'Commande daxuedazi actuelle : {path}',
+  cliCommandSelected: 'Commande aidaxuesheng actuelle : {path}',
   cliCommandTarget: 'Cible actuelle du lanceur : {path}',
-  cliCommandShadowed: 'Un autre daxuedazi est prioritaire. Supprimez ou réorganisez cette installation pour utiliser la commande Bureau par défaut. Vous pouvez également exécuter la commande Desktop par son chemin complet.',
+  cliCommandShadowed: 'Un autre aidaxuesheng est prioritaire. Supprimez ou réorganisez cette installation pour utiliser la commande Bureau par défaut. Vous pouvez également exécuter la commande Desktop par son chemin complet.',
   cliCommandSelectionUnknown: "Votre commande shell n'a pas pu être vérifiée. Un alias ou une autre installation dsh peut être prioritaire.",
   cliCommandInstalled: 'La commande Bureau est installée.',
   cliCommandNotInstalled: 'Ajoutez la commande Bureau à votre terminal.',
@@ -915,9 +925,9 @@ export const fr = {
   cliCommandSwitch: 'Continuer avec la commande Bureau ?',
   cliCommandPreserve: 'Une commande existante sera conservée. Les autres installations et fichiers de démarrage du shell ne seront pas modifiés.',
   cliCommandContinue: 'Continuer',
-  cliCommandInstallApp: 'Installez Desktop dans votre dossier Applications avant de gérer la commande daxuedazi.',
+  cliCommandInstallApp: 'Installez Desktop dans votre dossier Applications avant de gérer la commande aidaxuesheng.',
   cliCommandUpdating: "Une mise à jour est en cours d'installation. Gérez la commande une fois l'installation terminée.",
-  cliCommandNewTerminal: 'Ouvrez un nouveau terminal et exécutez daxuedazi --version.',
+  cliCommandNewTerminal: 'Ouvrez un nouveau terminal et exécutez aidaxuesheng --version.',
   cliCommandRemoved: 'Enregistrement des commandes de bureau supprimé.',
   cliCommandPreviousRestored: 'Le lanceur précédent a été restauré.',
   cliCommandOtherKept: "D'autres installations de commandement ont été laissées en place.",
@@ -1107,7 +1117,7 @@ export const de = {
   cliCommandLocation: 'Desktop-Befehl: {path}',
   cliCommandSelected: 'Aktueller dsh-Befehl: {path}',
   cliCommandTarget: 'Aktuelles Launcher-Ziel: {path}',
-  cliCommandShadowed: 'Ein anderer daxuedazi hat Vorrang. Entfernen Sie diese Installation oder ordnen Sie sie neu an, um standardmäßig den Desktop-Befehl zu verwenden. Sie können den Desktop-Befehl auch über seinen vollständigen Pfad ausführen.',
+  cliCommandShadowed: 'Ein anderer aidaxuesheng hat Vorrang. Entfernen Sie diese Installation oder ordnen Sie sie neu an, um standardmäßig den Desktop-Befehl zu verwenden. Sie können den Desktop-Befehl auch über seinen vollständigen Pfad ausführen.',
   cliCommandSelectionUnknown: 'Ihr Shell-Befehl konnte nicht überprüft werden. Ein Alias oder eine andere dsh-Installation kann Vorrang haben.',
   cliCommandInstalled: 'Der Desktop-Befehl ist installiert.',
   cliCommandNotInstalled: 'Fügen Sie den Desktop-Befehl zu Ihrem Terminal hinzu.',
@@ -1119,14 +1129,14 @@ export const de = {
   cliCommandSwitch: 'Mit dem Desktop-Befehl fortfahren?',
   cliCommandPreserve: 'Ein vorhandener Befehl bleibt erhalten. Andere Installationen und Shell-Startdateien werden nicht geändert.',
   cliCommandContinue: 'Weiter',
-  cliCommandInstallApp: 'Installieren Sie Desktop in Ihrem Anwendungsordner, bevor Sie den Befehl daxuedazi verwalten.',
+  cliCommandInstallApp: 'Installieren Sie Desktop in Ihrem Anwendungsordner, bevor Sie den Befehl aidaxuesheng verwalten.',
   cliCommandUpdating: 'Ein Update wird installiert. Verwalten Sie den Befehl nach Abschluss der Installation.',
-  cliCommandNewTerminal: 'Öffnen Sie ein neues Terminal und führen Sie daxuedazi --version aus.',
+  cliCommandNewTerminal: 'Öffnen Sie ein neues Terminal und führen Sie aidaxuesheng --version aus.',
   cliCommandRemoved: 'Desktop-Befehlsregistrierung entfernt.',
   cliCommandPreviousRestored: 'Der vorherige Launcher wurde wiederhergestellt.',
   cliCommandOtherKept: 'Andere Befehlsinstallationen wurden beibehalten.',
   cliCommandBackupKept: 'Ein früherer Launcher ist unter folgender Adresse erhalten: {path}',
-  cliCommandChanged: 'Der Befehl oder PATH hat sich geändert, während dieses Dialogfeld geöffnet war. Öffnen Sie den Befehl „daxuedazi verwalten“ erneut, um den aktuellen Status zu überprüfen.',
+  cliCommandChanged: 'Der Befehl oder PATH hat sich geändert, während dieses Dialogfeld geöffnet war. Öffnen Sie den Befehl „aidaxuesheng verwalten“ erneut, um den aktuellen Status zu überprüfen.',
   cliCommandOwnershipError: 'Die Befehlsregistrierung oder Sicherung wurde geändert. Es wurde kein nicht verwandter Befehl entfernt.',
   cliCommandFailed: 'Der Befehl konnte nicht aktualisiert werden. Überprüfen Sie, ob die Anwendung installiert ist und das Ziel beschreibbar ist, und versuchen Sie es dann erneut.',
   application: 'Anwendung',
@@ -1306,13 +1316,13 @@ export const de = {
 
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
-  cliCommandMenu: 'Управление командой daxuedazi…',
-  cliCommandTitle: 'Управление командой daxuedazi',
+  cliCommandMenu: 'Управление командой aidaxuesheng…',
+  cliCommandTitle: 'Управление командой aidaxuesheng',
   cliCommandLocation: 'Команда Desktop: {path}',
-  cliCommandSelected: 'Текущая команда daxuedazi: {path}.',
+  cliCommandSelected: 'Текущая команда aidaxuesheng: {path}.',
   cliCommandTarget: 'Текущая цель лаунчера: {path}',
-  cliCommandShadowed: 'Другой daxuedazi имеет приоритет. Удалите или измените порядок установки, чтобы использовать команду «Desktop» по умолчанию. Вы также можете запустить команду «Desktop» по ее полному пути.',
-  cliCommandSelectionUnknown: 'Не удалось проверить вашу команду оболочки. Псевдоним или другая установка daxuedazi может иметь приоритет.',
+  cliCommandShadowed: 'Другой aidaxuesheng имеет приоритет. Удалите или измените порядок установки, чтобы использовать команду «Desktop» по умолчанию. Вы также можете запустить команду «Desktop» по ее полному пути.',
+  cliCommandSelectionUnknown: 'Не удалось проверить вашу команду оболочки. Псевдоним или другая установка aidaxuesheng может иметь приоритет.',
   cliCommandInstalled: 'Команда «Desktop» установлена.',
   cliCommandNotInstalled: 'Добавьте команду «Desktop» в свой терминал.',
   cliCommandBroken: 'Команда Desktop требует ремонта.',
@@ -1323,14 +1333,14 @@ export const ru = {
   cliCommandSwitch: 'Продолжить команду «Desktop»?',
   cliCommandPreserve: 'Существующая команда будет сохранена. Другие установки и файлы запуска оболочки не будут изменены.',
   cliCommandContinue: 'Продолжить',
-  cliCommandInstallApp: 'Установите Desktop в папку «Приложения», прежде чем управлять командой daxuedazi.',
+  cliCommandInstallApp: 'Установите Desktop в папку «Приложения», прежде чем управлять командой aidaxuesheng.',
   cliCommandUpdating: 'Идет установка обновления. Управляйте командой после завершения установки.',
-  cliCommandNewTerminal: 'Откройте новый терминал и запустите daxuedazi --version.',
+  cliCommandNewTerminal: 'Откройте новый терминал и запустите aidaxuesheng --version.',
   cliCommandRemoved: 'Регистрация команд Desktop удалена.',
   cliCommandPreviousRestored: 'Предыдущий лаунчер восстановлен.',
   cliCommandOtherKept: 'Остальные командные установки остались на месте.',
   cliCommandBackupKept: 'Предыдущий лаунчер сохранился по адресу: {path}.',
-  cliCommandChanged: 'Команда или PATH изменилась, пока это диалоговое окно было открыто. Откройте команду «Управление daxuedazi» еще раз, чтобы просмотреть текущее состояние.',
+  cliCommandChanged: 'Команда или PATH изменилась, пока это диалоговое окно было открыто. Откройте команду «Управление aidaxuesheng» еще раз, чтобы просмотреть текущее состояние.',
   cliCommandOwnershipError: 'Регистрация команд или резервное копирование изменены. Ни одна несвязанная команда не была удалена.',
   cliCommandFailed: 'Не удалось обновить команду. Убедитесь, что приложение установлено и место назначения доступно для записи, затем повторите попытку.',
   application: 'Приложение',
@@ -1510,13 +1520,13 @@ export const ru = {
 
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
-  cliCommandMenu: 'Gerenciar comando daxuedazi…',
-  cliCommandTitle: 'Gerenciar comando daxuedazi',
+  cliCommandMenu: 'Gerenciar comando aidaxuesheng…',
+  cliCommandTitle: 'Gerenciar comando aidaxuesheng',
   cliCommandLocation: 'Comando da área de trabalho: {path}',
-  cliCommandSelected: 'Comando daxuedazi atual: {path}',
+  cliCommandSelected: 'Comando aidaxuesheng atual: {path}',
   cliCommandTarget: 'Alvo atual do iniciador: {path}',
-  cliCommandShadowed: 'Outro daxuedazi tem precedência. Remova ou reordene essa instalação para usar o comando Desktop por padrão. Você também pode executar o comando Desktop pelo caminho completo.',
-  cliCommandSelectionUnknown: 'Seu comando shell não pôde ser verificado. Um alias ou outra instalação do daxuedazi pode ter precedência.',
+  cliCommandShadowed: 'Outro aidaxuesheng tem precedência. Remova ou reordene essa instalação para usar o comando Desktop por padrão. Você também pode executar o comando Desktop pelo caminho completo.',
+  cliCommandSelectionUnknown: 'Seu comando shell não pôde ser verificado. Um alias ou outra instalação do aidaxuesheng pode ter precedência.',
   cliCommandInstalled: 'O comando Desktop está instalado.',
   cliCommandNotInstalled: 'Adicione o comando Desktop ao seu terminal.',
   cliCommandBroken: 'O comando Desktop precisa de reparo.',
@@ -1527,14 +1537,14 @@ export const pt = {
   cliCommandSwitch: 'Continuar com o comando Desktop?',
   cliCommandPreserve: 'Um comando existente será preservado. Outras instalações e arquivos de inicialização do shell não serão alterados.',
   cliCommandContinue: 'Continuar',
-  cliCommandInstallApp: 'Instale o Desktop na pasta Aplicativos antes de gerenciar o comando daxuedazi.',
+  cliCommandInstallApp: 'Instale o Desktop na pasta Aplicativos antes de gerenciar o comando aidaxuesheng.',
   cliCommandUpdating: 'Uma atualização está sendo instalada. Gerencie o comando após a conclusão da instalação.',
-  cliCommandNewTerminal: 'Abra um novo terminal e execute daxuedazi --version.',
+  cliCommandNewTerminal: 'Abra um novo terminal e execute aidaxuesheng --version.',
   cliCommandRemoved: 'Registro de comando da área de trabalho removido.',
   cliCommandPreviousRestored: 'O inicializador anterior foi restaurado.',
   cliCommandOtherKept: 'Outras instalações de comando foram mantidas.',
   cliCommandBackupKept: 'Um inicializador anterior é preservado em: {path}',
-  cliCommandChanged: 'O comando ou PATH foi alterado enquanto esta caixa de diálogo estava aberta. Abra o comando Gerenciar daxuedazi novamente para revisar o estado atual.',
+  cliCommandChanged: 'O comando ou PATH foi alterado enquanto esta caixa de diálogo estava aberta. Abra o comando Gerenciar aidaxuesheng novamente para revisar o estado atual.',
   cliCommandOwnershipError: 'O registro ou backup do comando foi alterado. Nenhum comando não relacionado foi removido.',
   cliCommandFailed: 'O comando não pôde ser atualizado. Verifique se o aplicativo está instalado e se o destino é gravável e tente novamente.',
   application: 'Aplicativo',
@@ -1725,13 +1735,13 @@ export interface DesktopLocale {
 /**
  * Resolve Electron's locale to one shipped Desktop dictionary.
  * @param locale - Electron or renderer locale tag.
- * @param brand - Per-locale display names, or one OEM name for every language; the shipped token when omitted.
+ * @param brand - Per-locale display names, or one OEM name for every language; the shipped brand when omitted.
  * @param command - Desktop command of the selected brand; the shipped command when omitted.
  * @returns the dictionary with its branded copy.
  */
 export function resolveDesktopLocale(
   locale: string,
-  brand: string | BrandDisplayNames = DESKTOP_DEFAULT_BRAND,
+  brand: string | BrandDisplayNames = DESKTOP_SHIPPED_BRAND,
   command: string = DESKTOP_DEFAULT_COMMAND,
 ): DesktopLocale {
   // Installer ids (`zh_CN`), Electron tags (`zh-CN`) and bare languages (`zh`)
@@ -1740,8 +1750,8 @@ export function resolveDesktopLocale(
   const primary = locale.toLowerCase().replaceAll('_', '-').split('-')[0]
   // Resolve the display name against the same locale that selects the dictionary:
   // an installer language, an Electron tag and a user preference then all agree.
-  // A blank single name keeps the shipped dictionary token instead of blanking
-  // every product label.
+  // A blank single name keeps the shipped brand instead of blanking every
+  // product label.
   const resolved = resolveBrandDisplayName(brand, locale)
   if (primary !== undefined && Object.hasOwn(dictionaries, primary)) {
     const id = primary as keyof typeof dictionaries
@@ -1754,14 +1764,14 @@ export function resolveDesktopLocale(
  * Choose a built-in dictionary from the shared preference, then ordered OS languages.
  * @param preference - explicit locale.preference, or null when no language was selected.
  * @param languages - operating-system languages in preference order.
- * @param brand - Per-locale display names, or one OEM name for every language; the shipped token when omitted.
+ * @param brand - Per-locale display names, or one OEM name for every language; the shipped brand when omitted.
  * @param command - Desktop command of the selected brand; the shipped command when omitted.
  * @returns the supported dictionary, falling back to English.
  */
 export function resolveDesktopStartupLocale(
   preference: string | null,
   languages: readonly string[],
-  brand: string | BrandDisplayNames = DESKTOP_DEFAULT_BRAND,
+  brand: string | BrandDisplayNames = DESKTOP_SHIPPED_BRAND,
   command: string = DESKTOP_DEFAULT_COMMAND,
 ): DesktopLocale {
   const selected = preference?.toLowerCase().replaceAll('_', '-')

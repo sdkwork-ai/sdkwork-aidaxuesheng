@@ -151,7 +151,7 @@ describe('IamService bootstrap persistence', () => {
   })
 
   it('consumes a launch callback that has no pending flow without reporting failure', async () => {
-    withDesktopBridge('daxuedazi://auth/callback?code=launch&state=s')
+    withDesktopBridge('aidaxuesheng://auth/callback?code=launch&state=s')
     try {
       const service = new IamService(scopeOf(), envOf(), layoutOf())
       await service.bootstrap()
@@ -171,10 +171,10 @@ describe('IamService bootstrap persistence', () => {
       codeVerifier: 'verifier',
       createdAt: Date.now(),
       expiresAt: Date.now() + 60_000,
-      redirectUri: 'daxuedazi://auth/callback',
+      redirectUri: 'aidaxuesheng://auth/callback',
       state: 's',
     }))
-    withDesktopBridge('daxuedazi://auth/callback?error=access_denied&state=s')
+    withDesktopBridge('aidaxuesheng://auth/callback?error=access_denied&state=s')
     try {
       const service = new IamService(scopeOf(), envOf(), layoutOf())
       await service.bootstrap()

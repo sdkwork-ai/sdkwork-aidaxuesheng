@@ -24,8 +24,8 @@ import {
 } from '../src/sdkwork-global-token-manager.ts'
 
 // FORK DIVERGENCE (AGENTS.md, "OEM profile"): the running brand's deep-link
-// scheme is daxuedazi, so the registered callback names daxuedazi.
-const REDIRECT = 'daxuedazi://auth/callback'
+// scheme is aidaxuesheng, so the registered callback names aidaxuesheng.
+const REDIRECT = 'aidaxuesheng://auth/callback'
 const BASE_URL = 'https://api.example.test'
 const SESSION = {
   accessToken: 'access.jwt.token',

@@ -16,7 +16,7 @@ import { defineConfig, loadEnv } from 'vite'
 import type { Plugin } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import { clientBuildEnvironmentDefines } from '../../scripts/client-build-environment.ts'
-import { resolveBuildTitle, replaceDocumentTitle, retitleManifest } from './scripts/build-brand.ts'
+import { resolveBuildNames, resolveBuildTitle, replaceDocumentTitle, retitleManifest } from './scripts/build-brand.ts'
 import { WEB_SOURCE_ALIASES } from './vite-source-aliases.ts'
 import { productWebBundleIsolation } from './product-isolation.ts'
 import { katexWoff2Fonts } from './katex-fonts.ts'
@@ -54,6 +54,29 @@ function clientDocumentTitle(): Plugin {
       const file = join(dir, 'manifest.webmanifest')
       if (!existsSync(file)) return
       await writeFile(file, retitleManifest(await readFile(file, 'utf8'), title), 'utf8')
+    },
+  }
+}
+
+/**
+ * Publish the installed application names the selected brand manifest carries.
+ *
+ * The framework-free boot page and the client locale registry both read this one
+ * map, so a translated name reaches the first painted frame and every dictionary
+ * string, and a language switch moves the name with it. It is build-time identity
+ * (the page paints before any Host profile can answer), which is why it ships in
+ * the document instead of arriving through `__DSH_OEM__`.
+ * @returns the page-global plugin.
+ */
+function clientBrandNames(): Plugin {
+  const names = resolveBuildNames(process.env, src('../../brands'))
+  return {
+    name: 'dsh-client-brand-names',
+    transformIndexHtml(html) {
+      if (names === undefined) return html
+      // Keep in step with `ui-primitives/oem-brand.ts` and `web/boot-brand.ts`.
+      const serialized = JSON.stringify(names).replace(/</gu, '\\u003c')
+      return html.replace('</head>', `<script>window.__DSH_APP_NAMES__=${serialized};</script>\n</head>`)
     },
   }
 }
@@ -385,7 +408,7 @@ export default defineConfig(({ mode }) => {
     // React reaches the page only through the module table, from the ui-react
     // Client row; a `react` or `react-dom` import anywhere in the shell graph
     // fails the build.
-    rejectStandaloneServe(), clientDocumentTitle(), brandFontLicense(), katexWoff2Fonts(), rejectShellReact(), emitPreviewPage(),
+    rejectStandaloneServe(), clientDocumentTitle(), clientBrandNames(), brandFontLicense(), katexWoff2Fonts(), rejectShellReact(), emitPreviewPage(),
     // FORK DIVERGENCE: the fork shell compiles its own Tailwind stylesheet and
     // projects the selected SDKWork deployment profile into the built page.
     tailwindcss(), sdkworkEnvInjection(deploymentProfile, environment),

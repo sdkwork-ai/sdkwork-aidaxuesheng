@@ -24,7 +24,7 @@ OEM 部署保留 DeepSeek 官方登录验证流程，只替换其运行的域名
 <a id="brand-identity"></a>
 ## 品牌标识
 
-本仓库交付的应用呈现的显示品牌是 **AI学伴**；Logo 是 AI学伴 橙色吉祥物（`apps/web/public/favicon.png`，桌面、欢迎页与安装器图标均由它派生），发布文件名由品牌清单的 `desktop.artifactPrefix` 拼写（`daxuedazi-<version>-<os>-<arch>`），API 服务域名属于 aidaxuesheng.com 家族。OEM profile 的默认 `brand.name` 是 **AI学伴**，因此没有 OEM 配置的构建仍然呈现 AI学伴。
+本仓库交付的应用呈现的显示品牌是 **AI学伴**；Logo 是 AI学伴 橙色吉祥物（`apps/web/public/favicon.png`，桌面、欢迎页与安装器图标均由它派生），发布文件名由品牌清单的 `desktop.artifactPrefix` 拼写（`aidaxuesheng-<version>-<os>-<arch>`），API 服务域名属于 aidaxuesheng.com 家族。OEM profile 的默认 `brand.name` 是 **AI学伴**，因此没有 OEM 配置的构建仍然呈现 AI学伴。
 
 部署方可以把 `brand.name` 设为其他名称，客户端与 Desktop 的显示文案会在渲染时跟随。但这只改变显示名称：今后若 OEM 采用其他品牌，必须在同一次构建中同时替换构建期 Logo 位图——应用图标、安装器品牌图，以及 `apps/desktop/renderer/assets/welcome-bird.png`。`oem.json` 不会替换图片资源。
 
@@ -37,14 +37,14 @@ OEM 部署保留 DeepSeek 官方登录验证流程，只替换其运行的域名
 
 SDKWork IAM 客户端保持生成的 `/app/v3/api/...` PC 登录路径、参数结构与 `X-Platform: pc` 请求头；`sdkwork.iamBaseUrl` 只替换源。
 
-桌面浏览器登录保持 SDKWork 契约：应用打开 `<iamAuthorizeBaseUrl>/iam/v3/oauth/authorize`，携带 PKCE S256、`client_id=sdkwork.iamClientId`、`redirect_uri=sdkwork.iamRedirectUri`、`scope=openid profile offline_access` 与 state。托管页在 `/oauth/desktop/launch?redirectUrl=…` 完成，并通过深链把 code 交回应用；应用在 `/app/v3/api/oauth/desktop_sessions` 兑换双 token 会话。出厂默认值为 `daxuedazi` 与 `daxuedazi://auth/callback`；启动进程报告了自身品牌时，改为按该 scheme 派生 `<scheme>` 与 `<scheme>://auth/callback`，因此从这些源码派生出的品牌（例如产品的分支）无需自带 profile 即可登录。这两个字段构成一个品牌身份：`client_id` 命名品牌（`desktop.protocol`，出厂品牌为 `daxuedazi`），回调是品牌所拥有的两种 scheme 之一的 `<scheme>://auth/callback`——该产品 scheme，或品牌的反向域名应用 id（`desktop.appId`，例如 `com.sdkwork.daxuedazi`）——后者正是 RFC 8252 第 7.1、8.4 节对私有 scheme 登录重定向的建议形式。打包外壳把两种 scheme 都声明给操作系统，因此 HTTP(S) 重定向或其他品牌的 scheme 永远到不了应用；把别的品牌的 `client_id` 配上本品牌的回调，会在启动时直接失败，而不是打开一个 code 根本回不来的授权页。授权路径与参数保持上游原样。
+桌面浏览器登录保持 SDKWork 契约：应用打开 `<iamAuthorizeBaseUrl>/iam/v3/oauth/authorize`，携带 PKCE S256、`client_id=sdkwork.iamClientId`、`redirect_uri=sdkwork.iamRedirectUri`、`scope=openid profile offline_access` 与 state。托管页在 `/oauth/desktop/launch?redirectUrl=…` 完成，并通过深链把 code 交回应用；应用在 `/app/v3/api/oauth/desktop_sessions` 兑换双 token 会话。出厂默认值为 `aidaxuesheng` 与 `aidaxuesheng://auth/callback`；启动进程报告了自身品牌时，改为按该 scheme 派生 `<scheme>` 与 `<scheme>://auth/callback`，因此从这些源码派生出的品牌（例如产品的分支）无需自带 profile 即可登录。这两个字段构成一个品牌身份：`client_id` 命名品牌（`desktop.protocol`，出厂品牌为 `aidaxuesheng`），回调是品牌所拥有的两种 scheme 之一的 `<scheme>://auth/callback`——该产品 scheme，或品牌的反向域名应用 id（`desktop.appId`，例如 `com.aidaxuesheng.app`）——后者正是 RFC 8252 第 7.1、8.4 节对私有 scheme 登录重定向的建议形式。打包外壳把两种 scheme 都声明给操作系统，因此 HTTP(S) 重定向或其他品牌的 scheme 永远到不了应用；把别的品牌的 `client_id` 配上本品牌的回调，会在启动时直接失败，而不是打开一个 code 根本回不来的授权页。授权路径与参数保持上游原样。
 
 <a id="configuration"></a>
 ## 配置
 
 配置路径优先取 `DSH_OEM_CONFIG`，否则为 `$DSH_HOME/oem.json`。文件不存在表示使用出厂默认值；文件存在但无法读取、解析或校验时启动失败。Host 与 Desktop 外壳都会读取 `DSH_OEM_CONFIG`，请优先使用绝对路径：相对路径按各进程的工作目录解析。
 
-profile 会按本应用实际运行的品牌校验并补全：Desktop 外壳在启动 Host 之前把品牌的 `desktop.protocol` 导出为 `DSH_BRAND_PROTOCOL`，并把反向域名的 `desktop.appId` 导出为 `DSH_BRAND_APP_ID`；这些身份同时提供登录的默认值——两个字段都不写的 profile 得到 `<scheme>` 与 `<scheme>://auth/callback`，写了别的品牌客户端或回调的 profile 启动失败。因此一个品牌的 home 不会呈现出另一个品牌的登录身份，而从这些源码派生的品牌无需自带 profile 就能登录。没有报告 scheme 的启动（裸 `electron .`、单元测试导入，或早于该导出的 CLI）仍使用出厂品牌的 `daxuedazi` 身份。
+profile 会按本应用实际运行的品牌校验并补全：Desktop 外壳在启动 Host 之前把品牌的 `desktop.protocol` 导出为 `DSH_BRAND_PROTOCOL`，并把反向域名的 `desktop.appId` 导出为 `DSH_BRAND_APP_ID`；这些身份同时提供登录的默认值——两个字段都不写的 profile 得到 `<scheme>` 与 `<scheme>://auth/callback`，写了别的品牌客户端或回调的 profile 启动失败。因此一个品牌的 home 不会呈现出另一个品牌的登录身份，而从这些源码派生的品牌无需自带 profile 就能登录。没有报告 scheme 的启动（裸 `electron .`、单元测试导入，或早于该导出的 CLI）仍使用出厂品牌的 `aidaxuesheng` 身份。
 
 ```json
 {
@@ -52,15 +52,15 @@ profile 会按本应用实际运行的品牌校验并补全：Desktop 外壳在�
     "name": "Acme Coder",
     "companyName": "Acme"
   },
-  "application": {
-    "origins": ["https://aidaxuesheng.com"]
-  },
   "ui": {
     "sceneSwitcher": false,
     "skillTags": false,
     "appStore": false,
     "templateLibrary": false,
     "demandHall": false
+  },
+  "application": {
+    "origins": ["https://aidaxuesheng.com"]
   },
   "sdkwork": {
     "iamBaseUrl": "https://api.aidaxuesheng.com",
@@ -82,8 +82,10 @@ profile 会按本应用实际运行的品牌校验并补全：Desktop 外壳在�
 |---|---|---|
 | `brand.name` | `AI学伴` | 客户端文案、侧栏字标、文档标题与 Desktop 原生文案使用的显示名 |
 | `brand.companyName` | `SDKWork` | 需要厂商名的界面 |
+| `brand.tagline` | `""`（字典文案） | 关于类界面在产品名下方渲染的一行产品定位。留空时使用界面字典中随包品牌的分语言文案；重命名产品的 OEM 部署在此给出自己的定位语，而不去修改本仓库维护的字典 |
+| `brand.productKey` | `""`（品牌清单的 key） | 关于类界面作为「产品标识」渲染、并上报平台采集器的产品键。它是发行品牌的产品身份，绝不是应用族代码；留空时使用随包品牌的键 |
 | `brand.showApiKeyEntry` | `false` | 是否在桌面欢迎窗口、SDKWork IAM 登录入口与 Web 账号弹窗的“登录”旁显示“添加 API Key”备用入口。该入口配置的是 DeepSeek 官方提供方密钥；产品入口是 SDKWork 账号登录，因此默认隐藏，只有部署显式开启时才显示 |
-| `application.origins` | `["https://daxuedazi.com"]` | 本部署对外提供 Web 应用的源；浏览器登录回调必须命中其中之一。回环地址仍供 Desktop 与本地使用 |
+| `application.origins` | `["https://aidaxuesheng.com"]` | 本部署对外提供 Web 应用的源；浏览器登录回调必须命中其中之一。回环地址仍供 Desktop 与本地使用 |
 | `ui.sceneSwitcher` | `false` | 是否渲染新建会话英雄区的代码 / 媒体 / 文档场景切换器。出厂配置隐藏它：学生产品不是开发工作台，这些胶囊宣传的场景也未必由部署提供。渲染出厂配置但把该字段设为 true 的页面会恢复通用设置里的“显示场景切换”偏好 |
 | `ui.skillTags` | `false` | 是否渲染输入框下方的内置技能标签条，以及技能页的标签总开关。隐藏原因相同：标签条推荐的是学生产品不呈现的开发者技能 |
 | `ui.appStore` | `false` | 出厂时 App Store 侧栏快捷入口是否可见。栏格入口、按键页面与商店本身始终挂载，设置 → 侧栏列出该行及其开关，用户可自行打开；`true` 让每个用户初始就看到该行 |
@@ -91,8 +93,8 @@ profile 会按本应用实际运行的品牌校验并补全：Desktop 外壳在�
 | `ui.demandHall` | `false` | 出厂时需求大厅侧栏快捷入口是否可见。入口、页面与设置开关始终挂载；用户可自行打开该行 |
 | `sdkwork.iamBaseUrl` | `https://api.aidaxuesheng.com` | SDKWork IAM PC 登录客户端的 app-api 源。生成的路径（`/app/v3/api/auth/...`）与 `X-Platform: pc` 请求头保持不变，只替换域名。非默认值会在所有环境层级替换 `ui-sdkwork-env` profile 的源；默认值则让环境 profile 继续生效 |
 | `sdkwork.iamAuthorizeBaseUrl` | `https://platform.aidaxuesheng.com` | 桌面浏览器登录使用的托管 IAM 授权源。应用打开 `<origin>/iam/v3/oauth/authorize`；登录页保持 `/auth/...` 路径，并通过 `sdkwork.iamRedirectUri` 深链返回。同一 origin 的 OAuth 组负责结束会话——桌面客户端用 `<origin>/oauth/logout?client_id=<iamClientId>`，页面本地会话用 `<origin>/oauth/sign-out` |
-| `sdkwork.iamClientId` | `daxuedazi` | 托管授权作为 `client_id` 收到的 OAuth 客户端 id。与 `ui-sdkwork-env` 的 app id（仍是 API 租户键）相互独立。一个品牌注册一个以自身 `desktop.protocol` 命名的公共客户端，因此该值必须等于品牌的 `desktop.protocol`（回调可使用该 scheme 或应用 id）；允许小写字母、数字、`.`、`_`、`-`。省略时按外壳报告的 scheme 派生 |
-| `sdkwork.iamRedirectUri` | `daxuedazi://auth/callback` | 托管登录返回时使用的已注册深链回调。必须是无凭据、查询与片段的自定义 scheme 绝对 URI，且 scheme 是品牌的 `desktop.protocol` 或其反向域名应用 id（`desktop.appId`，以 `DSH_BRAND_APP_ID` 上报）；两种 scheme 都接受 `scheme://authority/path` 形式，RFC 8252 第 7.1 节示例的无 authority 的 `scheme:/path` 形式只允许用于应用 id。省略时派生为 `<scheme>://auth/callback`；命名了别的品牌客户端或回调的 profile 会启动失败（`DSH_BRAND_PROTOCOL` 报告运行品牌） |
+| `sdkwork.iamClientId` | `aidaxuesheng` | 托管授权作为 `client_id` 收到的 OAuth 客户端 id。与 `ui-sdkwork-env` 的 app id（仍是 API 租户键）相互独立。一个品牌注册一个以自身 `desktop.protocol` 命名的公共客户端，因此该值必须等于品牌的 `desktop.protocol`（回调可使用该 scheme 或应用 id）；允许小写字母、数字、`.`、`_`、`-`。省略时按外壳报告的 scheme 派生 |
+| `sdkwork.iamRedirectUri` | `aidaxuesheng://auth/callback` | 托管登录返回时使用的已注册深链回调。必须是无凭据、查询与片段的自定义 scheme 绝对 URI，且 scheme 是品牌的 `desktop.protocol` 或其反向域名应用 id（`desktop.appId`，以 `DSH_BRAND_APP_ID` 上报）；两种 scheme 都接受 `scheme://authority/path` 形式，RFC 8252 第 7.1 节示例的无 authority 的 `scheme:/path` 形式只允许用于应用 id。省略时派生为 `<scheme>://auth/callback`；命名了别的品牌客户端或回调的 profile 会启动失败（`DSH_BRAND_PROTOCOL` 报告运行品牌） |
 | `deepseek.platformOrigin` | `https://platform.aidaxuesheng.com` | 登录、账号、用量与充值页面域名 |
 | `deepseek.inferenceOrigin` | `https://api.aidaxuesheng.com` | 账号路由的模型与文件域名；同时派生搜索基址 |
 | `deepseek.allowLoopbackHttp` | `false` | 允许回环 HTTP（仅开发） |
@@ -158,14 +160,14 @@ DeepSeek API Key vendor（`llm-deepseek`）不在本表内：它仍使用 DeepSe
 - 不得让 DeepSeek API Key vendor（`llm-deepseek`）或其展示端点走 OEM 配置；OEM 自有模型网关应作为独立 provider 路由。OEM 可配置面限定为账号路由与 DeepSeek Search/Fetch。
 - SDKWork IAM 客户端的所有 PC 路径都由生成 SDK 基于 `sdkwork.iamBaseUrl` 派生；不得在 `ui-sdkwork-iam` 中拼写 IAM API 路径或第二个 IAM 源。桌面流程保持 `/iam/v3/oauth/authorize` 与 `/oauth/desktop/launch` 原样；其 `client_id` 与 `redirect_uri` 来自 `sdkwork.iamClientId` 与 `sdkwork.iamRedirectUri`，深链接收端按该重定向精确匹配，而不是接受共享该 scheme 的任意 URL。
 - 端点字面量——出厂 aidaxuesheng 默认值（`https://platform.aidaxuesheng.com`、`https://api.aidaxuesheng.com`）与部署可显式恢复的官方值（`https://platform.deepseek.com`、`https://api.deepseek.com`）——只允许出现在具名默认常量（`PUBLIC_BASE_URL`、`DEEPSEEK_DEFAULT_BASE_URL`、`DEEPSEEK_WEB_API_BASE_URL`、本解析器的 `DEFAULT_*`/`OFFICIAL_*`）、测试，以及 `account/deepseek-account/src/index.ts` 中记录在案的官方 API issuer 守卫里。修改出厂默认值属于产品变更，不是上游同步。
-- 新的品牌文案通过 `LocaleRuntime.setBrand`（客户端）或 `resolveDesktopLocale(locale, brand)`（桌面端）渲染；显示文案中新增字面量 "AI学伴" 即回归。构建期标识（`productName`、应用标识、操作系统 URL scheme、`daxuedazi` 命令、安装器位图、Web manifest、文档站标识）不进入运行期配置；`sdkwork.iamRedirectUri` 在品牌自有的两种 scheme（产品 scheme 或应用 id）之间选择回调，不能引入第三种。
+- 新的品牌文案通过 `LocaleRuntime.setBrand`（客户端）或 `resolveDesktopLocale(locale, brand)`（桌面端）渲染；显示文案中新增字面量 "AI学伴" 即回归。构建期标识（`productName`、应用标识、操作系统 URL scheme、`aidaxuesheng` 命令、安装器位图、Web manifest、文档站标识）不进入运行期配置；`sdkwork.iamRedirectUri` 在品牌自有的两种 scheme（产品 scheme 或应用 id）之间选择回调，不能引入第三种。
 - 新端点必须加入 OEM schema、从 `inferenceOrigin` 派生，并在 `packages/bundle/base/tests/base.spec.ts` 中断言。
 
 每次上游合并后重新验证（第一条 grep 只允许匹配上述常量与守卫；两个计数必须成立）：
 
 ```sh
 grep -rn "platform.deepseek.com\|api.deepseek.com" packages/account/deepseek-account/src packages/llm/llm-deepseek/src packages/llm/llm-deepseek-api-key/src packages/llm/llm-deepseek-account/src packages/web
-grep -c "^      inject: \[oem\]" packages/bundle/base/cordis.patch.yml   # 3: deepseek-account + llm-deepseek-account + web-search-deepseek；不得是 DeepSeek API-key vendor 或保持 provider 中立的 web-fetch-http 行
+grep -c "^      inject: \[oem\]" packages/bundle/base/cordis.patch.yml   # 3: deepseek-account + llm-deepseek-account + web-search-deepseek; never the DeepSeek API-key vendor or the provider-neutral web-fetch-http row
 grep -c "applicationName: desktopBrandName()" apps/desktop/src/main.ts   # 1
 pnpm exec vitest run packages/host/sdkwork-oem packages/account/deepseek-account/tests packages/client/ui-sdkwork-oem packages/client/ui-primitives/tests/oem-brand.client.spec.tsx apps/desktop/tests/locale.spec.ts
 ```
@@ -183,7 +185,7 @@ pnpm exec vitest run packages/host/sdkwork-oem packages/account/deepseek-account
 ## 已知限制与后续工作
 
 - 配置只在启动时读取一次，修改后需重启生效。
-- 静态构建产物保留自身文案：桌面 `productName`、应用标识、操作系统 URL scheme、更新缓存、`daxuedazi` 命令、安装器位图、Web manifest 名称与文档站标识属于构建期 OEM 工作，不是运行期配置字段。更换 `desktop.protocol` 的品牌按该 scheme 派生自己的 `sdkwork.iamClientId` 与 `sdkwork.iamRedirectUri`；profile 若显式写出这两个字段，客户端必须用品牌的 `desktop.protocol`，回调必须用该 scheme 或品牌的应用 id。外壳随后通过与产品链接相同的系统注册接收登录回调。
+- 静态构建产物保留自身文案：桌面 `productName`、应用标识、操作系统 URL scheme、更新缓存、`aidaxuesheng` 命令、安装器位图、Web manifest 名称与文档站标识属于构建期 OEM 工作，不是运行期配置字段。更换 `desktop.protocol` 的品牌按该 scheme 派生自己的 `sdkwork.iamClientId` 与 `sdkwork.iamRedirectUri`；profile 若显式写出这两个字段，客户端必须用品牌的 `desktop.protocol`，回调必须用该 scheme 或品牌的应用 id。外壳随后通过与产品链接相同的系统注册接收登录回调。
 - 搜索与 Fetch provider 只接受接口基址；其线上协议与模型名由 provider 定义。
 
 ### 开发备注

@@ -22,10 +22,10 @@ import {
 } from '../src/sdkwork-global-token-manager.ts'
 
 // FORK DIVERGENCE (AGENTS.md, "OEM profile"): the OAuth identity belongs to
-// the running brand, and this fork's shipped brand is daxuedazi, so the
+// the running brand, and this fork's shipped brand is aidaxuesheng, so the
 // callback scheme, the registered redirect and the public client id all name
-// `daxuedazi` while the hosted platform origins stay upstream's.
-const REDIRECT = 'daxuedazi://auth/callback'
+// `aidaxuesheng` while the hosted platform origins stay upstream's.
+const REDIRECT = 'aidaxuesheng://auth/callback'
 const SESSION = {
   authToken: 'auth.jwt.token',
   accessToken: 'access.jwt.token',
@@ -264,7 +264,7 @@ describe('deeplink login end to end', () => {
     const authorizeUrl = new URL(openedUrls[0])
     expect(authorizeUrl.origin).toBe('https://platform.aidaxuesheng.com')
     expect(authorizeUrl.pathname).toBe('/iam/oauth/authorize')
-    expect(authorizeUrl.searchParams.get('client_id')).toBe('daxuedazi')
+    expect(authorizeUrl.searchParams.get('client_id')).toBe('aidaxuesheng')
     expect(authorizeUrl.searchParams.get('redirect_uri')).toBe(REDIRECT)
     expect(authorizeUrl.searchParams.get('code_challenge_method')).toBe('S256')
     expect(authorizeUrl.searchParams.get('scope')).toContain('openid')
@@ -282,7 +282,7 @@ describe('deeplink login end to end', () => {
     expect(exchangeCalls).toHaveLength(1)
     expect(service.browserSignInFailed()).toBe(false)
     expect(exchangeCalls[0]).toMatchObject({
-      clientId: 'daxuedazi',
+      clientId: 'aidaxuesheng',
       authorizationCode: 'code-1',
       redirectUri: REDIRECT,
     })
@@ -368,7 +368,7 @@ describe('deeplink login end to end', () => {
     }
     await vi.waitFor(() => { expect(service.isSignedIn()).toBe(true) })
     expect(exchangeCalls[0]).toMatchObject({
-      clientId: 'daxuedazi',
+      clientId: 'aidaxuesheng',
       authorizationCode: 'loopback-1',
       redirectUri: LOOPBACK_REDIRECT,
     })
@@ -559,7 +559,7 @@ describe('deeplink login end to end', () => {
     expect(probeOptions.method).toBe('POST')
     expect(probeOptions.skipAuth).toBe(true)
     expect(probeOptions.body).toMatchObject({
-      clientId: 'daxuedazi',
+      clientId: 'aidaxuesheng',
       responseType: 'code',
       redirectUri: REDIRECT,
       codeChallengeMethod: 'S256',

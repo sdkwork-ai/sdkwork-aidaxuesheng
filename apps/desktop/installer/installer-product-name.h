@@ -11,5 +11,8 @@
 #if __has_include("installer-product.h")
 #include "installer-product.h"
 #else
-#define DSH_INSTALLER_PRODUCT_NAME L"BirdCoder"
+// The shipped display name, spelled with universal character names so a bare
+// checkout compiles whatever its source encoding is. A packaged build always
+// includes the generated header above, which carries the selected brand.
+#define DSH_INSTALLER_PRODUCT_NAME L"AI\u5B66\u4F34"
 #endif

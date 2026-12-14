@@ -1,20 +1,34 @@
-# BirdCoder 更新日志
+# AI学伴 更新日志
 
 本文件只记录**当前版本**——`##` 标题就是本次发布打的 tag，不累积历史版本条目；往期条目随各自版本的提交保留在 git 历史里（`git log -p CHANGELOG.md`）。Release notes 只取当前版本这一节，不含历史版本。
 
 ## 0.3.0-rc.1（2026-12-14 重打包）
 
-本版把 `sdkwork-ai/sdkwork-birdcoder2` 的 **0.3.0-rc.1 发布工作线**（其中包含它自身对 `deepseek-ai/deepseek-harness` 的同步 merge `66324e85ee`：`dsh-v0.3.0-alpha.1`（`741a7ae1a5`）→ `dsh-v0.3.0-rc.1`（`bb6cdc3826`），21 提交 / 693 文件 / +3437 −3736）以真实 merge commit（`--no-ff`，非 squash、非 rebase，上游提交记录、commit message 与代码注释原样保留）合入本仓库：合并基底为上一轮 anchor `ec1498a051`（tag `birdcoder-v0.3.0-alpha.1`），上游 tip `ceb8cb4453`（tag `birdcoder-v0.3.0-rc.1`）：上游区间 **32 个提交**、相对基底改动 **809 个路径 / +4040 −4140**（新增 11、删除 31），落地到本仓库的合并差异为 **806 个路径 / +4560 −5504**（相对合并前 fork 计；差额来自冲突解决保留的 fork 内容与按合并后清单重算的产物，如 `pnpm-lock.yaml`、生成器输出）。6 个冲突全部人工解析（fork-first），合并后冲突标记 0、未解决路径 0。根 `package.json` 与 dsh release family 对齐到 `0.3.0-rc.1`，六个平台桌面产物、两套容器镜像与 Compose/K8s 部署包按 tag `birdcoder-v0.3.0-rc.1` 一并发布。
+本版把 `sdkwork-ai/sdkwork-birdcoder2` 的 **0.3.0-rc.1 发布工作线**（其中包含它自身对 `deepseek-ai/deepseek-harness` 的同步 merge `66324e85ee`：`dsh-v0.3.0-alpha.1`（`741a7ae1a5`）→ `dsh-v0.3.0-rc.1`（`bb6cdc3826`），21 提交 / 693 文件 / +3437 −3736）以真实 merge commit（`--no-ff`，非 squash、非 rebase，上游提交记录、commit message 与代码注释原样保留）合入本仓库：合并基底为上一轮 anchor `ec1498a051`（tag `birdcoder-v0.3.0-alpha.1`），上游 tip `ceb8cb4453`（tag `birdcoder-v0.3.0-rc.1`）：上游区间 **32 个提交**、相对基底改动 **809 个路径 / +4040 −4140**（新增 11、删除 31），落地到本仓库的合并差异为 **806 个路径 / +4560 −5504**（相对合并前 fork 计；差额来自冲突解决保留的 fork 内容与按合并后清单重算的产物，如 `pnpm-lock.yaml`、生成器输出）。6 个冲突全部人工解析（fork-first），合并后冲突标记 0、未解决路径 0。根 `package.json` 与 dsh release family 对齐到 `0.3.0-rc.1`，六个平台桌面产物、两套容器镜像与 Compose/K8s 部署包按 tag `sdkwork-aidaxuesheng-v0.3.0-rc.1` 一并发布（同版本的首次发布用的是改名前的旧 tag `birdcoder-v0.3.0-rc.1`）。
 
-### 重打包增量（2026-12-14，替换同 tag 首次发布）
+### 重打包增量（2026-12-14，按规范前缀重新发布同版本）
 
-本次按 tag `birdcoder-v0.3.0-rc.1` 重建产物并替换既有 Release，增量如下（首次发布的同步内容见下文章节）：
+本次按 tag `sdkwork-aidaxuesheng-v0.3.0-rc.1` 重建全部产物并发布本版本的第二次 Release——`0.3.0-rc.1` 的内容不变，tag 前缀从改名前的 `birdcoder-v` 换成品牌标识迁移后的 `sdkwork-aidaxuesheng-v`，增量如下（首次发布的同步内容见下文章节）：
 
 * **template-library 凭据传输改为注入服务**：`ui-sdkwork-template-library` 不再运行时导入 `ui-sdkwork-iam` 的 `getSdkworkGlobalTokenManager()`，改为声明并读取 `sdkworkTokenManager` Cordis 服务（由 ui-sdkwork-iam 发布的共享传输），`inject` 数组、宿主适配器（`ConfigureTemplateLibraryHostOptions.tokenManager` / `TemplateLibraryHostRuntime.readTokenManager()`）与嵌入式面板绑定同步更新——一个功能插件运行时导入另一个插件的值会同时复制管理器实例并触发 client bundle 纯净性门禁；相关 spec（`apply.client.spec.ts`、`template-library-host.client.spec.ts`）同步改写，4 个测试文件 29 个用例全部通过。
 * **依赖 pin 双记录整体前移到各兄弟仓 `origin/main`**：`agent.workflow.json` 与 `scripts/sdkwork-sources.manifest.json` 的 44 条 sibling 固定提交全部刷新——首轮 33 条落后（`sdkwork-appbase`、`sdkwork-iam`、`sdkwork-appstore` 等），二次校验又追平了校验期间继续推进的 `sdkwork-iam`、`sdkwork-membership`、`sdkwork-drive`，最终 44/44 与各自 `origin/main` 逐条一致且双记录零漂移；CI 发布 lane 克隆的代码与本地验证完全一致。
-* **子模块 pin 前移（2 个）**：`plugins/dsh-better-sidebar` `54db4a80` → `4306b053`（仍是 release `v0.35.1`，版本与 `engines.dsh` 未变，仅合入 5 个 PR merge）、`plugins/dsh-skill-market` `14be569a` → `94563267`（release `v2.1.1`，含一处视图标签与面板动作同行的界面修复）；其余 3 个子模块已在各自 `origin/main` 最新提交上。
+* **子模块 pin 前移（4 个）**：`plugins/dsh-better-sidebar` `54db4a80` → `4306b053`（仍是 release `v0.35.1`，版本与 `engines.dsh` 未变，仅合入 5 个 PR merge）、`plugins/dsh-skill-market` `14be569a` → `94563267`（release `v2.1.1`，含一处视图标签与面板动作同行的界面修复）、`plugins/ds-harness-remote` `b70eb91e` → `7858621a`、`plugins/sdkwork-OpenMausBot` `5de107f4` → `5ff7e16a`（后两者把 react/react-dom 收敛到 19.3.1 的单实例：`pnpm-workspace.yaml` 落地 `overrides`，浏览器构建加 `dedupe`）；5 个子模块现全部等于各自 `origin/main`。
 * **清理改名遗留文档**：合并后遗留的 4 个 `template-install` 旧名中文孤儿文件随 `7a607037e4` 删除，`verify-md-links` 40→38、`verify-translation-pairing` 50→48。
+* **根 `pnpm.overrides` 死配置移除**：`package.json` 里随 react 收敛提交加入的 `pnpm.overrides` 是 **pnpm 11 已不再读取的字段**，它不但无效，还会让任何 `pnpm run`/`pnpm exec` 直接以 `ERR_PNPM_VERIFY_DEPS_BEFORE_RUN` 拒绝执行（本地打包因此停在第一条脚本上）。react 19.3.1 的收敛本来就由 `pnpm-workspace.yaml` 的 `overrides`（`react@^18.2.0`/`19.2.4`/`^19.3.1`/`^19.2.8` → `19.3.1`）承担，删除该字段后锁文件不变、`pnpm install --frozen-lockfile` 与 `verify-react-types-convergence` 均通过。
+* **ModelScope 镜像缺 token 不再标红发布**：`modelscope-sync.yml` 先由一个 `credential` job 把 `MODELSCOPE_API_TOKEN` 是否存在解析成输出（job 级 `if` 读不到 `secrets`），未配置时打印 notice 并跳过上传，`sync` job 随之跳过——上一轮 6 个桌面目标与双架构镜像全绿，只有 `Mirror release to ModelScope` 因缺密钥把整条 run 标红。补上该 secret 即自动恢复镜像，无需改文件；顺带把 `container-release.yml` 的镜像触发前缀补齐到 `sdkwork-aidaxuesheng-v*`。
+* **容器镜像的安装期配置面**：`docker-compose.yml` 把层级（`SDKWORK_DEPLOYMENT_PROFILE`/`SDKWORK_ENVIRONMENT`）、数据库配置档（`SDKWORK_OEM_DATABASE_PROFILE_REF`）、平台端点与 CORS 来源补成空映射直通——宿主 `.env` 给了就用，没给就保留 `etc/topology/<profile>.<environment>.env` 的已提交值；端口（`DSH_PUBLISH_PORT`/`DSH_WEB_PORT`）、信任主机、数据与工作区目录原本已可覆盖。品牌绑定三元组与 `VITE_*` 构建输入故意不开放覆盖，`docs/user/guide/deployment{,.zh}.md` 新增“安装时可自定义项”对照表说明原因。
 * **锁文件与版本族复核**：`pnpm install --frozen-lockfile` 通过（无依赖变更，锁文件不动）；root 与 dsh release family 保持 `0.3.0-rc.1`，本地 Windows x64（unsigned）打包验证通过后再推送 tag 触发全平台 CI。
+* **兄弟仓 pin 二次对齐**：本轮再次逐条比对 44 条 sibling 的 `origin/main`，`sdkwork-cloudrouter`、`sdkwork-models`、`sdkwork-agents` 等 **38 条**已漂移（react 19 收敛从各仓主干推进），全部前移并同步双记录，`verify-sdkwork-dependencies` 报 `workspace inputs are valid`。
+
+### 品牌标识迁移：daxuedazi → aidaxuesheng
+
+* **品牌名**：应用显示名统一为 **AI学伴**（`default` 与八种语言一致），安装身份全部由 `daxuedazi` / `DaXueDaZi` 改为 `aidaxuesheng` / `AiDaXueSheng`：`productName`、可执行名、URL scheme、桌面命令、Harness home（`~/.aidaxuesheng`）、应用 ID（`com.aidaxuesheng.app`）、Windows 注册表键与互斥体（`AiDaXueSheng`）、更新缓存（`aidaxuesheng-updater`）、产物前缀（`aidaxuesheng-<version>-<os>-<arch>`）、发布仓库（`sdkwork-ai/sdkwork-aidaxuesheng`）与回环端口块（`19400`–`19408`）。
+* **品牌清单**：`brands/daxuedazi.json` 退役，`brands/aidaxuesheng.json` 成为出厂品牌且沿用该应用 ID / home / 端口块，`brands/aidaxuesheng.oem.json` 随包发布为 `resources/oem.json`；`DEFAULT_BRAND_KEY`、打包派生、lane 隔离与 OEM 门禁全部改为 `aidaxuesheng`，`brands/birdcoder.json` 仍是第二个品牌。
+* **桌面显示名修复**：恢复 electron-builder 的可见名覆盖——`nsis.shortcutName`、`nsis.uninstallDisplayName`、`dmg.title`、macOS `CFBundleDisplayName` / `CFBundleName`、`linux.desktop` 的 `Name` 与 `Name[<lang>]`、版权行，以及逐语言安装器 `INSTALLER_APP_NAME` 与 `{brand}` 文案。安装后的桌面/开始菜单快捷方式、控制面板行、DMG 卷名与 macOS 应用名显示 AI学伴，不再显示 ASCII 身份；`installer-locales` 的 `{brand}` 占位符校验与渲染同步恢复（此前被上游版本覆盖，安装器文案会原样渲染 `{brand}`）。
+* **安装器字标重生成**：安装器欢迎页与卸载侧栏的“学伴AI/标题”不是 NSIS 文案，而是烘焙在 `apps/desktop/installer/assets/brand*.png` 与 `uninstaller-sidebar.png` 里的像素字标；这组位图停留在 2026-10-29 的旧名。本次用 `pnpm --dir apps/desktop run generate-installer-brand` 从品牌清单的 `displayName` 重新生成（现为 AI学伴），并在 AGENTS.md 的品牌资产复查命令里加入“生成后 `git status` 必须为空”的锁死项。
+* **文案对齐**：`apps/desktop/src/locale.ts` 命令文案、`agent.app.config.json`（`desktopAppId` / IAM client / callback）、CLI 启动器模板（`apps/desktop/cli/aidaxuesheng{,.cmd}`）、发布脚本与指南（`INSTALL*.md`、`docs/user/guide/*`、`README*`、`FORK_SYNC*`）全部对齐到新品牌；`electron-updater` 补丁同时接受新 tag 前缀 `sdkwork-aidaxuesheng-v` 与已发布的旧前缀（锁文件 patch hash 同步更新）。
+* **锁死规则**：AGENTS.md 新增 “Application brand name and installed identity (merge-stable contract)”，写明当前品牌名、身份取值表、旧标识唯一允许保留的位置（历史记录、本机检出路径、旧 tag 前缀）以及每次 upstream 合并后的复查命令。
+* **外部待办**：GitHub 仓库与已发布 Release/tag 的重命名需在 GitHub 上执行；本机检出目录 `sdkwork-daxuedazi` 未改名，`agent.app.config.json` 的 `sourceDirectory` 仍指向该路径。
 
 ### 上游同步要点
 

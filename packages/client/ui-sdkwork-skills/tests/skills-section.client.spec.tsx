@@ -254,7 +254,7 @@ describe('SkillsSection', () => {
     // placeholder until it is re-enabled and the catalog refetched — recorded
     // as a known limitation rather than guessed around.
     const suppressedRow: SkillCatalogRow = {
-      name: 'market-pdf-skill', description: 'Suppressed by the BirdCoder skill manager.', whenToUse: undefined,
+      name: 'market-pdf-skill', description: 'Suppressed by the skill manager.', whenToUse: undefined,
       modelInvocable: false, userInvocable: false, source: 'runtime', provider: 'sdkwork-skill-suppression',
     }
     const { setEnabled } = mount({ rows: [...ROWS, suppressedRow], disabled: ['market-pdf-skill'] })

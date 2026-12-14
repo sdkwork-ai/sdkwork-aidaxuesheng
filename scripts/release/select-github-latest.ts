@@ -51,8 +51,13 @@ function githubRelease(value: unknown, index: number): GitHubRelease {
   return { id: record.id as number, tagName: record.tag_name, draft: record.draft }
 }
 
-/** Tag prefixes the repository has published releases under, current convention first. */
-const RELEASE_TAG_PREFIXES = ['sdkwork-daxuedazi-v', 'birdcoder-v', 'dsh-v'] as const
+/**
+ * Tag prefixes the repository has published releases under, current convention
+ * first. The retired `sdkwork-daxuedazi-v` prefix stays listed so releases
+ * published before the 2026-12 brand migration remain selectable until the
+ * repository's tags are migrated.
+ */
+const RELEASE_TAG_PREFIXES = ['sdkwork-aidaxuesheng-v', 'sdkwork-daxuedazi-v', 'birdcoder-v', 'dsh-v'] as const
 
 function versionedRelease(release: GitHubRelease): VersionedRelease | undefined {
   const canonicalTag = release.tagName.startsWith(RELEASE_TAG_PREFIXES[0])
@@ -80,7 +85,7 @@ function higherRelease(left: VersionedRelease, right: VersionedRelease): Version
  *
  * Other drafts do not participate. The current release does because this
  * selection controls the PATCH that makes it public. Canonical
- * `sdkwork-daxuedazi-v` tags win a precedence tie with legacy `birdcoder-v`,
+ * `sdkwork-aidaxuesheng-v` tags win a precedence tie with legacy `birdcoder-v`,
  * `dsh-v`, and bare `v` tags.
  * @param input - one GitHub release array or the page arrays emitted by `gh api --paginate --slurp`.
  * @param currentTag - tag whose verified release is being published or retried.

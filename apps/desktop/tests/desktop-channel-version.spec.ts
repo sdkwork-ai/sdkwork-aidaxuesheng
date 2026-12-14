@@ -60,5 +60,5 @@ it.each(['stable', 'develop', 'nightly'] as const)('accepts a %s prerelease in a
   // electron-builder write the updater metadata beside the installers; packaging
   // always runs with `--publish never`, so the provider is never contacted.
   // Upstream leaves `publish` null in this configuration.
-  expect(config.publish).toEqual([{ provider: 'github', owner: 'sdkwork-ai', repo: 'sdkwork-daxuedazi' }])
+  expect(config.publish).toEqual([{ provider: 'github', owner: 'sdkwork-ai', repo: 'sdkwork-aidaxuesheng' }])
 })
