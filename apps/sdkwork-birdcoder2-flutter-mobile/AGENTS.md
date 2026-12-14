@@ -78,6 +78,25 @@ Rules (the linked specs remain authoritative):
 
 - Release, package, and public-token generation MUST pass `--oem-domain <domain>` or
   `SDKWORK_OEM_DOMAIN`; the catalog default is never a release input.
+- Before building, packaging, creating an image/installer, or deploying, materialize/verify the
+  selected domain's build context:
+  `node ../../../sdkwork-specs/tools/oem-build-context.mjs --root . --oem-domain <domain>`
+  (add `--check` in a read-only gate). This writes the canonical carriers and the
+  domain-named OEM env set `etc/oem/<key>/config/<domain>/<domain>.<surfaceId>.<profileId>.<env|json>`.
+- The OEM env file is the build input. It carries the selected binding's API base URL, application
+  entry base URL, and public application token. Build, package, and deploy MUST use the file for
+  the same domain; never build from the canonical default-brand env and rewrite its base URL or
+  token after compilation. That pairs another brand's token with the customer IAM and fails with
+  `40103 invalid or expired IAM access token`.
+- Build and package wrappers MUST accept/forward `--oem-domain <domain>` (or export
+  `SDKWORK_OEM_DOMAIN` to every child tool), including `sdkwork-app build`, browser/app builds,
+  `bin/apps-build.sh`, `bin/apps-package.sh`, `bin/apps-pkg-installer.sh`, and
+  `bin/docker-image.sh build`. A missing domain for an OEM-hosting module fails before output and
+  names the OEM env path to use.
+- The GitHub packaging entrypoint MUST pass the `oem_domain` input to the reusable
+  `sdkwork-package.yml` workflow (falling back to the repository variable
+  `SDKWORK_OEM_DOMAIN`). A reusable workflow run for a module with `etc/oem/oem.catalog.json`
+  and no domain fails at the release-token preflight.
 - Public application tokens are generated locally but require the OEM domain. A signed runtime
   token refresh MUST call the selected binding's `environments.<environment>.iamBaseUrl` at
   `appAccessTokens.create`; a missing local operator fails closed.
@@ -92,6 +111,12 @@ Rules (the linked specs remain authoritative):
   `ssh ubuntu@api.<brand.primaryDomain>` (production API role host; tier hosts use
   `api-<tier>.<brand.primaryDomain>`). Never deploy to another OEM's host, prompt for a password,
   or fall back when the key/operator is missing.
+- Deployment entrypoints (`bin/apps-deploy.sh`, `bin/docker-deploy.sh`, and the bundle
+  `deploy.sh`) MUST require `--oem-domain <domain>` for an OEM-hosting module, verify the built
+  artifact/runtime document records that OEM key, binding digest, API origin, and application
+  origin (and, for browser artifacts, that the dist embeds the selected OEM env token), and print
+  the OEM env configuration paths they verified. A deployment without a domain or with an
+  artifact from a sibling/default OEM fails before SSH or mutation.
 - The server's default invite-free login (`login_required=false`) never substitutes for the
   domain-local operator credential.
 
