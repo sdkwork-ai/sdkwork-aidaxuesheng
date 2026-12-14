@@ -53,3 +53,48 @@ node ../../../sdkwork-specs/tools/sync-agent-tenant-identity-standard.mjs --root
 The first fails when a protected contract declares a current-tenant selector; the second fails
 when this block is out of date.
 <!-- /SDKWORK-TENANT-IDENTITY-STANDARD: v1 -->
+
+<!-- SDKWORK-OEM-DEPLOYMENT-STANDARD: v1 -->
+## OEM Deployment And Release (Progressive Loading)
+
+An OEM/white-label build selects exactly one binding from `etc/oem/oem.catalog.json` and
+`etc/oem/<key>/oem.json`. Load the following authority sections only when the current task
+touches OEM binding, domain selection, release/packaging, access-token generation, operator
+credentials, or deployment. Do not eagerly load them for unrelated work.
+
+1. `../../../sdkwork-specs/OEM_DEPLOYMENT_SPEC.md` §2-§9 — catalog/binding, selection, lifecycle origins,
+   surface anchors and set validation.
+2. `../../../sdkwork-specs/OEM_SURFACE_CONFIG_SPEC.md` §2-§7 — explicit `--oem-domain`, domain-named
+   surface-config sets, build context and artifact readback.
+3. `../../../sdkwork-specs/APP_ACCESS_TOKEN_SPEC.md` §2.1, §8 — OEM token matrix and runtime API refresh.
+4. `../../../sdkwork-specs/IAM_APPLICATION_BOOTSTRAP_SPEC.md` §5.2 — domain-isolated local operator profile.
+5. `../../../sdkwork-specs/PACKAGING_SPEC.md` §4.0, `../../../sdkwork-specs/RELEASE_SPEC.md` §4, and
+   `../../../sdkwork-specs/GITHUB_WORKFLOW_SPEC.md` §4 — access-token env hook, artifact identity, and
+   release preflight.
+6. `../../../sdkwork-specs/SDKWORK_DEPLOY_SPEC.md` §16 — OEM deployment and remote access.
+7. `../../../sdkwork-specs/OEM_BRANDING_SPEC.md` — only when installed/desktop brand identity is touched.
+
+Rules (the linked specs remain authoritative):
+
+- Release, package, and public-token generation MUST pass `--oem-domain <domain>` or
+  `SDKWORK_OEM_DOMAIN`; the catalog default is never a release input.
+- Public application tokens are generated locally but require the OEM domain. A signed runtime
+  token refresh MUST call the selected binding's `environments.<environment>.iamBaseUrl` at
+  `appAccessTokens.create`; a missing local operator fails closed.
+- Local operator profiles live only at `~/.sdkwork/iam-bootstrap/<domain>/<profile>.json`;
+  issued credential bundles live only at
+  `~/.sdkwork/oem/<domain>/<application-code>/credentials/<profile-id>.json`. Never read the
+  flat/legacy profile or a sibling domain's credential.
+- Packaging of every application architecture/OS runs `../../../sdkwork-specs/tools/release-access-token-hook.mjs`
+  (or the reusable workflow's release-token preflight) before build, with anchor enforcement;
+  a missing, stale, foreign or placeholder token env file blocks the run.
+- Remote deployment for a selected OEM domain uses key-based non-interactive
+  `ssh ubuntu@api.<brand.primaryDomain>` (production API role host; tier hosts use
+  `api-<tier>.<brand.primaryDomain>`). Never deploy to another OEM's host, prompt for a password,
+  or fall back when the key/operator is missing.
+- The server's default invite-free login (`login_required=false`) never substitutes for the
+  domain-local operator credential.
+
+Do not hand-edit this block; edit the owning sync tool or authority spec and rerun:
+`node ../../../sdkwork-specs/tools/sync-agent-oem-standard.mjs --root . --apply`.
+<!-- /SDKWORK-OEM-DEPLOYMENT-STANDARD: v1 -->
