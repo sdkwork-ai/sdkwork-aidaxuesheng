@@ -77,35 +77,17 @@ pnpm exec vitest run packages/client/ui-sdkwork-sidebar/tests packages/bundle/we
 
 然后连同刷新后的 `pnpm-lock.yaml` 一起提交新 gitlink。如果发布改了描述符字段名，在同一提交中更新 `packages/client/ui-sdkwork-sidebar/src/client/service.ts`——契约 spec 在匹配之前会一直失败。
 
-## dsh-skill-market — SkillHub 技能市场
+## dsh-skill-market — 已退役（由 SDKWork 自有技能市场取代）
 
-[`dsh-skill-market`](https://github.com/montersy123/dsh-skill-market) 是 SkillHub 市场：一个整页面板，可浏览、搜索、安装、更新与禁用发布在 `skillhub.cn` 上的社区技能，带分类、详情标签、本地 `.zip` 导入、收藏与已安装管理。它**默认挂载**为 `packages/bundle/web-app/cordis.patch.yml` 中的 `montersy-skill-market` 行，因此出厂构建——以及打在其上的桌面层——无需安装步骤即可提供该市场。
+[`dsh-skill-market`](https://github.com/montersy123/dsh-skill-market) 曾以 `montersy-skill-market` 行挂载在本仓库：一个整页 SkillHub 市场，带自己的 `/skill-market/api/*` 宿主路由、自己的存储域和自己的 `skill-market` `main` 面板。它已**从本仓库退役**：submodule、`.gitmodules` 条目、gitlink、web-app 行与 `workspace:*` 依赖行均已移除，它提供的市场由 fork 自有栈承接，整条流程只由一个实现拥有：
 
-一行承载两半。宿主半在 `ctx.webServer` 上注册同源 `/skill-market/api/*` 前缀（SkillHub 应答浏览器时不带 CORS，页面无法直接调用），并负责安装：下载技能的完整文件束、校验每个路径与字节、写入 `$DSH_HOME/skills/<handle>--<slug>/` 下，并作为**运行时活注册**发布到 `ctx.skills`。最后这部分是与本 harness 技能系统而非自有市场的集成：安装后的技能就是一个普通技能，文件系统提供方同样会发现它，因此 Skills 设置页会列出它，运行中的会话无需重启进程即可调用它。禁用技能会把其目录移出 harness 技能根，因此开/关状态由文件系统而非标志位承载。浏览器半注册 `skill-market` 键控 `main` 面板及其 `sidebar.panellist` 行，并绑定 DSH locale 服务（中英词典跟随 设置 → 常规）。
+| `dsh-skill-market` 原有职责 | 现归属 |
+|---|---|
+| 目录浏览/搜索、分类、排序、精选货架、版本历史、安全报告、向本地技能根安装/更新/卸载、移动目录承载启用/禁用 | [`ui-sdkwork-markets`](../packages/client/ui-sdkwork-markets/README.md) Skills 标签页 + [`sdkwork-skillhub`](../packages/host/sdkwork-skillhub/README.md) 路由 |
+| 已安装技能向运行中会话的实时发布 | `sdkwork-skillhub` 运行时注册（`provider: 'skillhub'`） |
+| 设置 → 技能 中的逐技能启用状态 | [`ui-sdkwork-skills`](../packages/client/ui-sdkwork-skills/README.md) 抑制提供方（rank 0） |
 
-**Skills 标签页集成。** fork 的市场页（`packages/client/ui-sdkwork-markets`）无法绘制另一个插件的面板页，而该插件也不发布客户端 service，因此 Skills 标签页通过导航与一个固定的面板键集成：其首个 `技能市场` chip 渲染市场入口表面并经 `ctx.layout.selectPanel` 交接，技能添加菜单也携带同一目的地。该键（`skill-market`）是两个包之间唯一的软契约——`packages/client/ui-sdkwork-markets/src/client/skillMarketPanel.ts` 中的 `SKILL_MARKET_PANEL_ID`——出厂客户端不再注册它时验收 spec 会失败。面板未注册期间（该行被禁用，或插件的客户端半尚未加载），chip 会解释这一状态，而不是提供会抛错的导航。
-
-**设置管理。** 已安装的技能由 fork 的 Settings → 技能 页以其自己的 `技能市场` 分组列出，来源显示为 `SkillHub 技能市场`。该行按提供方（`skill-market`）分类，因为 Host 按设计把市场自己的 `source` 字符串上报为 `unknown`；提供方同时也是胜出事实，因为运行时注册（rank 250）压过同一目录的用户级文件系统副本（400）。页面的启用开关写入持久的 `disabledSkills` 抑制项，它在 rank 0 赢得目录合并——因此 Settings 可以在不移动文件的情况下关掉一个市场技能，而市场面板自己的开关继续拥有目录。两个开关不互为镜像；`packages/client/ui-sdkwork-skills` 的 README 在其已知限制下记录了这一分工。
-
-**Pin。** gitlink 为 `6901769`，即 `v2.1.0` 发布提交（pin 时也是上游 `main` 的顶端）。与 `dsh-im` 一样，上游提交 `lib/`，因此本仓库按交付形态运行产物而不重建，pin 必须选在 `lib/` 与源码一致的修订上——发布 tag 就是这一时点。出于同样原因，优先选择 tag 而不是更新的 `main` 顶端。
-
-**依赖。** 该包自身声明无运行时依赖；两半都是自包含 ESM，浏览器半只需要基线的 `react` / `@deepseek-ai/dsh-client-ui-primitives` 模块。宿主侧需要 Node >= 20、`ctx.webServer` 以及可选的 `ctx.skills` service（没有技能注册表的 profile 仍能提供市场数据并安装到磁盘，只是没有目录可发布）。浏览与安装需要到 `api.skillhub.cn` 的网络访问；启用、禁用与卸载不需要。
-
-**更新。**
-
-```sh
-git submodule update --remote plugins/dsh-skill-market   # follows `branch = main`
-cd plugins/dsh-skill-market && git checkout vX.Y.Z       # prefer a release tag
-cd ../.. && pnpm install                                 # relink and refresh the lockfile
-pnpm exec vitest run packages/bundle/web-app/tests/built-in-skill-market.spec.ts
-pnpm exec vitest run packages/client/ui-sdkwork-markets/tests
-```
-
-然后连同刷新后的 `pnpm-lock.yaml` 一起提交新 gitlink。如果发布改了面板键名，在同一提交中更新 `SKILL_MARKET_PANEL_ID`——验收 spec 在匹配之前会一直失败。本 fork 每次发布前都要到上游检查新发布：这里没有任何机制会自动感知，未审查的 pin 会静默交付旧市场。
-
-**校验。** `packages/bundle/web-app/tests/built-in-skill-market.spec.ts` 断言组合后的行、链接清单中的 `dsh.client` web 声明与 `dsh.bundle.patch`、两个构建入口产物、宿主半的 `webServer` 注入与 `ctx.skills` 发布，以及客户端的 `skill-market` 面板与侧栏注册，并证明该检查会拒绝每种不完整形态。
-
-**关闭它。** 在更上层的 patch 中禁用该行（`- id: montersy-skill-market` 加 `disabled: true`），或从 web-app patch 中删除该行。市场页、其路由与入口点随之移除；已安装的技能保留——它们是 `$DSH_HOME/skills` 下的普通文件，文件系统提供方继续提供。Skills 标签页的市场 chip 会解释禁用状态而不是报错。
+不要再把该 submodule 加回来。已安装的技能继续留在 `$DSH_HOME/skills/<namespace>--<slug>` 下并由文件系统提供方发现，因此更早版本安装过的东西不会丢失；只有退役插件自己的设置数据（`$DSH_HOME/storages/@montersy123/dsh-skill-market`）成为死重，可以删除。
 
 ## dsh-mcp-connector — MCP 连接器市场、连接与工具工作台
 
