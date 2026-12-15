@@ -106,6 +106,15 @@ test('the shipped panel keeps the markets embed protocol alongside the upstream 
   assert.equal(/^(?:<<<<<<<|>>>>>>>)/m.test(html), false);
 });
 
+test('the panel script seeds its locale only after the host broadcast store exists', () => {
+  const html = readFileSync(new URL('../ui/index.html', import.meta.url), 'utf8');
+  const declaration = html.indexOf("let hostBroadcastLocale = ''");
+  const initial = html.indexOf('let ACTIVE_LOCALE = detectLocale()');
+  assert.ok(declaration >= 0, 'ui/index.html lost the host locale broadcast store');
+  assert.ok(initial >= 0, 'ui/index.html lost the load-time locale seed');
+  assert.ok(declaration < initial, 'hostBroadcastLocale must be initialized before detectLocale(); framing without ?locale= otherwise aborts the whole panel with a TDZ ReferenceError');
+});
+
 test('the Host dispatch whitelist exposes both the upstream recovery/import methods and the markets bridge', () => {
   const web = readFileSync(new URL('../src/web.js', import.meta.url), 'utf8');
   for (const method of [
