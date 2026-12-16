@@ -17,7 +17,7 @@ import {
 } from '../src/client/layout.ts'
 
 /** The shipped profile's hidden storefront rows, in stack order. */
-const SHIPPED_HIDDEN = ['sdkwork-appstore', 'sdkwork-template-library', 'sdkwork-demand-hall']
+const SHIPPED_HIDDEN = ['sdkwork-appstore', 'sdkwork-demand-hall']
 
 /** Publish one OEM page projection for the test's duration. */
 function withOem(ui: Record<string, unknown>): void {
@@ -88,12 +88,12 @@ describe('shippedHiddenEntryIds', () => {
     // No projection: an OEM-free composition keeps the developer stack.
     expect(shippedHiddenEntryIds({})).toEqual([])
     expect(shippedHiddenEntryIds({ ui: { skillTags: false } })).toEqual([])
-    // The shipped profile publishes all three as false.
-    expect(shippedHiddenEntryIds({ ui: { appStore: false, templateLibrary: false, demandHall: false } }))
+    // The shipped profile publishes both as false.
+    expect(shippedHiddenEntryIds({ ui: { appStore: false, demandHall: false } }))
       .toEqual(SHIPPED_HIDDEN)
-    // One deployment-visible storefront leaves the other two hidden.
-    expect(shippedHiddenEntryIds({ ui: { appStore: true, templateLibrary: false, demandHall: false } }))
-      .toEqual(['sdkwork-template-library', 'sdkwork-demand-hall'])
+    // A deployment-visible storefront leaves the other one hidden.
+    expect(shippedHiddenEntryIds({ ui: { appStore: true, demandHall: false } }))
+      .toEqual(['sdkwork-demand-hall'])
   })
 })
 
@@ -106,16 +106,16 @@ describe('createSidebarLayoutPreference', () => {
   })
 
   it('hides the shipped storefronts by default and shows them again on request', () => {
-    withOem({ appStore: false, templateLibrary: false, demandHall: false })
+    withOem({ appStore: false, demandHall: false })
     const preference = createSidebarLayoutPreference()
     expect(preference.get()).toEqual(SHIPPED_HIDDEN)
     // An explicit show wins over the shipped default and persists the choice.
     preference.setVisible('sdkwork-appstore', true)
-    expect(preference.get()).toEqual(['sdkwork-template-library', 'sdkwork-demand-hall'])
+    expect(preference.get()).toEqual(['sdkwork-demand-hall'])
     expect(JSON.parse(localStorage.getItem(SIDEBAR_LAYOUT_STORAGE_KEY)!))
       .toEqual({ hidden: [], shown: ['sdkwork-appstore'] })
     // A later page load honours the choice even though the profile still hides it.
-    expect(createSidebarLayoutPreference().get()).toEqual(['sdkwork-template-library', 'sdkwork-demand-hall'])
+    expect(createSidebarLayoutPreference().get()).toEqual(['sdkwork-demand-hall'])
     // Hiding it again is one more explicit choice, not a return to the default.
     preference.setVisible('sdkwork-appstore', false)
     expect(preference.get()).toEqual(SHIPPED_HIDDEN)
@@ -124,11 +124,11 @@ describe('createSidebarLayoutPreference', () => {
   })
 
   it('ships a storefront visible when the OEM profile says so, and still hides it on request', () => {
-    withOem({ appStore: true, templateLibrary: false, demandHall: false })
+    withOem({ appStore: true, demandHall: false })
     const preference = createSidebarLayoutPreference()
-    expect(preference.get()).toEqual(['sdkwork-template-library', 'sdkwork-demand-hall'])
+    expect(preference.get()).toEqual(['sdkwork-demand-hall'])
     preference.setVisible('sdkwork-appstore', false)
-    const hidden = ['sdkwork-template-library', 'sdkwork-demand-hall', 'sdkwork-appstore']
+    const hidden = ['sdkwork-demand-hall', 'sdkwork-appstore']
     expect(preference.get()).toEqual(hidden)
     // An explicit hide survives a build that ships the row visible.
     expect(createSidebarLayoutPreference().get()).toEqual(hidden)
@@ -161,7 +161,7 @@ describe('createSidebarLayoutPreference', () => {
   })
 
   it('migrates the legacy single-list blob and applies the shipped defaults once', () => {
-    withOem({ appStore: false, templateLibrary: false, demandHall: false })
+    withOem({ appStore: false, demandHall: false })
     localStorage.setItem(SIDEBAR_LAYOUT_STORAGE_KEY, JSON.stringify({ hidden: ['a'] }))
     const preference = createSidebarLayoutPreference()
     expect(preference.get()).toEqual([...SHIPPED_HIDDEN, 'a'])
@@ -183,7 +183,7 @@ describe('createSidebarLayoutPreference', () => {
   })
 
   it('resets every explicit choice back to the shipped defaults', () => {
-    withOem({ appStore: false, templateLibrary: false, demandHall: false })
+    withOem({ appStore: false, demandHall: false })
     const preference = createSidebarLayoutPreference()
     const listener = vi.fn()
     preference.subscribe(listener)

@@ -14,7 +14,7 @@
  */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import {
-  OEM_BOOT_GLOBAL, readOemAppStore, readOemDemandHall, readOemTemplateLibrary,
+  OEM_BOOT_GLOBAL, readOemAppStore, readOemDemandHall,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 /** localStorage key the preference persists under. */
@@ -34,7 +34,6 @@ const SHIPPED_HIDDEN_ENTRIES: readonly {
   readonly shipsVisible: (source: unknown) => boolean
 }[] = [
   { id: 'sdkwork-appstore', shipsVisible: readOemAppStore },
-  { id: 'sdkwork-template-library', shipsVisible: readOemTemplateLibrary },
   { id: 'sdkwork-demand-hall', shipsVisible: readOemDemandHall },
 ]
 

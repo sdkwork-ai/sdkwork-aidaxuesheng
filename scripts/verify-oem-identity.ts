@@ -939,7 +939,6 @@ const MARKETPLACE_ENTRIES: readonly {
   readonly id: string
 }[] = [
   { field: 'appStore', reader: 'readOemAppStore', id: 'sdkwork-appstore' },
-  { field: 'templateLibrary', reader: 'readOemTemplateLibrary', id: 'sdkwork-template-library' },
   { field: 'demandHall', reader: 'readOemDemandHall', id: 'sdkwork-demand-hall' },
 ]
 
@@ -1032,7 +1031,7 @@ function checkProductChrome(root: string, failures: string[]): void {
   }
   if (!agents.includes('## OEM marketplace surfaces (merge-stable contract)')) {
     failures.push('oem identity: AGENTS.md no longer states "## OEM marketplace surfaces (merge-stable contract)"; '
-      + 'the merge rule for the App Store, template library and demand hall was dropped')
+      + 'the merge rule for the App Store and demand hall was dropped')
   }
   const skills = read(root, 'packages/client/ui-sdkwork-skills/src/client/index.ts')
   if (!skills.includes('readOemSkillTags()')) {

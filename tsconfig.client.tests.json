@@ -318,7 +318,6 @@
     { "path": "./packages/client/ui-sdkwork-markets" },
     { "path": "./packages/client/ui-sdkwork-experts/tsconfig.client.json" },
     { "path": "./packages/client/ui-sdkwork-demand-hall" },
-    { "path": "./packages/client/ui-sdkwork-template-library" },
     { "path": "./packages/client/ui-sdkwork-bot" },
     { "path": "./packages/client/ui-sdkwork-im/tsconfig.client.json" },
     { "path": "./packages/client/ui-sdkwork-im-conversations/tsconfig.client.json" },

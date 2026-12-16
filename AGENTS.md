@@ -318,7 +318,7 @@ grep -rn "PLATFORM_API_GATEWAY_HTTP_URL=https://api\.\(birdcoder\|dtupay\|sdkwor
 
 ## OEM profile (merge-stable contract)
 
-OEM mode keeps the official DeepSeek verification flow and moves only the origins and display brand into `$DSH_HOME/oem.json` (`DSH_OEM_CONFIG`): [`packages/host/sdkwork-oem`](packages/host/sdkwork-oem/README.md) resolves `ctx.oem`, base rows read it through `inject: [oem]`, and [`ui-sdkwork-oem`](packages/client/ui-sdkwork-oem/README.md) brands client copy. The home itself is per brand and comes from the [brand manifest](brands/README.md), not from this file: a profile cannot choose the directory it lives in. A deployment that ships `brands/<key>.oem.json` gets it packaged as `resources/oem.json`, which becomes the default `DSH_OEM_CONFIG` until the home carries its own `oem.json`; the home copy always wins. Defaults follow the SDKWork lifecycle: `development` uses `platform-dev` / `api-dev` over HTTP, `testing` / `staging` use `-test` / `-staging`, and `production` uses the bare domains; only development admits plain HTTP, and an `environments.<lifecycle>` block can override the shared root fields per tier. **The shipped display brand is AI学伴, and the OEM profile's default brand is AI学伴**; a future OEM may set `brand.name` to another display name, and must then replace the build-time logo rasters in the same build (the runtime profile never swaps images) and select that brand's manifest. The shipped endpoint defaults are the `aidaxuesheng.com` family (`platform`/`api` plus the `-dev`/`-test`/`-staging` variants), and `brands/aidaxuesheng.json` with `brands/aidaxuesheng.oem.json` is the OEM landing brand for that deployment; a merge that restores `birdcoder.com` or `sdkwork.com` in a shipped default is a regression. It also carries `sdkwork.iamBaseUrl`, `sdkwork.iamAuthorizeBaseUrl`, `sdkwork.iamClientId`, and `sdkwork.iamRedirectUri` for the SDKWork IAM PC and desktop browser login; the OAuth client id is the deep-link scheme (both ship as `aidaxuesheng` and `aidaxuesheng://auth/callback`, and a profile that omits `sdkwork.iamClientId` derives it), so the redirect scheme must match the selected brand manifest's `desktop.protocol` and the SDKWork IAM console registers that scheme's public client. The packaged shell reports that scheme as `DSH_BRAND_PROTOCOL` at launch; the Host resolves the default OAuth client and callback from it and rejects a profile that names another brand's client or callback, so a fork and its derivative share one source without sharing a login identity. The DeepSeek API-key vendor and its displayed endpoint never move. The profile also carries the product-chrome switches `ui.sceneSwitcher` and `ui.skillTags`, both shipped `false` so the deployed build renders neither the hero scene pills nor the composer skill strip ([OEM scene chrome](#oem-scene-chrome-merge-stable-contract)), and the marketplace switches `ui.appStore`, `ui.templateLibrary`, and `ui.demandHall`, all shipped `false` so the deployed build hides the three SDKWork storefront rows in the sidebar while Settings → Sidebar keeps their switches ([OEM marketplace surfaces](#oem-marketplace-surfaces-merge-stable-contract)). The merge rules, allowed endpoint literals, and re-verification commands live in the [host package's merge contract](packages/host/sdkwork-oem/README.md#merge-contract). Never add an OEM branch inside `deepseek-account-platform`, and never spell a product name in display copy outside `LocaleRuntime.setBrand` or `resolveDesktopLocale`.
+OEM mode keeps the official DeepSeek verification flow and moves only the origins and display brand into `$DSH_HOME/oem.json` (`DSH_OEM_CONFIG`): [`packages/host/sdkwork-oem`](packages/host/sdkwork-oem/README.md) resolves `ctx.oem`, base rows read it through `inject: [oem]`, and [`ui-sdkwork-oem`](packages/client/ui-sdkwork-oem/README.md) brands client copy. The home itself is per brand and comes from the [brand manifest](brands/README.md), not from this file: a profile cannot choose the directory it lives in. A deployment that ships `brands/<key>.oem.json` gets it packaged as `resources/oem.json`, which becomes the default `DSH_OEM_CONFIG` until the home carries its own `oem.json`; the home copy always wins. Defaults follow the SDKWork lifecycle: `development` uses `platform-dev` / `api-dev` over HTTP, `testing` / `staging` use `-test` / `-staging`, and `production` uses the bare domains; only development admits plain HTTP, and an `environments.<lifecycle>` block can override the shared root fields per tier. **The shipped display brand is AI学伴, and the OEM profile's default brand is AI学伴**; a future OEM may set `brand.name` to another display name, and must then replace the build-time logo rasters in the same build (the runtime profile never swaps images) and select that brand's manifest. The shipped endpoint defaults are the `aidaxuesheng.com` family (`platform`/`api` plus the `-dev`/`-test`/`-staging` variants), and `brands/aidaxuesheng.json` with `brands/aidaxuesheng.oem.json` is the OEM landing brand for that deployment; a merge that restores `birdcoder.com` or `sdkwork.com` in a shipped default is a regression. It also carries `sdkwork.iamBaseUrl`, `sdkwork.iamAuthorizeBaseUrl`, `sdkwork.iamClientId`, and `sdkwork.iamRedirectUri` for the SDKWork IAM PC and desktop browser login; the OAuth client id is the deep-link scheme (both ship as `aidaxuesheng` and `aidaxuesheng://auth/callback`, and a profile that omits `sdkwork.iamClientId` derives it), so the redirect scheme must match the selected brand manifest's `desktop.protocol` and the SDKWork IAM console registers that scheme's public client. The packaged shell reports that scheme as `DSH_BRAND_PROTOCOL` at launch; the Host resolves the default OAuth client and callback from it and rejects a profile that names another brand's client or callback, so a fork and its derivative share one source without sharing a login identity. The DeepSeek API-key vendor and its displayed endpoint never move. The profile also carries the product-chrome switches `ui.sceneSwitcher` and `ui.skillTags`, both shipped `false` so the deployed build renders neither the hero scene pills nor the composer skill strip ([OEM scene chrome](#oem-scene-chrome-merge-stable-contract)), and the marketplace switches `ui.appStore` and `ui.demandHall`, both shipped `false` so the deployed build hides the two SDKWork storefront rows in the sidebar while Settings → Sidebar keeps their switches ([OEM marketplace surfaces](#oem-marketplace-surfaces-merge-stable-contract)). The merge rules, allowed endpoint literals, and re-verification commands live in the [host package's merge contract](packages/host/sdkwork-oem/README.md#merge-contract). Never add an OEM branch inside `deepseek-account-platform`, and never spell a product name in display copy outside `LocaleRuntime.setBrand` or `resolveDesktopLocale`.
 
 ## OEM startup icon (merge-stable contract)
 
@@ -354,18 +354,20 @@ pnpm exec vitest run packages/host/sdkwork-oem packages/client/ui-primitives/tes
 
 ## OEM marketplace surfaces (merge-stable contract)
 
-The three SDKWork storefronts stay mounted but ship hidden in the sidebar: the App Store (rail entry, keyed page, sidebar quick entry), the template library (quick entry and page), and the demand hall (quick entry and page). Every user reaches them from Settings → Sidebar → 快捷入口, where the shell lists all three with their switches off; turning one on draws the row immediately and persists the choice in `dsh.sidebarLayout`. The OEM profile decides only the shipped default: `ui.appStore`, `ui.templateLibrary`, and `ui.demandHall` in `oem.json` default to `false` (row hidden) and a deployment that promotes a storefront sets its field to `true` (row visible for every user). The Host publishes the three in `__DSH_OEM__`, and `readOemAppStore` / `readOemTemplateLibrary` / `readOemDemandHall` in `packages/client/ui-primitives/src/client/oem-brand.ts` are the only readers.
+The two SDKWork storefronts stay mounted but ship hidden in the sidebar: the App Store (rail entry, keyed page, sidebar quick entry) and the demand hall (quick entry and page). Every user reaches them from Settings → Sidebar → 快捷入口, where the shell lists both with their switches off; turning one on draws the row immediately and persists the choice in `dsh.sidebarLayout`. The OEM profile decides only the shipped default: `ui.appStore` and `ui.demandHall` in `oem.json` default to `false` (row hidden) and a deployment that promotes a storefront sets its field to `true` (row visible for every user). The Host publishes both in `__DSH_OEM__`, and `readOemAppStore` / `readOemDemandHall` in `packages/client/ui-primitives/src/client/oem-brand.ts` are the only readers.
 
-The shipped-hidden list lives in the fork-owned sidebar preference (`packages/client/ui-sdkwork-sidebar/src/client/layout.ts`): `shippedHiddenEntryIds()` maps each profile field to one `sidebar.actions` id, the preference stores the ids the user explicitly hid and the ids the user explicitly showed, and an explicit show wins over the shipped default. The three plugins must keep contributing their `sidebar.actions` entry, their keyed page, and their Settings row: a row the plugin never registered cannot be told apart from one a user hid, and removing the registration would take away the switch the product promises. A page without the OEM projection ships every row visible, which is what unit tests and an OEM-free composition mount.
+The template library was retired upstream with the App Store templates page (`b355bb4533e`) and is not part of this composition. A merge that restores its package, bundle row, `AppModeId`, window title, sidebar id, or `ui.templateLibrary` switch is a merge defect.
 
-Merge rule: the storefront plugins and the sidebar preference are fork-owned; the sidebar's `sidebar.actions` seat and the shared `AppModeId` vocabulary are not. An upstream merge takes their structure and must keep both the three registrations and the shipped-hidden mapping — a merge that removes an entry, drops an id from the mapping, or hardcodes "hidden" outside the preference is a merge defect. `pnpm run verify-oem-identity` asserts the three profile fields, the three readers, the three id/reader pairs in the sidebar preference, the explicit-show storage, and this section's copy.
+The shipped-hidden list lives in the fork-owned sidebar preference (`packages/client/ui-sdkwork-sidebar/src/client/layout.ts`): `shippedHiddenEntryIds()` maps each profile field to one `sidebar.actions` id, the preference stores the ids the user explicitly hid and the ids the user explicitly showed, and an explicit show wins over the shipped default. The two plugins must keep contributing their `sidebar.actions` entry, their keyed page, and their Settings row: a row the plugin never registered cannot be told apart from one a user hid, and removing the registration would take away the switch the product promises. A page without the OEM projection ships every row visible, which is what unit tests and an OEM-free composition mount.
+
+Merge rule: the storefront plugins and the sidebar preference are fork-owned; the sidebar's `sidebar.actions` seat and the shared `AppModeId` vocabulary are not. An upstream merge takes their structure and must keep both the two registrations and the shipped-hidden mapping — a merge that removes an entry, drops an id from the mapping, or hardcodes "hidden" outside the preference is a merge defect. `pnpm run verify-oem-identity` asserts the two profile fields, the two readers, the two id/reader pairs in the sidebar preference, the explicit-show storage, and this section's copy.
 
 On every upstream merge, re-verify before pushing (the counts must hold):
 
 ```sh
-grep -c "appStore: false, templateLibrary: false, demandHall: false" packages/host/sdkwork-oem/src/config.ts   # 1: the shipped profile hides all three rows
-grep -c "shipsVisible: readOemAppStore\|shipsVisible: readOemTemplateLibrary\|shipsVisible: readOemDemandHall" packages/client/ui-sdkwork-sidebar/src/client/layout.ts   # 3: every storefront row maps to its profile field
-pnpm exec vitest run packages/host/sdkwork-oem packages/client/ui-primitives/tests/oem-brand.client.spec.tsx packages/client/ui-sdkwork-sidebar/tests/layout.client.spec.ts packages/client/ui-sdkwork-appstore/tests/apply.client.spec.ts packages/client/ui-sdkwork-template-library/tests/apply.client.spec.ts packages/client/ui-sdkwork-demand-hall/tests/apply.client.spec.ts
+grep -c "appStore: false, demandHall: false" packages/host/sdkwork-oem/src/config.ts   # 1: the shipped profile hides both rows
+grep -c "shipsVisible: readOemAppStore\|shipsVisible: readOemDemandHall" packages/client/ui-sdkwork-sidebar/src/client/layout.ts   # 2: every storefront row maps to its profile field
+pnpm exec vitest run packages/host/sdkwork-oem packages/client/ui-primitives/tests/oem-brand.client.spec.tsx packages/client/ui-sdkwork-sidebar/tests/layout.client.spec.ts packages/client/ui-sdkwork-appstore/tests/apply.client.spec.ts packages/client/ui-sdkwork-demand-hall/tests/apply.client.spec.ts
 ```
 
 ## Rail tooltip (merge-stable contract)
@@ -974,45 +976,70 @@ grep -c "usesProductCaption" apps/desktop/src/main.ts apps/desktop/src/preload-w
 grep -rn "process.platform === 'win32'" apps/desktop/src/preload-windows.ts apps/desktop/src/preload-platform.ts   # nothing: both read the gate
 grep -c "window.setMenu(null)" apps/desktop/src/welcome-window.ts   # 1: the framed Linux Welcome window drops the empty menu row
 
-<!-- SDKWORK-TENANT-IDENTITY-STANDARD: v1 -->
-## Tenant Identity Is Server-Resolved (API_SPEC §10, FRONTEND_SPEC §6)
+<!-- SDKWORK-TENANT-IDENTITY-STANDARD: v2 -->
+## Tenant And Organization Login Scope Is Server-Resolved (API_SPEC §10.4, IAM_SPEC §5.1)
 
-The caller's tenant and organization are resolved by the server from the verified credential.
-A client does not choose them.
+The caller's login scope, tenant, and organization are resolved by the server from the verified
+credential. Two login scopes exist; every protected page and endpoint reachable under a scope
+MUST behave correctly for it. An application MAY be organization-only by IAM login policy
+(`requiredLoginScope`), enforced server-side rather than by a hard-coded client assumption:
 
-- A client MUST NOT supply `tenantId`, `organizationId`, `tenant_id`, `organization_id`,
-  `X-Tenant-Id`, or an equivalent value to identify **the caller's own** tenant or organization.
-  Ordinary business traffic is authenticated by `Authorization` and `Access-Token` alone; the
-  server resolves ambient scope from those credentials. Passing the caller's own tenant id is a
-  defect even when the server would verify it, because it creates a second tenant authority that
-  disagrees across surfaces — a desktop WebView and a browser tab hold separate token stores — and
-  then fails closed for reasons unrelated to the request.
-- A client MUST NOT decode a JWT to obtain `tenant_id`, `organization_id`, `user_id`, or any
-  authorization-bearing claim and send it as request context. A tenant value the server
-  *projected* into a session response MAY be read for display, but it is not a credential.
-- The only permitted client-supplied tenant and organization ids are **target** ids of an
-  administration operation: tenant or organization CRUD, cross-tenant membership, installation or
-  application provisioning, or an organization-scoped business resource the caller is explicitly
-  authorized to act in. Those operations are `backend-admin` or platform scoped, declare a
-  platform/cross-tenant permission, and are verified server-side; a caller lacking the permission
-  is rejected with `40301`/`40303`, never silently defaulted to a scope.
-- When a client cannot resolve a tenant projection, it MUST still send the request with its
-  credential and let the server resolve scope or reject it. A client-side throw before dispatch is
-  a defect: it makes routing, account-group selection, and mock accounts unreachable and surfaces
-  as "the request was never sent".
+| Login scope | Verified token claims | Resolved `organization_id` | Data rule |
+| --- | --- | --- | --- |
+| `TENANT` | `login_scope = "TENANT"`, organization absent or `0` | sentinel `0` | only tenant-level rows (`organization_id = 0`); never every organization |
+| `ORGANIZATION` | `login_scope = "ORGANIZATION"`, positive `organization_id` bound to tenant/user membership | that organization id | only that organization's rows inside the verified tenant; never the sentinel or another organization |
 
-Authority: `../sdkwork-specs/API_SPEC.md` section 10, `../sdkwork-specs/FRONTEND_SPEC.md` section 6.
+- The verified `auth_token` decides whether this is a `TENANT` or an `ORGANIZATION` login; the
+  matching `access_token` MUST carry the same `login_scope`, `organization_id`, `tenant_id`,
+  subject, and session. Missing, unsupported, or contradictory claims fail `40103`. Never infer scope
+  from the route, host, application mode, membership list, a request field, or a deployment default.
+- Server: project the resolved scope once into
+  `WebRequestContext.tenancy.organization_id` — `0` for a `TENANT` login and the positive claim
+  id for an `ORGANIZATION` login. Every read, write, uniqueness check, join/CTE/subquery, aggregate,
+  cache/idempotency/rate-limit key, queue partition, object-storage prefix, audit record, and
+  database seed/initialization MUST bind both `tenant_id` and this organization scope. A
+  NULL-optional predicate, a widening to all organizations, or a fallback to a default
+  organization is a defect. A target organization id in a path/body is a resource identifier
+  authorized against the resolved scope, never an ambient selector; mismatches fail `40304`.
+- A `TENANT` login is tenant-level isolation, not an unscoped admin credential. An operation
+  contractually bound to one non-zero organization MUST reject a `TENANT` request with `40304`
+  instead of degrading to tenant-level data or selecting an organization.
+- Frontend: when the application login policy permits both scopes, the same page/service MUST work
+  in both without sending its own tenant or organization as request context. A client MUST NOT
+  decode a JWT to obtain scope, hard-code an organization id, pick the first membership, or append
+  the caller's own id to make a request pass. An organization-only application relies on the
+  server-enforced IAM login policy and MUST NOT emulate a tenant-level view.
+  A server-projected `loginScope`/`organizationId` MAY drive display, copy, and cache namespacing
+  only; it is not a credential. On `40304` under `TENANT`, render an honest organization-login-
+  required/unavailable state — never silently fall back to tenant-level data, choose an
+  organization, or render an empty list as success.
+- A tenant/organization switch or a `40304` scope response MUST invalidate organization-derived
+  caches and state and use only the newly issued token pair. The same rules apply to app-api,
+  backend-api, and open-api credential records.
+- The only permitted client-supplied tenant and organization ids are **target** ids of a
+  `backend-admin` or platform-scoped administration operation (tenant/organization CRUD,
+  cross-tenant membership, installation or application provisioning) verified server-side; a
+  caller lacking the permission is rejected with `40301`/`40303`, never defaulted to a scope.
+- When the client cannot resolve a tenant projection it MUST still send the request with its
+  credential and let the server resolve or reject it. A client-side throw before dispatch is a
+  defect.
+
+Authority (load only the section the current task reaches):
+`../sdkwork-specs/API_SPEC.md` §10.4-10.6, `../sdkwork-specs/IAM_SPEC.md` §5.1,
+`../sdkwork-specs/DATABASE_SPEC.md` §16, `../sdkwork-specs/FRONTEND_SPEC.md` §6.
 
 Verification (from the repository root):
 
 ```bash
 node ../sdkwork-specs/tools/check-api-operation-patterns.mjs --workspace .
+node ../sdkwork-specs/tools/check-tenant-isolation-sql.mjs --root .
 node ../sdkwork-specs/tools/sync-agent-tenant-identity-standard.mjs --root . --check
 ```
 
-The first fails when a protected contract declares a current-tenant selector; the second fails
-when this block is out of date.
-<!-- /SDKWORK-TENANT-IDENTITY-STANDARD: v1 -->
+The first fails when a protected contract declares a current-tenant selector, the second when an
+executable SQL predicate makes tenant/organization scope optional or nullable, and the third when
+this block is out of date.
+<!-- /SDKWORK-TENANT-IDENTITY-STANDARD: v2 -->
 
 <!-- SDKWORK-INT64-WIRE-STANDARD: v1 -->
 ## Int64/LONG Values Cross the JSON Boundary as Decimal Strings (API_SPEC §13.6)

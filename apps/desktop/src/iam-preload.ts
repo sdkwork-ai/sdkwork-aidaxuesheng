@@ -9,13 +9,10 @@
  * menu's About command announces itself there, and a page that mounted after the
  * click takes the pending request once.
  *
- * `botPanel` is the other product-owned addition: the Bot mode hosts a native
- * view of the embedded application, and only this bridge can place it.
  */
 
 import type { IpcRenderer } from 'electron'
 import { ABOUT_BRIDGE } from './about-command.ts'
-import { BOT_PANEL_IPC } from './openmausbot/bridge.ts'
 import { SDKWORK_DESKTOP_BRIDGE, SDKWORK_DESKTOP_PRELOAD_KEY } from './iam-deep-links.ts'
 import { IAM_LOOPBACK_BRIDGE } from './iam-loopback-protocol.ts'
 import { IAM_SESSION_BRIDGE, type IamSessionRecord } from './iam-session-protocol.ts'
@@ -110,40 +107,6 @@ export function exposeSdkworkDesktopBridge(contextBridge: IamPreloadContextBridg
     shellOpen: {
       open: async (url: string): Promise<void> => {
         await ipcRenderer.invoke(SDKWORK_DESKTOP_BRIDGE.shellOpen, url)
-      },
-    },
-    // The Bot mode's centre column hosts the embedded application in a native
-    // view; the page reports where the column is and whether it still shows it.
-    // It never names the application's origin: the module owns discovery, so
-    // `open` answers with the origin it mounted.
-    botPanel: {
-      open: async (bounds: unknown, sessionToken?: unknown): Promise<{ url: string }> => {
-        // Only a string can carry a session; the main process validates its shape
-        // and ignores anything it cannot use.
-        const value: unknown = await ipcRenderer.invoke(
-          BOT_PANEL_IPC.open,
-          bounds,
-          typeof sessionToken === 'string' ? sessionToken : undefined,
-        )
-        const url = typeof value === 'object' && value !== null ? (value as { url?: unknown }).url : undefined
-        if (typeof url !== 'string' || url === '') throw new Error('the Bot panel returned no origin')
-        return { url }
-      },
-      setBounds: async (bounds: unknown): Promise<void> => {
-        await ipcRenderer.invoke(BOT_PANEL_IPC.bounds, bounds)
-      },
-      setVisible: async (visible: boolean): Promise<void> => {
-        await ipcRenderer.invoke(BOT_PANEL_IPC.visible, visible)
-      },
-      capture: async (): Promise<string> => {
-        const value: unknown = await ipcRenderer.invoke(BOT_PANEL_IPC.capture)
-        if (typeof value !== 'string' || !value.startsWith('data:image/')) {
-          throw new Error('the Bot panel captured no frame')
-        }
-        return value
-      },
-      close: async (): Promise<void> => {
-        await ipcRenderer.invoke(BOT_PANEL_IPC.close)
       },
     },
     about: {

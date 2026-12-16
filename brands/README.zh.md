@@ -118,8 +118,8 @@
 | `apps/desktop/installer/*` + `scripts/installer.nsh` + `scripts/installer-locales.mjs` | 安装器位图与文案、路径行、运行/启动检查、删除目标；卸载只清理 `%APPDATA%<productName>`；每种语言的资源用 `{brand}` 拼写品牌，渲染器为每种语言产出安装器标题与品牌文字读取的 `INSTALLER_APP_NAME` | 保留本分支安装器文件、`{brand}` 记号与 `INSTALLER_APP_NAME` 产出，并按语义合并上游的 NSIS 修复 |
 | 产物命名派生：`package-target.ts`、`package-macos.ts`、`prepare-cli.ts`、`smoke-packaged-runtime.ts`、`desktop-upload-plan.ts`、`desktop-build-version-discovery.ts`、`retain-desktop-ci.ts`、`scripts/release/assemble-github-release.ts`、`scripts/release/container-artifacts.ts` | 每个产出、上传、留存的文件名都以所选品牌的 `artifactPrefix` 开头：Desktop 安装包（`<prefix>-<version>-<os>-<arch>`）、容器部署包（`<prefix>-container-<version>.tar.gz`）、每个已保存镜像归档（`<prefix>-container-image-<version>-linux-<arch>.tar.gz`），以及引用它们的 Actions artifact 与指南命令 | 保留派生，并把容器名称留在唯一归属 `container-artifacts.ts`；任一通道、工作流或指南出现所选 `artifactPrefix` 之外的字面前缀（上游或已退役品牌的前缀）即属合并缺陷 |
 | `.github/workflows/container-release.yml` + `scripts/release/pack-container.ts` + `scripts/release/verify-container.ts` + `INSTALL*.md` + `docs/user/guide/deployment*.md` | 容器发布资产名：工作流在 `resolve` 作业中解析 `desktop.artifactPrefix`，打包脚本与汇总器据此派生，校验门禁断言工作流与指南仍在使用它 | 保留派生；Compose 与 Kubernetes 内的镜像引用是部署身份而非发布资产名，保持其应用名 |
-| `packages/host/sdkwork-oem` | OEM profile schema、出厂显示品牌、`ui.sceneSwitcher` / `ui.skillTags` 产品外观默认值、`ui.appStore` / `ui.templateLibrary` / `ui.demandHall` 出厂可见性默认值、IAM 回调默认值（scheme 即品牌 protocol） | 保留 profile 契约；回调 scheme 必须跟随 `desktop.protocol`；五个界面字段默认全部为 `false`，因此出厂构建既不挂载场景外观，也不在侧栏显示商店行 |
-| `packages/client/ui-primitives/src/client/oem-brand.ts` | 同一 IAM 回调的浏览器兜底，以及每个客户端门禁与侧栏默认值使用的 `readOemSceneSwitcher` / `readOemSkillTags` / `readOemAppStore` / `readOemTemplateLibrary` / `readOemDemandHall` 读取器 | 两处默认值必须同步；客户端只能通过这些读取器读取界面开关 |
+| `packages/host/sdkwork-oem` | OEM profile schema、出厂显示品牌、`ui.sceneSwitcher` / `ui.skillTags` 产品外观默认值、`ui.appStore` / `ui.demandHall` 出厂可见性默认值、IAM 回调默认值（scheme 即品牌 protocol） | 保留 profile 契约；回调 scheme 必须跟随 `desktop.protocol`；四个界面字段默认全部为 `false`，因此出厂构建既不挂载场景外观，也不在侧栏显示商店行 |
+| `packages/client/ui-primitives/src/client/oem-brand.ts` | 同一 IAM 回调的浏览器兜底，以及每个客户端门禁与侧栏默认值使用的 `readOemSceneSwitcher` / `readOemSkillTags` / `readOemAppStore` / `readOemDemandHall` 读取器 | 两处默认值必须同步；客户端只能通过这些读取器读取界面开关 |
 | `packages/client/ui-sdkwork-app-modes` | 只有在 OEM 开关允许时才注册场景胶囊座位、两个技能标签条座位、提交观察者与通用设置中的场景切换行 | 保留 `readOemSceneSwitcher` / `readOemSkillTags` 门禁；无条件注册属于合并缺陷 |
 | `packages/client/ui-sdkwork-skills` | `ui.skillTags` 关闭时技能页不显示标签条总开关；逐技能的推荐开关保留 | 只在标签条总开关上保留 `readOemSkillTags` 门禁 |
 | `packages/client/ui-sdkwork-about` + `packages/client/ui-primitives/src/client/oem-brand.ts` | 产品自身的分语言定位语（`hero.tagline`）、厂商兜底（`SDKWork`）、随包产品标识（品牌产品标识 `aidaxuesheng`，可被 OEM 配置的 `brand.productKey` 覆盖）以及随包产品链接 | 保留随包文案与 `readOemBrandTagline` / `readOemCompanyName` 覆盖；合并若恢复参考产品的口号、产品标识、厂商或链接，就是 AGENTS.md「OEM 显示文案」所说的文案缺陷 |
@@ -131,10 +131,9 @@
 | `packages/llm/llm-pi-ai/src/relay.ts` + `apps/desktop/src/openmausbot/profile.ts` + `apps/desktop/installer/installer-product-name.h` + `website/.vitepress/config.ts` | 字典之外的随包默认值：模型页中转提供方卡片、内嵌 Bot 提供方行（名称、中转主机、home）、原生安装器编译期产品名、文档站标题 | 各自保留品牌；生成的安装器头文件与路由/品牌键保持技术标识 |
 | `ui-sdkwork-deploy` / `ui-sdkwork-knowledge` 运行时消息、`ui-sdkwork-skills` 抑制文案、`ui-sdkwork-apikey` 内嵌控制台行 | 无法使用字典 token 的文案：必须读取页面品牌或插值 `{{platformName}}` | 保留读取/插值；硬编码产品名会绕过替换，跨过每一次改名继续存在 |
 | `apps/desktop/src/locale.ts` + `apps/desktop/tests/expected/**` | 桌面文案解析器的随包品牌兜底，以及证明它的快照：不传品牌时渲染产品名，token 只留在字典里 | 保留随包品牌兜底，改名后重录快照；快照里钉着 `BirdCoder` 意味着某个不传品牌的表面会显示前代产品 |
-| `packages/client/ui-sdkwork-sidebar` | 侧栏布局偏好通过 `shippedHiddenEntryIds()` 出厂隐藏 `sdkwork-appstore`、`sdkwork-template-library`、`sdkwork-demand-hall` 三行；它分别保存用户显式隐藏与显式显示的 id，因此设置 → 侧栏里的开关始终有效 | 保留三组 id/读取器映射与显式显示列表；合并丢掉任一项都会让商店行重新出现在出厂侧栏，或把用户已打开的行重新隐藏 |
+| `packages/client/ui-sdkwork-sidebar` | 侧栏布局偏好通过 `shippedHiddenEntryIds()` 出厂隐藏 `sdkwork-appstore`、`sdkwork-demand-hall` 两行；它分别保存用户显式隐藏与显式显示的 id，因此设置 → 侧栏里的开关始终有效 | 保留两组 id/读取器映射与显式显示列表；合并丢掉任一项都会让商店行重新出现在出厂侧栏，或把用户已打开的行重新隐藏 |
 | 启动图标：`apps/desktop/src/app-icon.ts`、`apps/desktop/src/main.ts`、`apps/desktop/src/welcome-window.ts`、`apps/desktop/build/icon.{png,ico,icns}`、`apps/desktop/resources/icon*.png`、`resources/tray-windows.ico`、`renderer/assets/welcome-bird.png`、`renderer/assets/welcome-bird-2x.png`、`apps/desktop/scripts/electron-builder-config.mjs` | 每个启动表面显示的 AI学伴 吉祥物：Dock 图像、Windows 任务栏身份、欢迎窗口与主窗口、托盘、安装器与各打包目标 | 保留规范位图与每个接线点；任何 profile 或品牌字段都不得选择另一张图片（`brand.icon` / `ui.icon` 会被拒绝），合并丢掉 `resolveApplicationIcon` / `resolveWindowIcon` 或打包器的 `brandIcon(...)` 条目即属缺陷 |
 | `packages/client/ui-sdkwork-appstore` | 应用商店的模式栏入口、键控页面、侧栏快捷入口与 SDKWork 宿主适配器全部挂载，保证侧栏行与设置开关可达 | 保持插件挂载；隐藏默认值属于侧栏偏好，不属于插件 |
-| `packages/client/ui-sdkwork-template-library` | 模板库的快捷入口、键控页面与 SDKWork 宿主适配器全部挂载，保证侧栏行与设置开关可达 | 保持插件挂载；隐藏默认值属于侧栏偏好，不属于插件 |
 | `packages/client/ui-sdkwork-demand-hall` | 需求大厅的快捷入口、键控页面、SDKWork 宿主适配器与需求转项目端口全部挂载，保证侧栏行与设置开关可达 | 保持插件挂载；隐藏默认值属于侧栏偏好，不属于插件 |
 | 文档与门禁：`AGENTS.md` 的 OEM 小节、本页、`FORK_SYNC.md`、`INSTALL*.md`、`docs/user/guide/desktop*.md`、`apps/desktop/README*.md` | 其中描述的身份、路径、命令、产物名与合并规则 | 保留 OEM 陈述，把上游新增叙述合并进来 |
 | 测试与快照：`apps/desktop/tests/*brand*`、`*identity*`、`*packaging*`、`*publication*`、`expected/*` | 锁定 OEM 取值的断言与 fixture | 保留 OEM 期望；仅当契约本身变化时才刷新快照 |
@@ -146,7 +145,7 @@
 - 当上游重新引入固定端口时，把品牌端口块派生重新落回去：`apps/desktop/scripts/dev.ts` 里若仍以 `19388`、`19389`、`9222`、`9229` 或 `9230` 作为默认值，即使其他 OEM 取值都在，也属于合并缺陷。
 - 合并后无条件挂载英雄区场景胶囊或输入框下方技能标签条，属于同一类缺陷：出厂配置通过 `ui.sceneSwitcher` / `ui.skillTags` 隐藏两者，门禁消失时 `verify-oem-identity` 会失败。
 - 合并把启动图标接线换成 Electron 默认值，或 OEM 配置试图选择另一张图片，同样属于合并/产品缺陷：启动图标是构建期身份，`verify-oem-identity` 会校验规范位图以及每个显示它的启动表面。
-- 合并后只在 OEM 开关开启时才注册应用商店、模板库或需求大厅，同样属于合并缺陷：插件必须保持挂载，设置 → 侧栏才能提供它们的开关，隐藏默认值由 `ui-sdkwork-sidebar` 的出厂隐藏映射负责。合并删除插件、从 `shippedHiddenEntryIds()` 里丢掉某个 id，或把「隐藏」硬编码到偏好之外，即属合并缺陷。
+- 合并后只在 OEM 开关开启时才注册应用商店或需求大厅，同样属于合并缺陷：插件必须保持挂载，设置 → 侧栏才能提供它们的开关，隐藏默认值由 `ui-sdkwork-sidebar` 的出厂隐藏映射负责。合并删除插件、从 `shippedHiddenEntryIds()` 里丢掉某个 id，或把「隐藏」硬编码到偏好之外，即属合并缺陷。
 - 想突出某个商店界面的 OEM 部署在 `oem.json` 中把对应字段设为 `true`，让该行默认可见；用户自己的开关仍然优先。绝不把可见性决策挪进插件或组合。
 - 在执行 `scripts/sync-upstream.sh anchor` 之前跑下面的校验；同步脚本的 `verify` 步骤会调用同一门禁。
 - 只有契约本身变化时才更新快照与 fixture；绝不为把红色的 OEM 检查变绿而重新生成。
@@ -164,7 +163,6 @@ pnpm exec vitest run apps/desktop/tests/brand-manifest.spec.ts apps/desktop/test
   packages/client/ui-sdkwork-skills/tests/skills-section.client.spec.tsx \
   packages/client/ui-sdkwork-sidebar/tests/layout.client.spec.ts \
   packages/client/ui-sdkwork-appstore/tests/apply.client.spec.ts \
-  packages/client/ui-sdkwork-template-library/tests/apply.client.spec.ts \
   packages/client/ui-sdkwork-demand-hall/tests/apply.client.spec.ts \
   scripts/verify-oem-identity.spec.ts
 ```

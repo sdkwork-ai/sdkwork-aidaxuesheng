@@ -56,7 +56,6 @@ profile 会按本应用实际运行的品牌校验并补全：Desktop 外壳在�
     "sceneSwitcher": false,
     "skillTags": false,
     "appStore": false,
-    "templateLibrary": false,
     "demandHall": false
   },
   "application": {
@@ -89,7 +88,6 @@ profile 会按本应用实际运行的品牌校验并补全：Desktop 外壳在�
 | `ui.sceneSwitcher` | `false` | 是否渲染新建会话英雄区的代码 / 媒体 / 文档场景切换器。出厂配置隐藏它：学生产品不是开发工作台，这些胶囊宣传的场景也未必由部署提供。渲染出厂配置但把该字段设为 true 的页面会恢复通用设置里的“显示场景切换”偏好 |
 | `ui.skillTags` | `false` | 是否渲染输入框下方的内置技能标签条，以及技能页的标签总开关。隐藏原因相同：标签条推荐的是学生产品不呈现的开发者技能 |
 | `ui.appStore` | `false` | 出厂时 App Store 侧栏快捷入口是否可见。栏格入口、按键页面与商店本身始终挂载，设置 → 侧栏列出该行及其开关，用户可自行打开；`true` 让每个用户初始就看到该行 |
-| `ui.templateLibrary` | `false` | 出厂时模板库侧栏快捷入口是否可见。入口、页面与设置开关始终挂载；用户可自行打开该行 |
 | `ui.demandHall` | `false` | 出厂时需求大厅侧栏快捷入口是否可见。入口、页面与设置开关始终挂载；用户可自行打开该行 |
 | `sdkwork.iamBaseUrl` | `https://api.aidaxuesheng.com` | SDKWork IAM PC 登录客户端的 app-api 源。生成的路径（`/app/v3/api/auth/...`）与 `X-Platform: pc` 请求头保持不变，只替换域名。非默认值会在所有环境层级替换 `ui-sdkwork-env` profile 的源；默认值则让环境 profile 继续生效 |
 | `sdkwork.iamAuthorizeBaseUrl` | `https://platform.aidaxuesheng.com` | 桌面浏览器登录使用的托管 IAM 授权源。应用打开 `<origin>/iam/v3/oauth/authorize`；登录页保持 `/auth/...` 路径，并通过 `sdkwork.iamRedirectUri` 深链返回。同一 origin 的 OAuth 组负责结束会话——桌面客户端用 `<origin>/oauth/logout?client_id=<iamClientId>`，页面本地会话用 `<origin>/oauth/sign-out` |

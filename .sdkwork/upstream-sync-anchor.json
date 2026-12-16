@@ -44,10 +44,6 @@
       "reason": "Spec of the kept fork Office engine; it covers apps/desktop-host/src/office-engine.ts."
     },
     {
-      "path": "packages/client/ui-sdkwork-template-library/",
-      "reason": "Fork-only client package (template library UI + host bridge): no upstream counterpart exists in any tree, so it is kept rather than merged. Registered as a subtree entry so the next sync stops listing its 20 files one by one. Credential transport goes through the injected sdkworkTokenManager service, per packages/client/AGENTS.md."
-    },
-    {
       "path": "packages/experimental/client-ui-forge/src/client/LocalChangesCard.tsx",
       "reason": "Fork-added local-changes card for the forge panel (file counts and paths open the local changes view); no upstream counterpart. Note: it currently has no importer in either tree, so it is retained as fork content rather than as live wiring."
     },
@@ -160,6 +156,10 @@
     {
       "path": "apps/desktop/cli/birdcoder.cmd",
       "reason": "Windows twin of the same rename (R088); the fork ships `aidaxuesheng.cmd`."
+    },
+    {
+      "path": "packages/client/ui-sdkwork-template-library/",
+      "reason": "Upstream retired the template library with the App Store templates page (b355bb4533e, 2026-11-17). An earlier fork merge ran before that deletion and kept the package; a later sync misclassified it as a fork-only path in keptByFork, so the fork kept maintaining and shipping it. The fork now follows the upstream deletion: the package, bundle mount, tsconfig entries, AppModeId, window title/locales, sidebar id, OEM ui.templateLibrary switch, generated catalogs, and docs are removed. Keep this entry as the tripwire that a later merge or upstream re-add cannot silently restore it."
     }
   ],
   "modifiedByFork": [

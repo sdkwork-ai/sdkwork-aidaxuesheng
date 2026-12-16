@@ -53,7 +53,6 @@ The profile is validated against the brand this application runs as. The Desktop
     "sceneSwitcher": false,
     "skillTags": false,
     "appStore": false,
-    "templateLibrary": false,
     "demandHall": false
   },
   "application": {
@@ -86,7 +85,6 @@ The profile is validated against the brand this application runs as. The Desktop
 | `ui.sceneSwitcher` | `false` | Render the new-session hero's Code/Media/Document scene switcher. The shipped profile hides it: the student product is not the developer workbench, and the pills advertise scenes whose surfaces a deployment may not offer. A page that renders the shipped profile but sets this true gets the General "Show scene switcher" preference back |
 | `ui.skillTags` | `false` | Render the staged scene's built-in skill-tag strip below the composer, and the Skills page's strip master switch. Hidden for the same reason: the strip suggests developer skills the student product does not present |
 | `ui.appStore` | `false` | Ship the App Store's sidebar quick entry visible. The rail entry, the keyed page, and the store itself always mount, and Settings → Sidebar lists the row with its switch, so a user can turn it on; `true` starts every user with the row visible |
-| `ui.templateLibrary` | `false` | Ship the template library's sidebar quick entry visible. The entry, its page, and its Settings switch always mount; a user can turn the row on |
 | `ui.demandHall` | `false` | Ship the demand hall's sidebar quick entry visible. The entry, its page, and its Settings switch always mount; a user can turn the row on |
 | `sdkwork.iamBaseUrl` | `https://api.aidaxuesheng.com` | SDKWork IAM app-api origin for the PC login client. The generated paths (`/app/v3/api/auth/...`) and the `X-Platform: pc` header are unchanged; only this domain moves. A value different from the shipped default replaces the `ui-sdkwork-env` profile origin in every tier, while the default leaves the environment profile in control |
 | `sdkwork.iamAuthorizeBaseUrl` | `https://platform.aidaxuesheng.com` | Hosted IAM authorization origin for the desktop browser-login flow. The app opens `<origin>/iam/v3/oauth/authorize`; the login pages keep their `/auth/...` paths and return through `sdkwork.iamRedirectUri`. The same origin's OAuth group ends the session — `<origin>/oauth/logout?client_id=<iamClientId>` for the desktop client, `<origin>/oauth/sign-out` for a page-local session |

@@ -232,19 +232,6 @@ export function readOemAppStore(
 }
 
 /**
- * Read whether the deployment ships the template library's sidebar quick entry
- * visible by default.
- * @param source - projection value; defaults to the page global.
- * @returns false only when the deployment ships the row hidden (the user's own
- *   switch still applies); a page without the OEM projection ships it visible.
- */
-export function readOemTemplateLibrary(
-  source: unknown = (globalThis as Record<string, unknown>)[OEM_BOOT_GLOBAL],
-): boolean {
-  return readOemChromeFlag(source, 'templateLibrary')
-}
-
-/**
  * Read whether the deployment ships the demand hall's sidebar quick entry
  * visible by default.
  * @param source - projection value; defaults to the page global.
@@ -258,7 +245,7 @@ export function readOemDemandHall(
 }
 
 /** The `ui` fields one deployment profile can turn off. */
-type OemChromeFlag = 'sceneSwitcher' | 'skillTags' | 'appStore' | 'templateLibrary' | 'demandHall'
+type OemChromeFlag = 'sceneSwitcher' | 'skillTags' | 'appStore' | 'demandHall'
 
 function readOemChromeFlag(source: unknown, field: OemChromeFlag): boolean {
   if (!record(source)) return true

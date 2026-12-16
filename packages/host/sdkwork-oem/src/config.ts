@@ -235,11 +235,6 @@ export interface OemUiConfig {
    */
   readonly appStore: boolean
   /**
-   * Whether the template library's sidebar quick entry ships visible. The
-   * entry and its keyed page mount either way.
-   */
-  readonly templateLibrary: boolean
-  /**
    * Whether the demand hall's sidebar quick entry ships visible. The entry and
    * its keyed page mount either way.
    */
@@ -307,7 +302,6 @@ export interface OemEnvironmentOverride {
     readonly sceneSwitcher?: unknown
     readonly skillTags?: unknown
     readonly appStore?: unknown
-    readonly templateLibrary?: unknown
     readonly demandHall?: unknown
   }
   readonly application?: { readonly origins?: unknown }
@@ -433,7 +427,7 @@ export function defaultOemConfig(
       productKey: '',
       showApiKeyEntry: false,
     },
-    ui: { sceneSwitcher: false, skillTags: false, appStore: false, templateLibrary: false, demandHall: false },
+    ui: { sceneSwitcher: false, skillTags: false, appStore: false, demandHall: false },
     application: { origins: [...DEFAULT_APPLICATION_ORIGINS] },
     sdkwork: {
       // The IAM app-api origin follows the deployment's API edge, not a fixed
@@ -890,7 +884,6 @@ export function resolveOemConfig(
       sceneSwitcher: optionalBoolean(ui, 'sceneSwitcher', 'ui.sceneSwitcher') ?? defaults.ui.sceneSwitcher,
       skillTags: optionalBoolean(ui, 'skillTags', 'ui.skillTags') ?? defaults.ui.skillTags,
       appStore: optionalBoolean(ui, 'appStore', 'ui.appStore') ?? defaults.ui.appStore,
-      templateLibrary: optionalBoolean(ui, 'templateLibrary', 'ui.templateLibrary') ?? defaults.ui.templateLibrary,
       demandHall: optionalBoolean(ui, 'demandHall', 'ui.demandHall') ?? defaults.ui.demandHall,
     },
     application: {

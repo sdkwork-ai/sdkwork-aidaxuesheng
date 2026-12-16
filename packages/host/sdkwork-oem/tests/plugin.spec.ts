@@ -70,7 +70,7 @@ describe('sdkwork-oem plugin', () => {
       value: {
         environment: 'production',
         brand: { name: 'Acme', companyName: 'SDKWork', tagline: '', productKey: '', showApiKeyEntry: false },
-        ui: { sceneSwitcher: false, skillTags: false, appStore: false, templateLibrary: false, demandHall: false },
+        ui: { sceneSwitcher: false, skillTags: false, appStore: false, demandHall: false },
         sdkwork: {
           iamBaseUrl: 'https://api.aidaxuesheng.com',
           iamAuthorizeBaseUrl: 'https://platform.aidaxuesheng.com',

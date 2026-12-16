@@ -93,7 +93,7 @@ export {
   readOemCompanyName, readOemProductKey,
   readOemDemandHall, readOemEnvironment, readOemIamAuthorizeBaseUrl, readOemIamBaseUrl,
   readOemIamClientId, readOemIamRedirectUri, readOemSceneSwitcher, readOemShowApiKeyEntry,
-  readOemSkillTags, readOemTemplateLibrary,
+  readOemSkillTags,
 } from './oem-brand.ts'
 export { BrandWordmark } from './BrandWordmark.tsx'
 export type { BrandWordmarkProps } from './BrandWordmark.tsx'

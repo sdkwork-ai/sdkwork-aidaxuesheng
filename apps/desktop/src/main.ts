@@ -38,8 +38,6 @@ import { resolveWebApplicationDist } from './web-application.ts'
 import { resolveApplicationIcon, resolveWindowIcon } from './app-icon.ts'
 import { applyDevToolsWindowIcon } from './devtools-icon.ts'
 import { DesktopProjectManager } from './project-manager.ts'
-import { createUpdaterHost } from './openmausbot/updater-host.ts'
-import { OpenMausBotRuntime } from './openmausbot/index.ts'
 import { createDesktopSharedTextures } from './shared-texture/main.ts'
 import { DesktopHostFatalError, DesktopHostProcess, DesktopHostUncleanExitError } from './host-process.ts'
 import { DesktopPlatformView, PLATFORM_IPC, platformBounds } from './platform-view.ts'
@@ -280,20 +278,6 @@ function desktopBrandNames(): BrandDisplayNames | string {
 /** @returns the localized display name, or the shipped name while a malformed profile is being reported. */
 function desktopBrandName(locale: string = windowsLanguage ?? app.getLocale()): string {
   return resolveBrandDisplayName(desktopBrandNames(), locale, brand.displayName)
-}
-
-/**
- * The OEM origin this build talks to for model requests.
- * @returns that origin, or `undefined` when no profile states one.
- */
-function readDesktopPlatformOrigin(): string | undefined {
-  try {
-    return oem().deepseek.inferenceOrigin
-  } catch {
-    // The OEM failure is reported where the profile is read; a brand without one
-    // keeps the integration's shipped relay.
-    return undefined
-  }
 }
 
 // Platform-conventional logs directory (macOS ~/Library/Logs/<name>, otherwise under userData);
@@ -670,34 +654,6 @@ async function main(): Promise<void> {
   const loginShellRead = new AbortController()
   // The probe runs in its own process group, which outlives Desktop unless the read is aborted.
   app.on('will-quit', () => { loginShellRead.abort() })
-  // FORK DIVERGENCE: the embedded OpenMausBot module owns its payload, server and
-  // the hop the Bot page frames (see openmausbot/index.ts). It starts on the Bot
-  // mode's first open, so a session that never visits that mode pays nothing.
-  const openMausBot = new OpenMausBotRuntime({
-    packaged: app.isPackaged,
-    resourcesPath: process.resourcesPath,
-    userData: app.getPath('userData'),
-    environment: process.env,
-    owner: () => mainWindow,
-    // The embedded provider presents this build's brand: its name, its home and
-    // its own gateway, so a second OEM changes brand facts rather than code.
-    brand: {
-      key: brand.key,
-      displayName: brand.desktop.productName || brand.displayName,
-      homeDirName: brand.home.dirName,
-      // The OEM profile owns domains (`deepseek.platformOrigin`), so a brand on
-      // its own host derives its relay from there instead of a constant.
-      gatewayUrl: readDesktopPlatformOrigin(),
-    },
-    // This product's model routes live in its composition; the profile patch is
-    // where the Models settings page writes a newly added provider.
-    routeFiles: [
-      join(paths.profile, 'cordis.patch.yml'),
-    ],
-    // The page's desktop bridge: the application expects window.ogb on a desktop.
-    preload: fileURLToPath(new URL('./preload-ogb.cjs', import.meta.url)),
-    report: (line) => { console.warn(line) },
-  })
   const loginShell = readDesktopLoginShellEnvironment(process.env, resolveDesktopLoginShellConfig(process.env), {
     signal: loginShellRead.signal,
   }).then((result) => {
@@ -1167,9 +1123,6 @@ async function main(): Promise<void> {
   )
 
   if (initialChannel.kind === 'error') updates.suspendConfiguration(initialChannel.error.path)
-  // The panel's own update controls read the same coordinator state.
-  const updaterHost = createUpdaterHost(updates, join(app.getPath('userData'), 'openmausbot-update-prefs.json'))
-  openMausBot.attachUpdater(updaterHost.host)
   const publishChannel = (state: DesktopChannelState): DesktopChannelState => {
     channelState = state
     for (const window of BrowserWindow.getAllWindows()) {
@@ -1485,9 +1438,6 @@ async function main(): Promise<void> {
     platformView.setBounds(platformBounds(bounds))
   })
   ipcMain.handle(PLATFORM_IPC.close, (event) => { assertMainApplication(event); platformView.close() })
-  // The embedded OpenMausBot module registers its own channels; the shell only
-  // supplies the sender policy every product-facing channel shares.
-  openMausBot.registerIpc(ipcMain, assertMainApplication)
   // Only the main window may synchronize its palette with the native material.
   ipcMain.on(DESKTOP_IPC.nativeThemeSet, (event, source: unknown) => {
     if (mainWindow === undefined || event.sender !== mainWindow.webContents
@@ -2309,7 +2259,6 @@ async function main(): Promise<void> {
         throw error
       }),
       platformView.dispose(),
-      Promise.resolve().then(() => { openMausBot.dispose() }),
       disposeFileDrag(),
     ].map(cleanup => cleanup.catch((error: unknown) => { console.error(error) })))
       .then(() => { app.quit() })
@@ -2325,7 +2274,6 @@ async function main(): Promise<void> {
       mandatoryUI?.dispose()
       // Installation preparation already awaited Platform storage cleanup.
       void platformView.dispose().catch((error: unknown) => { console.error(error) })
-      openMausBot.dispose()
       return
     }
     if (quitting) return

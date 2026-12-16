@@ -207,17 +207,17 @@ it('fails when the OEM scene chrome loses its hidden defaults or its client gate
 it('fails when a storefront row loses its hidden default or its sidebar mapping', () => {
   const defaults = fixture()
   edit(defaults, 'packages/host/sdkwork-oem/src/config.ts',
-    text => text.replace('appStore: false, templateLibrary: false, demandHall: false',
-      'appStore: true, templateLibrary: true, demandHall: true'))
+    text => text.replace('appStore: false, demandHall: false',
+      'appStore: true, demandHall: true'))
   const droppedDefaults = verifyOemIdentity(defaults).failures
-  for (const field of ['ui.appStore', 'ui.templateLibrary', 'ui.demandHall']) {
+  for (const field of ['ui.appStore', 'ui.demandHall']) {
     expect(droppedDefaults.some(failure => failure.includes(field))).toBe(true)
   }
 
   const unmapped = fixture()
   edit(unmapped, 'packages/client/ui-sdkwork-sidebar/src/client/layout.ts',
-    text => text.replace("{ id: 'sdkwork-template-library', shipsVisible: readOemTemplateLibrary },", ''))
-  expect(verifyOemIdentity(unmapped).failures.some(failure => failure.includes('sdkwork-template-library')
+    text => text.replace("{ id: 'sdkwork-demand-hall', shipsVisible: readOemDemandHall },", ''))
+  expect(verifyOemIdentity(unmapped).failures.some(failure => failure.includes('sdkwork-demand-hall')
     && failure.includes('would show in the sidebar'))).toBe(true)
 
   const override = fixture()

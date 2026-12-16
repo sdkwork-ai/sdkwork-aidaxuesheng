@@ -54,7 +54,7 @@ describe('resolveOemConfig', () => {
     expect(defaultOemConfig()).toEqual({
       environment: 'production',
       brand: { name: DEFAULT_BRAND_NAME, companyName: DEFAULT_COMPANY_NAME, tagline: '', productKey: '', showApiKeyEntry: false },
-      ui: { sceneSwitcher: false, skillTags: false, appStore: false, templateLibrary: false, demandHall: false },
+      ui: { sceneSwitcher: false, skillTags: false, appStore: false, demandHall: false },
       application: { origins: [...DEFAULT_APPLICATION_ORIGINS] },
       sdkwork: {
         iamBaseUrl: 'https://api.aidaxuesheng.com',
@@ -480,20 +480,19 @@ describe('resolveOemConfig', () => {
   })
 
   it('hides the marketplace surfaces unless a deployment opts in, per lifecycle too', () => {
-    expect(resolveOemConfig(undefined).ui).toMatchObject({ appStore: false, templateLibrary: false, demandHall: false })
-    const shown = resolveOemConfig({ ui: { appStore: true, templateLibrary: true, demandHall: true } })
-    expect(shown.ui).toMatchObject({ appStore: true, templateLibrary: true, demandHall: true })
+    expect(resolveOemConfig(undefined).ui).toMatchObject({ appStore: false, demandHall: false })
+    const shown = resolveOemConfig({ ui: { appStore: true, demandHall: true } })
+    expect(shown.ui).toMatchObject({ appStore: true, demandHall: true })
     expect(resolveOemConfig({
-      ui: { appStore: false, templateLibrary: false, demandHall: false },
+      ui: { appStore: false, demandHall: false },
       environments: { staging: { ui: { demandHall: true } } },
     }, 'oem.json', 'staging').ui).toEqual({
       sceneSwitcher: false,
       skillTags: false,
       appStore: false,
-      templateLibrary: false,
       demandHall: true,
     })
-    for (const field of ['appStore', 'templateLibrary', 'demandHall'] as const) {
+    for (const field of ['appStore', 'demandHall'] as const) {
       expect(() => resolveOemConfig({ ui: { [field]: 'yes' } }))
         .toThrow(new RegExp(`ui\\.${field} must be a boolean`))
     }
@@ -613,7 +612,7 @@ describe('oemBootConfig', () => {
     expect(oemBootConfig(config)).toEqual({
       environment: 'production',
       brand: { name: 'Acme', companyName: DEFAULT_COMPANY_NAME, tagline: '', productKey: '', showApiKeyEntry: false },
-      ui: { sceneSwitcher: false, skillTags: false, appStore: false, templateLibrary: false, demandHall: false },
+      ui: { sceneSwitcher: false, skillTags: false, appStore: false, demandHall: false },
       sdkwork: {
         iamBaseUrl: 'https://api.aidaxuesheng.com',
         iamAuthorizeBaseUrl: 'https://platform.aidaxuesheng.com',
