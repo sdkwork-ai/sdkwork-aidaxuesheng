@@ -11,7 +11,7 @@
   },
   "release": {
     "artifactPrefix": "aidaxuesheng",
-    "defaultVersion": "0.2.3-alpha.2",
+    "defaultVersion": "0.3.0-rc.3",
     "changelog": {
       "source": "auto",
       "maxCommitSubjects": 50

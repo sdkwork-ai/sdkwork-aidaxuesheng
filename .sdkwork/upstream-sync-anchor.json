@@ -214,6 +214,18 @@
     {
       "path": "apps/desktop/tests/expected/command-management-linux-zh-CN.json",
       "reason": "Upstream-added Linux command-management snapshot. The fork's desktop command name is `aidaxuesheng` (brand.identity), so the Chinese snapshot records the fork's command and path copy while keeping upstream's assertions."
+    },
+    {
+      "path": "apps/desktop/tests/main-startup.spec.ts",
+      "reason": "Upstream's rc.3 merge left the Electron app mock with two duplicate `commandLine` keys (the fork's `appendSwitch` and `getSwitchValue` entries) and a fork Linux menu guard that read an undefined `platform`; merged into one mock object and the guard reads `process.platform`. Only these typecheck repairs differ from upstream."
+    },
+    {
+      "path": "packages/host/sdkwork-skillhub/tests/routes.spec.ts",
+      "reason": "Upstream tests passed `Uint8Array<ArrayBufferLike>` to `new Response()` and indexed a zero-argument mock's call tuple; `zipOf` now returns an `ArrayBuffer`-backed view and the fetch mock declares its URL parameter so the host aggregate typecheck passes."
+    },
+    {
+      "path": "native/system/test/entry.test.js",
+      "reason": "A prior fork commit asserted unconditional `.asar` to `.asar.unpacked` rewriting; upstream's `launcherPath` rewrites only when `process.versions.electron` is defined. The stale seam block is dropped because the archiveFixture loop below covers both the Electron and standalone cases."
     }
   ]
 }

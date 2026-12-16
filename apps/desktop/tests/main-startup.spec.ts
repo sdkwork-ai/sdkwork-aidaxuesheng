@@ -206,7 +206,7 @@ const harness = await vi.hoisted(async () => {
   const app = Object.assign(new EventEmitter(), {
     isPackaged: true,
     name: 'Desktop test',
-    commandLine: { appendSwitch: vi.fn() },
+    commandLine: { appendSwitch: vi.fn(), getSwitchValue: vi.fn((_name: string) => '') },
     whenReady: () => Promise.resolve(),
     getLocale: (): string => 'en-US',
     getPreferredSystemLanguages: () => ['en-US'],
@@ -217,7 +217,6 @@ const harness = await vi.hoisted(async () => {
     setAboutPanelOptions: vi.fn<(options: Electron.AboutPanelOptionsOptions) => void>(),
     requestSingleInstanceLock: () => true,
     setAsDefaultProtocolClient: vi.fn(),
-    commandLine: { getSwitchValue: vi.fn((_name: string) => '') },
     exit: vi.fn(),
     relaunch: vi.fn(),
     focus: vi.fn(),
@@ -1624,7 +1623,7 @@ describe('desktop main startup', () => {
     // the native application menu keeps only the hidden DevTools accelerators.
     // Upstream keeps a framed, menu-barred Linux window with an `editMenu` here;
     // that row would stack a second header over the page in the fork's shell.
-    if (platform === 'linux') {
+    if (process.platform === 'linux') {
       expect(template).toBeUndefined()
       expect(built.at(-1)!.map(describeItem)).toEqual(['toggleDevTools', 'toggleDevTools'])
       expect(built.at(-1)!.every(item => item.visible === false)).toBe(true)
