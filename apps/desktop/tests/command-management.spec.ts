@@ -22,10 +22,16 @@ it.each([en, zh])('shows installation, repair/removal and shadowed command locat
 
 it.each([
   ['darwin', 'en-US', en], ['darwin', 'zh-CN', zh],
+  ['linux', 'en-US', en], ['linux', 'zh-CN', zh],
   ['win32', 'en-US', en], ['win32', 'zh-CN', zh],
 ] as const)('records command status on %s in %s', async (platform, language, messages) => {
-  const destination = platform === 'darwin' ? '/usr/local/bin/aidaxuesheng' : 'C:\\Users\\user\\AppData\\Local\\Programs\\aidaxuesheng\\resources\\runtime\\cli\\bin\\aidaxuesheng.cmd'
-  const other = platform === 'darwin' ? '/opt/homebrew/bin/aidaxuesheng' : 'C:\\Program Files\\nodejs\\aidaxuesheng.cmd'
+  const destination = {
+    darwin: '/usr/local/bin/aidaxuesheng',
+    linux: '/home/user/.local/bin/aidaxuesheng',
+    win32: 'C:\\Users\\user\\AppData\\Local\\Programs\\aidaxuesheng\\resources\\runtime\\cli\\bin\\aidaxuesheng.cmd',
+  }[platform]
+  const other = platform === 'win32' ? 'C:\\Program Files\\nodejs\\aidaxuesheng.cmd' : '/opt/homebrew/bin/aidaxuesheng'
+  const image = platform === 'linux' ? { appImage: '/home/测试/Downloads/$& beta.AppImage' } : {}
   const states = [
     { managed: false, available: false, destination },
     { managed: true, available: true, destination, activeCommand: destination },
@@ -34,6 +40,6 @@ it.each([
     { managed: false, available: false, destination, selectionUnknown: true },
   ]
   await expect(JSON.stringify({
-    dialogs: states.map(state => presentCommandManagement(state, messages, platform)),
+    dialogs: states.map(state => presentCommandManagement({ ...state, ...image }, messages, platform)),
   }, null, 2) + '\n').toMatchFileSnapshot(`./expected/command-management-${platform}-${language}.json`)
 })

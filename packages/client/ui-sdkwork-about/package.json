@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-sdkwork-about",
   "description": "SDKWork 关于 (About): the product About page and dialog — logo, build version, the installation's registered app id, and the application identity fetched from the BirdCoder2 App API with the signed-in session credentials",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.3",
   "publishConfig": {
     "access": "public"
   },
@@ -63,7 +63,6 @@
     "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
     "@sdkwork/birdcoder2-app-sdk": "workspace:^",
     "@sdkwork/sdk-common": "workspace:^",
-    "@sdkwork/utils": "workspace:^",
     "clsx": "^2.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
