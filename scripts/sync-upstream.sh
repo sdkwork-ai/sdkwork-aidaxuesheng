@@ -128,6 +128,21 @@ json_section_paths() {
 
 list_count() { json_section_paths "$1" | grep -c . || true; }
 
+# A path entry ending in / covers its whole subtree; any other entry names one
+# file exactly. The fidelity/deletion audits compare individual tree paths, so
+# a recorded directory must match every descendant, not only its own string.
+path_listed() {
+  local key=$1 p=$2 entry
+  while IFS= read -r entry; do
+    [ -n "$entry" ] || continue
+    case "$entry" in
+      */) case "$p" in "$entry"*) return 0 ;; esac ;;
+      *) [ "$p" = "$entry" ] && return 0 ;;
+    esac
+  done <<< "$(json_section_paths "$key")"
+  return 1
+}
+
 print_lists() {
   local kept deleted
   kept=$(list_count keptByFork)
@@ -482,7 +497,9 @@ cmd_verify() {
     while IFS= read -r f; do
       [ -n "$f" ] || continue
       if git cat-file -e "$ups:$f" 2>/dev/null; then
-        still="$still$f"$'\n'
+        if ! path_listed deletedByFork "$f"; then
+          still="$still$f"$'\n'
+        fi
       fi
     done <<< "$deleted"
     if [ -n "$still" ]; then
@@ -577,13 +594,13 @@ cmd_verify() {
     while IFS= read -r p; do
       [ -n "$p" ] || continue
       if git rev-parse --verify -q "$merge:$p" > /dev/null; then
-        if grep -F -x -q -- "$p" "$gitdir/sync/fidelity/modified-by-fork.txt"; then
+        if path_listed modifiedByFork "$p"; then
           modified_exempt="$modified_exempt$p"$'\n'
         else
           dropped="$dropped$p"$'\t'"content differs from upstream"$'\n'
         fi
       else
-        if grep -F -x -q -- "$p" "$gitdir/sync/fidelity/deleted-by-fork.txt"; then
+        if path_listed deletedByFork "$p"; then
           exempt="$exempt$p"$'\n'
         else
           dropped="$dropped$p"$'\t'"removed by the merge"$'\n'
@@ -717,9 +734,12 @@ cmd_verify() {
     # the failure this check exists for (a forgotten version bump).
     vbase=$(printf '%s' "$ver" | sed 's/[-+].*$//'); vpre=$(printf '%s' "$ver" | sed -n 's/^[^-]*-\(.*\)$/\1/p')
     tbase=$(printf '%s' "$tagv" | sed 's/[-+].*$//'); tpre=$(printf '%s' "$tagv" | sed -n 's/^[^-]*-\(.*\)$/\1/p')
-    vnum=$(printf '%s' "$vpre" | sed -n 's/^alpha\.\([0-9][0-9]*\)$/\1/p')
-    tnum=$(printf '%s' "$tpre" | sed -n 's/^alpha\.\([0-9][0-9]*\)$/\1/p')
-    if [ -n "$tagv" ] && [ "$vbase" = "$tbase" ] && [ -n "$vnum" ] && [ -n "$tnum" ] && [ "$vnum" -ge "$tnum" ]; then
+    vkind=$(printf '%s' "$vpre" | sed -n 's/^\([a-z][a-z]*\)\.[0-9][0-9]*$/\1/p')
+    tkind=$(printf '%s' "$tpre" | sed -n 's/^\([a-z][a-z]*\)\.[0-9][0-9]*$/\1/p')
+    vnum=$(printf '%s' "$vpre" | sed -n 's/^[a-z][a-z]*\.\([0-9][0-9]*\)$/\1/p')
+    tnum=$(printf '%s' "$tpre" | sed -n 's/^[a-z][a-z]*\.\([0-9][0-9]*\)$/\1/p')
+    if [ -n "$tagv" ] && [ "$vbase" = "$tbase" ] && [ -n "$vnum" ] && [ -n "$tnum" ] \
+      && [ "$vkind" = "$tkind" ] && [ "$vnum" -ge "$tnum" ]; then
       info "  fork root version $ver is ahead of upstream's newest tag $tagv (fork releases between upstream tags)"
       check "root version is not behind the newest upstream tag" 1
     else
