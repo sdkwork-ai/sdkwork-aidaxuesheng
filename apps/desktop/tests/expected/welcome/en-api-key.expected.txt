@@ -1,7 +1,7 @@
-AI学伴
-AI学伴
+AIXueban
+AIXueban
 Add an API key to get started
-Configure official DeepSeek models to start using AI学伴
+Configure official DeepSeek models to start using AIXueban
 Enter API key [password]
 Save and continue [disabled]
 Set up later

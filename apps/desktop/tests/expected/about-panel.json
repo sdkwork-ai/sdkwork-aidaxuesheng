@@ -1,11 +1,11 @@
 {
   "darwin:en-US": {
     "menu": [
-      { "label": "About AI学伴" },
+      { "label": "About AIXueban" },
       { "type": "separator" }
     ],
     "options": {
-      "applicationName": "AI学伴",
+      "applicationName": "AIXueban",
       "applicationVersion": "1.0.0",
       "version": "",
       "copyright": "",
@@ -40,11 +40,11 @@
   },
   "win32:en-US": {
     "menu": [
-      { "label": "About AI学伴" },
+      { "label": "About AIXueban" },
       { "type": "separator" }
     ],
     "options": {
-      "applicationName": "AI学伴",
+      "applicationName": "AIXueban",
       "applicationVersion": "1.0.0",
       "version": "",
       "copyright": "",

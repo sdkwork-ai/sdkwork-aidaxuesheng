@@ -122,6 +122,8 @@ export const DEFAULT_BRAND_NAME = 'BirdCoder'
  * render time. A page rendered without the projection must still show AI学伴.
  */
 const SHIPPED_BRAND_NAME = 'AI学伴'
+/** English-locale spelling of the shipped display name. */
+const SHIPPED_BRAND_NAME_EN = 'AIXueban'
 /** Upstream product name some patches still spell; an OEM brand replaces it too. */
 const UPSTREAM_BRAND_NAME = 'DeepSeek Harness'
 /** Mis-cased spelling of the shipped name, never acceptable on display copy. */
@@ -330,8 +332,13 @@ export class LocaleRuntime {
    */
   brandNameFor(locale?: string): string {
     const names = this.brandNames
-    if (names === undefined) return this.brandName
     const tag = brandLocaleKey(locale ?? this.snapshot.active)
+    if (names === undefined) {
+      const language = tag.split('-')[0]
+      return language === 'en' && this.brandName === SHIPPED_BRAND_NAME
+        ? SHIPPED_BRAND_NAME_EN
+        : this.brandName
+    }
     const exact = names[tag]
     if (exact !== undefined) return exact
     const language = tag.split('-')[0] ?? ''
@@ -612,6 +619,7 @@ export class LocaleRuntime {
       .replace(UPSTREAM_BRAND_ACRONYM, brand)
       .replaceAll(UPSTREAM_BRAND_NAME, brand)
       .replaceAll(DEFAULT_BRAND_NAME, brand)
+      .replaceAll(SHIPPED_BRAND_NAME_EN, brand)
       .replaceAll(MISCASED_BRAND_NAME, brand)
   }
 

@@ -189,7 +189,7 @@ describe('localized installed application name', () => {
     expect(brand.displayName).toBe('AI学伴')
     expect(brand.displayNames.default).toBe('AI学伴')
     for (const locale of BRAND_DISPLAY_LOCALES) {
-      expect(brand.displayNames[locale]).toBe('AI学伴')
+      expect(brand.displayNames[locale]).toBe(locale === 'en' ? 'AIXueban' : 'AI学伴')
     }
     // The visible name and the ASCII Electron identity must stay separate:
     // productName is app.name, which derives userData, logs and the single-instance lock.
@@ -200,7 +200,8 @@ describe('localized installed application name', () => {
   it('resolves OS, Electron and installer locale tags to the same name', () => {
     const brand = shippedBrand()
     for (const tag of ['zh-CN', 'zh', 'zh_CN', 'zh-Hans', 'en-US', 'en_US', 'ja_JP', 'pt-BR', 'fr_FR', 'xx-XX', undefined]) {
-      expect(resolveBrandDisplayName(brand, tag)).toBe('AI学伴')
+      const expected = tag === 'en-US' || tag === 'en_US' ? 'AIXueban' : 'AI学伴'
+      expect(resolveBrandDisplayName(brand, tag)).toBe(expected)
     }
     expect(resolveBrandDisplayName(brand.displayNames, 'ja')).toBe('AI学伴')
   })

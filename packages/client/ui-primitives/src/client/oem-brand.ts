@@ -14,6 +14,8 @@ export const OEM_BOOT_GLOBAL = '__DSH_OEM__'
 export const APP_NAMES_BOOT_GLOBAL = '__DSH_APP_NAMES__'
 /** Brand rendered when the page carries no OEM projection. Keep in step with the Host's `DEFAULT_BRAND_NAME`. */
 export const DEFAULT_BRAND_NAME = 'AI学伴'
+/** English-locale spelling of the shipped brand. */
+const DEFAULT_BRAND_NAME_EN = 'AIXueban'
 /**
  * Vendor rendered on surfaces that name the publisher when the page carries no
  * OEM projection. Keep in step with the Host's `DEFAULT_COMPANY_NAME`.
@@ -74,13 +76,14 @@ export function readOemBrandName(source: unknown = (globalThis as Record<string,
 export function readOemBrandNameForLocale(locale: string | undefined = browserLocale()): string {
   const oem = readOemBrandName()
   if (oem !== DEFAULT_BRAND_NAME) return oem
-  const projected = (globalThis as Record<string, unknown>)[APP_NAMES_BOOT_GLOBAL]
-  if (!record(projected)) return oem
   const language = (locale ?? '').toLowerCase().replaceAll('_', '-').split('-')[0]
+  const shipped = language === 'en' ? DEFAULT_BRAND_NAME_EN : oem
+  const projected = (globalThis as Record<string, unknown>)[APP_NAMES_BOOT_GLOBAL]
+  if (!record(projected)) return shipped
   const key = language === 'zh' ? 'zh-CN' : language
   const value = (key === '' ? undefined : projected[key]) ?? projected.default
   return typeof value === 'string' && value.trim() !== '' && value.length <= 64
-    && !/[\u0000-\u001f\u007f]/u.test(value) ? value : oem
+    && !/[\u0000-\u001f\u007f]/u.test(value) ? value : shipped
 }
 
 /** @returns the browser's preferred language tag, or undefined outside a browser. */

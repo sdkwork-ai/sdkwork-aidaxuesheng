@@ -114,7 +114,7 @@ export const en = {
   'error.invalid': 'That address is invalid or too long.',
   'error.protocol': 'Only HTTP and HTTPS addresses are supported; use Document Preview for local files.',
   'error.credentials': 'Addresses cannot contain a username or password.',
-  'error.application-origin': 'The embedded browser cannot open the BirdCoder application itself.',
+  'error.application-origin': 'The embedded browser cannot open the AIXueban application itself.',
   'load.failed': "This site can't be reached",
   'load.failed.detail': 'Page load failed ({code}): {description}',
   'load.failed.network': 'Check the network connection and the address.',

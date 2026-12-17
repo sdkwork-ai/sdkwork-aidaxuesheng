@@ -61,7 +61,7 @@ export const en = {
   'account.empty': 'Not provided',
   'linked.section': 'Linked accounts',
   'linked.hint': 'Platform products share one account, so your sign-in and points carry across them.',
-  'linked.birdcoder': 'BirdCoder',
+  'linked.birdcoder': 'AIXueban',
   'linked.platform': 'Platform',
   'linked.primary': 'Primary',
   'linked.current': 'This app',

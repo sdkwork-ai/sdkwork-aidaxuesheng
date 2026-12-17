@@ -101,9 +101,8 @@ describe('MessageCenterView', () => {
   it('explains the missing configuration', () => {
     renderView({ status: 'unconfigured', items: [], unreadCount: 0, hasMore: false, failure: null })
     expect(screen.getByText('Message service not configured')).toBeTruthy()
-    // The dictionary carries the `BirdCoder` substitution token; the locale
-    // runtime renders the deployment's brand for it (shipped: AI学伴).
-    expect(screen.getByText(/no BirdCoder service address/u)).toBeTruthy()
+    // The English dictionary carries the shipped brand name AIXueban.
+    expect(screen.getByText(/no AIXueban service address/u)).toBeTruthy()
   })
 
   it('offers sign-in only when the composition can raise it', () => {
@@ -120,7 +119,7 @@ describe('MessageCenterView', () => {
   })
 
   it.each([
-    ['unauthorized', 'Sign in with your BirdCoder account to view account messages.'],
+    ['unauthorized', 'Sign in with your AIXueban account to view account messages.'],
     ['unavailable', 'The message service is unreachable. Try again later.'],
     ['unknown', 'Messages could not be loaded. Try again later.'],
     [null, 'Messages could not be loaded. Try again later.'],

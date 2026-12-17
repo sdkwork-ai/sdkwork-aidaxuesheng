@@ -154,7 +154,7 @@ describe('BirdWordmark', () => {
 
   it('keeps the shipped text and box when no projection exists', () => {
     const rendered = render(<BirdWordmark />)
-    expect(rendered.container.querySelector('text')?.textContent).toBe(DEFAULT_BRAND_NAME)
+    expect(rendered.container.querySelector('text')?.textContent).toBe('AIXueban')
     expect(rendered.container.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 156 24')
   })
 })

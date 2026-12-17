@@ -77,7 +77,7 @@ export type AboutKey = keyof typeof zh
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
   'nav': 'About',
-  'hero.productName': 'BirdCoder',
+  'hero.productName': 'AIXueban',
   'hero.tagline': 'Your AI study companion',
   'version.chip': 'v{version}',
   'version.unknown': 'Version unknown',

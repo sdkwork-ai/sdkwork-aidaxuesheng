@@ -1290,8 +1290,8 @@ function checkDisplayCopy(root: string, failures: string[]): void {
       failures.push(`oem identity: ${fixture} pins the predecessor product name; `
         + 'the shell renders the shipped brand when no profile overrides it')
     }
-    if (!text.includes('AI学伴')) {
-      failures.push(`oem identity: ${fixture} no longer shows the shipped product name`)
+    if (!text.includes('AIXueban')) {
+      failures.push(`oem identity: ${fixture} no longer shows the shipped English product name`)
     }
   }
   if (!read(root, 'AGENTS.md').includes('## OEM display copy (merge-stable contract)')) {

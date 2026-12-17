@@ -66,7 +66,7 @@ export const en = {
   'effort.providerDefault': 'Default',
   'status.loading': 'Refreshing model list…',
   'error.action': 'Model operation failed: {message}',
-  'error.sessionInUse': 'This session is already in use, possibly by another running BirdCoder instance (such as dsh web or the desktop app). Quit other running BirdCoder instances and try again.',
+  'error.sessionInUse': 'This session is already in use, possibly by another running AIXueban instance (such as dsh web or the desktop app). Quit other running AIXueban instances and try again.',
   'error.signInCancelled': 'Sign-in was not completed, so the model was not changed.',
   'error.signInUnavailable': 'The model is still unavailable after signing in. Try again later, or check the provider credential in Settings → Models.',
   'action.reload': 'Reload',

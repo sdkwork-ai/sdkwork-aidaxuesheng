@@ -52,9 +52,9 @@ describe('ui-sdkwork-oem client plugin', () => {
 
   it('keeps the shipped brand without a page projection', async () => {
     const { ctx, t } = await bench()
-    expect(t('brand')).toBe('AI学伴')
-    expect(t('welcome')).toBe('Welcome to AI学伴')
-    expect(document.title).toBe('AI学伴')
+    expect(t('brand')).toBe('AIXueban')
+    expect(t('welcome')).toBe('Welcome to AIXueban')
+    expect(document.title).toBe('AIXueban')
     await ctx.fiber.dispose()
   })
 

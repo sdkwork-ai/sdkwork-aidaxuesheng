@@ -827,7 +827,7 @@ export const en = {
   'install.guide.exampleLabel': 'Example: ',
   'install.guide.fill': 'Use example',
   'install.guide.fillAria': 'Use the example {example}',
-  'install.guide.safety': 'Install only plugins you trust: they run with your permissions and can damage BirdCoder or leak your data.',
+  'install.guide.safety': 'Install only plugins you trust: they run with your permissions and can damage AIXueban or leak your data.',
   // ── Install wizard screens ──
   'install.screen.installing': 'Installing the plugin…',
   'install.screen.done': 'Installed',

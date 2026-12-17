@@ -4,50 +4,50 @@ export const en = {
   // FORK DIVERGENCE (AGENTS.md, "Desktop application identity"): the Desktop
   // command is `aidaxuesheng`; upstream installs `dsh` and names it in the same
   // dialogs, so this copy must never spell the shared command name.
-  cliCommandMenu: 'Manage aidaxuesheng Command…',
-  cliCommandTitle: 'Manage aidaxuesheng Command',
+  cliCommandMenu: 'Manage AIXueban Command…',
+  cliCommandTitle: 'Manage AIXueban Command',
   cliCommandLocation: 'Install location: {path}',
-  cliCommandSelected: 'Current aidaxuesheng command: {path}',
+  cliCommandSelected: 'Current AIXueban command: {path}',
   cliCommandTarget: 'Current launcher target: {path}',
-  cliCommandShadowed: 'Another aidaxuesheng takes precedence. Adjust your PATH or use the full installation path shown above.',
-  cliCommandSelectionUnknown: 'Your shell command could not be verified. An alias or another aidaxuesheng installation may take precedence.',
-  cliCommandInstalled: 'The aidaxuesheng command is installed.',
-  cliCommandNotInstalled: 'Add the aidaxuesheng command to your terminal.',
-  cliCommandBroken: 'The aidaxuesheng command needs repair.',
+  cliCommandShadowed: 'Another AIXueban takes precedence. Adjust your PATH or use the full installation path shown above.',
+  cliCommandSelectionUnknown: 'Your shell command could not be verified. An alias or another AIXueban installation may take precedence.',
+  cliCommandInstalled: 'The AIXueban command is installed.',
+  cliCommandNotInstalled: 'Add the AIXueban command to your terminal.',
+  cliCommandBroken: 'The AIXueban command needs repair.',
   cliCommandInstall: 'Install',
   cliCommandRepair: 'Repair',
   cliCommandRemove: 'Remove',
   cliCommandClose: 'Close',
-  cliCommandSwitch: 'Switch to the aidaxuesheng command included with this app?',
+  cliCommandSwitch: 'Switch to the AIXueban command included with this app?',
   cliCommandPreserve: 'An existing command will be preserved. Other installations and shell startup files will not be changed.',
   cliCommandContinue: 'Continue',
-  cliCommandInstallApp: 'Install Desktop in your Applications folder before managing the aidaxuesheng command.',
+  cliCommandInstallApp: 'Install Desktop in your Applications folder before managing the AIXueban command.',
   cliCommandUpdating: 'An update is being installed. Manage the command after installation finishes.',
-  cliCommandNewTerminal: 'Open a new terminal and run aidaxuesheng --version.',
-  cliCommandRemoved: 'aidaxuesheng command registration removed.',
+  cliCommandNewTerminal: 'Open a new terminal and run AIXueban --version.',
+  cliCommandRemoved: 'AIXueban command registration removed.',
   cliCommandPreviousRestored: 'The previous launcher has been restored.',
   cliCommandOtherKept: 'Other command installations have been left in place.',
   cliCommandBackupKept: 'A previous launcher is preserved at: {path}',
-  cliCommandChanged: 'The command or PATH changed while this dialog was open. Open Manage aidaxuesheng Command again to review the current state.',
+  cliCommandChanged: 'The command or PATH changed while this dialog was open. Open Manage AIXueban Command again to review the current state.',
   cliCommandOwnershipError: 'The command registration or backup changed. No unrelated command was removed.',
   cliCommandFailed: 'The command could not be updated. Check that the application is installed and the destination is writable, then retry.',
   application: 'Application',
   fileMenu: 'File',
   closePage: 'Close Page or Window',
-  aboutMenu: 'About BirdCoder',
+  aboutMenu: 'About AIXueban',
   settingsMenu: 'Settings…',
-  aboutProduct: 'BirdCoder',
+  aboutProduct: 'AIXueban',
   aboutVersion: 'Version V{version}',
-  hideApplication: 'Hide BirdCoder',
+  hideApplication: 'Hide AIXueban',
   hideOtherApplications: 'Hide Others',
   showAllApplications: 'Show All',
-  quitApplication: 'Quit BirdCoder',
-  openApplication: 'Open BirdCoder',
+  quitApplication: 'Quit AIXueban',
+  openApplication: 'Open AIXueban',
   substitutionsMenu: 'Substitutions',
   speechMenu: 'Speech',
   quit: 'Quit',
   cancel: 'Cancel',
-  quitTitle: 'Quit BirdCoder?',
+  quitTitle: 'Quit AIXueban?',
   quitActiveTasks: 'Running tasks will be interrupted.',
   quitScheduledTasks: 'Scheduled tasks will not run while the app is closed.',
   quitActiveAndScheduledTasks: 'Running tasks will be interrupted, and scheduled tasks will not run while the app is closed.',
@@ -62,10 +62,10 @@ export const en = {
   copy: 'Copy',
   paste: 'Paste',
   selectAll: 'Select All',
-  startupFailed: 'BirdCoder is unavailable',
+  startupFailed: 'AIXueban is unavailable',
   fatalSummary: 'The application could not start or stopped unexpectedly.',
-  startupAddressInUse: 'Another BirdCoder instance (such as dsh web or the desktop app) is running. They cannot start at the same time. Quit the other running BirdCoder instance, then restart.',
-  startupProfileInUse: 'This BirdCoder profile is open in another BirdCoder instance (such as a development build sharing this Harness home). Only one instance can use it at a time. Quit the other instance, then restart.',
+  startupAddressInUse: 'Another AIXueban instance (such as dsh web or the desktop app) is running. They cannot start at the same time. Quit the other running AIXueban instance, then restart.',
+  startupProfileInUse: 'This AIXueban profile is open in another AIXueban instance (such as a development build sharing this Harness home). Only one instance can use it at a time. Quit the other instance, then restart.',
   diagnosticTruncated: '… Error details shortened.',
   reportWrittenTo: 'Diagnostic report: {path}',
   getDiagnosticReport: 'Get diagnostic report',
@@ -78,10 +78,10 @@ export const en = {
   restartApplication: 'Restart',
   recoveryOperationFailed: 'The recovery operation failed',
   disableThirdPartyPlugins: 'Disable third-party plugins, back up profile patch, and restart',
-  welcomeTitle: 'BirdCoder',
-  welcomeBrand: 'BirdCoder',
+  welcomeTitle: 'AIXueban',
+  welcomeBrand: 'AIXueban',
   welcomeTaglineBefore: 'Welcome to ',
-  welcomeTaglineBrand: 'BirdCoder',
+  welcomeTaglineBrand: 'AIXueban',
   welcomeTaglineAfter: '',
   welcomeDescription: 'Build potential. Explore intelligence.',
   welcomeFooterPrivacy: 'Privacy policy',
@@ -103,7 +103,7 @@ export const en = {
   welcomeSignIn: 'Sign in',
   welcomeApiKey: 'Add API Key',
   welcomeKeyTitle: 'Add an API key to get started',
-  welcomeKeyDescription: 'Configure official DeepSeek models to start using BirdCoder',
+  welcomeKeyDescription: 'Configure official DeepSeek models to start using AIXueban',
   welcomeKeyPlaceholder: 'Enter API key',
   welcomeKeySave: 'Save and continue',
   welcomeKeyLater: 'Set up later',
@@ -161,7 +161,7 @@ export const en = {
   updateFullscreenTimeout: 'Could not exit fullscreen. Exit fullscreen, then retry the update.',
   updateStopFailed: 'Could not safely stop the tasks. The update has not been installed. Please try again later.',
   updateTechnicalDetails: 'View technical details',
-  updateTitle: 'BirdCoder Update',
+  updateTitle: 'AIXueban Update',
   updateAvailable: 'New version available: {version}',
   updateDetail: 'Once the download is complete, you can install the update and restart the app.',
   installAndRestart: 'Install and Restart',
@@ -205,12 +205,12 @@ export const en = {
   browserMenuPrint: 'Print…',
   browserMenuInspect: 'Inspect',
   cliCommandAppImage: 'AppImage: {path}\n\nIf you move or rename the AppImage, launch it once from its new location.',
-  cliCommandImageConflict: 'Cannot install the aidaxuesheng command',
-  cliCommandMoveImage: 'The AppImage is at ~/.local/bin/aidaxuesheng. Move or rename it, then reopen the app.',
+  cliCommandImageConflict: 'Cannot install the AIXueban command',
+  cliCommandMoveImage: 'The AppImage is at ~/.local/bin/AIXueban. Move or rename it, then reopen the app.',
   cliCommandRegistration: 'The app launcher is unavailable.',
   cliCommandRestoreEntry: 'Restart the app and try again.',
   cliCommandEntryOccupied: 'The launcher path is occupied. Check {path}.',
-  cliCommandPathHint: 'If aidaxuesheng is not found, add ~/.local/bin to PATH.',
+  cliCommandPathHint: 'If AIXueban is not found, add ~/.local/bin to PATH.',
   minimizeWindow: 'Minimize',
   toggleMaximize: 'Maximize or restore',
   closeWindow: 'Close',
@@ -237,6 +237,22 @@ export const DESKTOP_DEFAULT_BRAND = 'BirdCoder'
  * manifest's names, so this fallback only covers bare calls and build fixtures.
  */
 export const DESKTOP_SHIPPED_BRAND = 'AI学伴'
+
+/** English-locale spelling of the shipped display name. */
+const DESKTOP_SHIPPED_BRAND_EN = 'AIXueban'
+
+/** Shipped per-locale names used when the caller states no brand. */
+const DESKTOP_SHIPPED_BRAND_NAMES: BrandDisplayNames = {
+  default: DESKTOP_SHIPPED_BRAND,
+  'zh-CN': DESKTOP_SHIPPED_BRAND,
+  en: DESKTOP_SHIPPED_BRAND_EN,
+  ja: DESKTOP_SHIPPED_BRAND,
+  es: DESKTOP_SHIPPED_BRAND,
+  fr: DESKTOP_SHIPPED_BRAND,
+  de: DESKTOP_SHIPPED_BRAND,
+  ru: DESKTOP_SHIPPED_BRAND,
+  pt: DESKTOP_SHIPPED_BRAND,
+}
 
 /**
  * Locale keys a brand's localized application name may declare. They match the
@@ -297,9 +313,14 @@ function brandMessages(messages: DesktopMessages, brand: string, command: string
   const branded: Record<string, string> = {}
   for (const [key, value] of Object.entries(messages)) {
     let text = value.replaceAll(DESKTOP_DEFAULT_BRAND, brand)
-    // The command token appears inside CLI-copy sentences, never inside an
-    // identifier the shell uses, so a plain substitution is sufficient.
-    if (command !== DESKTOP_DEFAULT_COMMAND) text = text.replaceAll(DESKTOP_DEFAULT_COMMAND, command)
+    if (key.startsWith('cliCommand')) {
+      // English CLI copy spells the shipped command as AIXueban; a build with
+      // its own command teaches that command instead.
+      if (command !== DESKTOP_DEFAULT_COMMAND) text = text.replaceAll(DESKTOP_SHIPPED_BRAND_EN, command)
+      text = text.replaceAll(DESKTOP_DEFAULT_COMMAND, command)
+    } else {
+      text = text.replaceAll(DESKTOP_SHIPPED_BRAND_EN, brand)
+    }
     branded[key] = text
   }
   return branded as DesktopMessages
@@ -1821,7 +1842,7 @@ export interface DesktopLocale {
  */
 export function resolveDesktopLocale(
   locale: string,
-  brand: string | BrandDisplayNames = DESKTOP_SHIPPED_BRAND,
+  brand: string | BrandDisplayNames = DESKTOP_SHIPPED_BRAND_NAMES,
   command: string = DESKTOP_DEFAULT_COMMAND,
 ): DesktopLocale {
   // Installer ids (`zh_CN`), Electron tags (`zh-CN`) and bare languages (`zh`)
@@ -1851,7 +1872,7 @@ export function resolveDesktopLocale(
 export function resolveDesktopStartupLocale(
   preference: string | null,
   languages: readonly string[],
-  brand: string | BrandDisplayNames = DESKTOP_SHIPPED_BRAND,
+  brand: string | BrandDisplayNames = DESKTOP_SHIPPED_BRAND_NAMES,
   command: string = DESKTOP_DEFAULT_COMMAND,
 ): DesktopLocale {
   const selected = preference?.toLowerCase().replaceAll('_', '-')

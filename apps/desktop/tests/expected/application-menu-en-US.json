@@ -1,6 +1,6 @@
 [
   {
-    "label": "About AI学伴"
+    "label": "About AIXueban"
   },
   {
     "type": "separator"
@@ -17,7 +17,7 @@
     "label": "Check for Updates…"
   },
   {
-    "label": "Manage aidaxuesheng Command…"
+    "label": "Manage AIXueban Command…"
   },
   {
     "type": "separator"
@@ -31,7 +31,7 @@
   },
   {
     "role": "hide",
-    "label": "Hide AI学伴"
+    "label": "Hide AIXueban"
   },
   {
     "role": "hideOthers",
@@ -46,6 +46,6 @@
   },
   {
     "role": "quit",
-    "label": "Quit AI学伴"
+    "label": "Quit AIXueban"
   }
 ]

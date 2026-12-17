@@ -131,6 +131,6 @@ export const en = {
   'signOut.cancel': 'Cancel',
   'signOut.confirm': 'Sign out',
   'signOut.close': 'Close',
-  'relay.signInHint': 'BirdCoder uses your signed-in Auth Token as its API key. Signing in fills it automatically; you can also edit this provider to enter your own API key.',
+  'relay.signInHint': 'AIXueban uses your signed-in Auth Token as its API key. Signing in fills it automatically; you can also edit this provider to enter your own API key.',
   'relay.signIn': 'Sign in to fill it',
 } satisfies Record<UiIamKey, string>
