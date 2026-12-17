@@ -4,7 +4,7 @@
 
 ## 0.3.0-rc.3（2026-12-17）
 
-本版把 `sdkwork-ai/sdkwork-birdcoder2` 的 **0.3.0-rc.3 发布工作线**以真实 merge commit（`--no-ff`，非 squash、非 rebase，上游提交记录、commit message 与源码注释原样保留）合入本仓库：基底 `6238038cb5`（rc.2 同步点）→ 上游 tip `f346a55ea1`，上游区间 **251 个提交**、**1853 个路径**（+43350 −12011），其中包含上游对 `deepseek-ai/deepseek-harness` 的 **0.3.0-rc.3 同步 merge**（`43dde1b453`，基底 `5cbf6b8d61` → `d87fa15ef2`）。合并后 `HEAD..upstream/main` 为空，上游全部提交与消息均已进入历史。
+本版把 `sdkwork-ai/sdkwork-birdcoder2` 的 **0.3.0-rc.3 发布工作线**以真实 merge commit（`--no-ff`，非 squash、非 rebase，上游提交记录、commit message 与源码注释原样保留）合入本仓库：基底 `6238038cb5`（rc.2 同步点）→ 上游 tip `f346a55ea1`，上游区间 **251 个提交**、**1853 个路径**（+43350 −12011），其中包含上游对 `deepseek-ai/deepseek-harness` 的 **0.3.0-rc.3 同步 merge**（`43dde1b453`，基底 `5cbf6b8d61` → `d87fa15ef2`）。合并后 `HEAD..upstream/main` 为空，上游全部提交与消息均已进入历史（随后继续同步至上游 tip `e3c52c8458`，见下节「0.3.0-rc.3 发布修复」）。
 
 ### 上游同步要点（deepseek-harness 0.3.0-rc.3 线 + birdcoder2 release）
 
@@ -31,3 +31,22 @@
 * **版本族对齐**：根 `package.json` 与全部随上游发布的成员统一到 `0.3.0-rc.3`，fork-only 成员同步对齐，避免 `DshFamily.verifyVersions` 在打包前不一致。
 * **依赖 pin 前移与打包门禁修复**：全部 44 个 SDKWork 依赖仓库 pin（`scripts/sdkwork-sources.manifest.json`）与 `agent.workflow.json` 同步推进到各仓库当前 `main`，并同步更新 `agent.workflow.json` 的 `release.defaultVersion` 为 `0.3.0-rc.3`；修复 host aggregate 类型检查（`apps/desktop/tests/main-startup.spec.ts` 重复 `commandLine` 键与未定义 `platform`、`packages/host/sdkwork-skillhub/tests/routes.spec.ts` 归档与 fetch mock 类型）及 `native/system/test/entry.test.js` 过时的无条件 ASAR 断言；`pnpm run build:official` 13/13 门禁通过，本地 Windows unsigned 打包产出 `aidaxuesheng-0.3.0-rc.3-win-x64.exe/.zip`。
 * **按快速交付要求**：本轮以代码同步完整、fork 能力不丢为首要目标，未把全量 `typecheck` / 全量测试 / 六平台打包作为合并前置，合并后的类型与快照债务留待后续单独收口。
+
+### 0.3.0-rc.3 发布修复
+
+以下同步上游 `sdkwork-birdcoder2` 在 `f346a55ea1` 之后的 5 个提交（上游 tip `e3c52c8458`）：
+
+* **上游 `541aa3b67b`（unblock the 0.3.0-rc.3 packaging gates）**：lockfile 依赖收敛——补写 `cua-animations` 的 react/react-dom override 后 specifier（`^19.3.1` → `19.3.1`），为 `plugins/dsh-better-sidebar` 的精确 `@deepseek-ai/cordis@4.2.0` / `@deepseek-ai/cordis-plugin-include@1.2.0` 声明增加 workspace override（→ 4.2.1 / 1.2.1）并同步 lockfile；桌面 locale 按 8 种语言（en/zh/ja/es/fr/de/ru/pt）恢复完整键集；typecheck 修复——`main-startup.spec.ts` 合并 `commandLine` mock（`appendSwitch` + `getSwitchValue`）并恢复 `darwin`/`linux` 参数化菜单用例、`row-menus-plugin.client.spec.tsx` 补齐 `useHeaderActionCount`、`sdkwork-skillhub/routes.spec.ts` 的 zip 返回类型改为 `Uint8Array<ArrayBuffer>` 并标注 fetch mock 参数；OEM 重新 materialize topology（10 个）与客户端 env（80 个）；子模块推进到 `plugins/ds-harness-remote` → `8a3cbce`、`plugins/sdkwork-OpenMausBot` → `5f4e34181`。
+* **上游 `7dde9f079f`（map sibling package roots and align brand domain origins）**：`etc/sdkwork.deployment.config.json` 的 `cloudApiBaseUrl` 环境族补入 `aidaxuesheng.com` 来源，`tsconfig.base.json` 映射 sibling package roots。
+* **上游 `f6f275ef99`（launch TypeScript through tsc-compat in root scripts）**：根 `package.json` 的 host/client/contracts-ready 构建脚本改为 `tsc-compat`，`scripts/ci-workflow.spec.ts` 同步断言。
+* **上游 `1adfc9d675`（drop sibling aliases the pinned closure does not import）**：`tsconfig.base.json` 移除 pinned closure 未引用的 sibling alias。
+* **上游 `e3c52c8458`（pin sdkwork-specs at the OEM surface-config standard）**：`.github/workflows/release.yml` 将 `sdkwork-specs` 固定到 `e0a7869c7c4a`。
+
+本仓库（sdkwork-aidaxuesheng）本轮同步的处置与更新：
+
+* **本地提交先行落地**：提交并推送 `8a105222de`（`docs(agents): align tenant identity standard v3`）与 `6b722726cb`（`fix(build): repair rc.3 client test typecheck fixtures`，补齐 `row-menus-plugin.client.spec.tsx` 的 `useHeaderActionCount` 与 `ui-sdkwork-dns` 测试的 `DomainVerificationFileResponse.hostname` fixture）。
+* **生成物保持 fork 域名族与 OEM 绑定**：本轮 95 处冲突中，90 份生成 env/topology 文件（键集与上游完全一致）与 `etc/sdkwork.deployment.config.json` 保留本仓库 `aidaxuesheng.com` 主域族、`harness*.aidaxuesheng.com` 应用来源与 `production.publicHosts` 配置，不采用上游面向 `birdcoder.com` 的重物化值。
+* **桌面八语言字典保留 fork 品牌并吸收上游文案**：`apps/desktop/src/locale.ts` 完整保留 fork 的 8 语言 210 键字典、`DesktopMessages`/`DESKTOP_SHIPPED_BRAND`/`DESKTOP_DEFAULT_COMMAND = 'aidaxuesheng'` 与品牌/命令替换辅助函数；吸收上游 `541aa3b67b` 更新的 `cliCommandShadowed` 新文案（en/zh 直接采用，ja/es/fr/de/ru/pt 同步翻译，命令 token 保持 `aidaxuesheng`）。
+* **测试修复双向一致**：`packages/host/sdkwork-skillhub/tests/routes.spec.ts` 采用上游 `Uint8Array<ArrayBuffer>` 归档实现与 fetch mock 参数标注；`apps/desktop/tests/main-startup.spec.ts` 自动合并上游的 `commandLine` 双 mock 与平台参数化菜单用例。
+* **依赖收敛**：`pnpm-workspace.yaml` 吸收上游 `dsh-better-sidebar` 的 cordis / cordis-plugin-include 精确版本 override，并重新生成 `pnpm-lock.yaml` 与合并后的 workspace 一致。
+* **同步范围与风险控制**：以 `git merge --no-ff upstream/main` 合入全部上游提交、commit message 与注释；未删除任何 fork 组件、品牌资产或 SDKWork 自定义实现；按快速交付要求未把全量 `typecheck` / 全量测试 / 打包作为合并前置，遗留的编译与测试问题留待后续单独收口。
