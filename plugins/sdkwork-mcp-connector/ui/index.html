@@ -1278,6 +1278,19 @@
   // 面板是独立 HTML，不能 import ES 模块，所以这里内联等价实现（纯函数）。
   const DEFAULT_LOCALE = 'zh-CN';
   const LANGUAGE_STORAGE_KEY = 'mcp-connector.ui-language';
+
+  /** 宿主实时广播的语言（跨源消息不可见时为空），见 `receiveHostLocale`。 */
+  // Initialized before the load-time `detectLocale()` call below: when the
+  // market page frames this page without `?locale=`, `detectLocale()` reaches
+  // `liveHostLocale()`, and a later `let` would leave it in the temporal dead
+  // zone and abort the whole panel script.
+  let hostBroadcastLocale = '';
+  function liveHostLocale() {
+    return hostBroadcastLocale;
+  }
+
+  // The initial language is resolved once every value `detectLocale()` reads
+  // has been initialized (functions are hoisted; the `let` above is not).
   let ACTIVE_LOCALE = detectLocale();
   document.documentElement.lang = ACTIVE_LOCALE;
 
@@ -1340,12 +1353,6 @@
     if (fromHost) return fromHost;
     const fromHtml = normalizeLocale(document.documentElement.getAttribute('lang'));
     return fromHtml ?? DEFAULT_LOCALE;
-  }
-
-  /** 宿主实时广播的语言（跨源消息不可见时为空），见 `receiveHostLocale`。 */
-  let hostBroadcastLocale = '';
-  function liveHostLocale() {
-    return hostBroadcastLocale;
   }
 
   /** `{name}` 占位符插值：只替换显式提供的字段，缺失的保留字面量。 */
