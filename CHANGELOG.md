@@ -50,3 +50,9 @@
 * **测试修复双向一致**：`packages/host/sdkwork-skillhub/tests/routes.spec.ts` 采用上游 `Uint8Array<ArrayBuffer>` 归档实现与 fetch mock 参数标注；`apps/desktop/tests/main-startup.spec.ts` 自动合并上游的 `commandLine` 双 mock 与平台参数化菜单用例。
 * **依赖收敛**：`pnpm-workspace.yaml` 吸收上游 `dsh-better-sidebar` 的 cordis / cordis-plugin-include 精确版本 override，并重新生成 `pnpm-lock.yaml` 与合并后的 workspace 一致。
 * **同步范围与风险控制**：以 `git merge --no-ff upstream/main` 合入全部上游提交、commit message 与注释；未删除任何 fork 组件、品牌资产或 SDKWork 自定义实现；按快速交付要求未把全量 `typecheck` / 全量测试 / 打包作为合并前置，遗留的编译与测试问题留待后续单独收口。
+
+### 同步复核（2026-12-17）
+
+* **上游无新增提交、无空 merge**：本地改动先行提交并推送（`e9c32be7d3`）后重新 fetch `sdkwork-ai/sdkwork-birdcoder2`，远端 `main` tip 仍为 `e3c52c8458`（`birdcoder-v0.3.0-rc.3` 发布工作线），且该 tip 已是本仓库 `HEAD` 祖先（由 merge 提交 `107b41107a` 引入，`HEAD..upstream/main` 为空），故本轮不创建空 merge commit、原样保留上游全部提交记录与 message；同步 anchor（`.sdkwork/upstream-sync-anchor.json`）由 `f346a55ea1`/`birdcoder-v0.3.0-rc.2` 刷新至 `e3c52c8458`/`birdcoder-v0.3.0-rc.3`，保留全部 `keptByFork`/`deletedByFork`/`modifiedByFork` 裁决记录，并打本地同步 tag `sync/upstream-e3c52c8-20261217`。
+* **fork 更新（`e9c32be7d3`）**：英文展示名统一为 `AIXueban`——桌面壳字典（`apps/desktop/src/locale.ts`）、客户端 locale 与 OEM brand helper、品牌清单 `displayNames.en` 及 OEM identity 门禁同步更新，受影响快照已重录；中文展示名 **AI学伴**、ASCII 桌面身份 `aidaxuesheng` 与图标资产不变。
+* **品牌与 SDKWork 面复核**：`BirdLogo` 仍为侧栏/官方/hero 品牌面渲染（`BirdWordmark` 官方名称槽计数 1、桌面窗口图标接线计数 3、boot 品牌计数 1），上游鱼标仅存于 `ui-primitives` 与 experimental liveshare 的上游面，未落到 fork 展示面；sdkwork 路径计数与合并前备份一致（4447），未删除任何 fork 组件；四处子模块内部 `AGENTS.md` 标准块脏改动未并入超项目（指针未变，第三方插件只读契约不变）。
