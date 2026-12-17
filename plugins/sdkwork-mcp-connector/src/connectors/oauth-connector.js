@@ -99,7 +99,7 @@ export function describeOAuthAuthorizationError(error, { t = tZh } = {}) {
  * @param {{info:Function,warn:Function,error:Function}} args.logger
  * @param {AbortSignal} [args.signal]
  */
-export async function oauthAuthorize({ connector, config, logger, signal, expectedDiscovery, onStage }) {
+export async function oauthAuthorize({ connector, config, logger, signal, expectedDiscovery }) {
   const entryServer = connector.servers.find((server) => server.url);
   if (!entryServer) throw stagedError('resource-discovery', `connector "${connector.id}" has no HTTP OAuth resource`);
 
@@ -122,12 +122,9 @@ export async function oauthAuthorize({ connector, config, logger, signal, expect
       && !metadata.tokenEndpointAuthMethodsSupported.includes(requestedAuthMethod)) {
     throw stagedError('server-metadata', t('OAuth 服务不支持 token_endpoint_auth_method={method}', { method: requestedAuthMethod }));
   }
-  const state = generateState();
-  const receipt = connector.id === 'qcc-company' ? { expectedState: state, qccReceipt: true } : {};
-  signal?.throwIfAborted();
   let callback = await atOAuthStage(
     'callback-listener',
-    () => startCallbackServer({ path: '/callback', timeoutMs: config.callbackTimeoutMs, signal, ...receipt }),
+    () => startCallbackServer({ path: '/callback', timeoutMs: config.callbackTimeoutMs, signal }),
   );
   try {
     const register = () => atOAuthStage('client-registration', () => registerClient(metadata.registrationEndpoint, {
@@ -152,13 +149,13 @@ export async function oauthAuthorize({ connector, config, logger, signal, expect
       await callback.close();
       callback = await atOAuthStage('callback-listener', () => startCallbackServer({
         path: '/oauth/callback', port: callback.port,
-        timeoutMs: config.callbackTimeoutMs, signal, ...receipt,
+        timeoutMs: config.callbackTimeoutMs, signal,
       }));
       registration = await register();
     }
 
     const { verifier, challenge, method } = pkcePair();
-    signal?.throwIfAborted();
+    const state = generateState();
     const entryResource = protectedResource.resource ?? entryServer.url;
     const authorizeUrl = buildAuthorizeUrl(metadata, {
       clientId: registration.clientId,
@@ -171,7 +168,6 @@ export async function oauthAuthorize({ connector, config, logger, signal, expect
     });
 
     logger.info(`opening authorization page: ${authorizeUrl}`);
-    onStage?.('waiting');
     if (config.openBrowser) openBrowser(authorizeUrl, logger);
     else logger.info('openBrowser disabled — please open the URL above manually to authorize');
 
@@ -186,8 +182,6 @@ export async function oauthAuthorize({ connector, config, logger, signal, expect
       throw error;
     }
 
-    signal?.throwIfAborted();
-    onStage?.('received');
     const token = await atOAuthStage('token-exchange', () => exchangeCode(metadata.tokenEndpoint, {
       clientId: registration.clientId,
       clientSecret: registration.clientSecret,
@@ -200,7 +194,6 @@ export async function oauthAuthorize({ connector, config, logger, signal, expect
       timeoutMs: config.requestTimeoutMs,
     }));
 
-    signal?.throwIfAborted();
     // 按 token 实际授权范围过滤 server；非 JWT / 无 resource claim 时 fallback 全部
     const grantedUrls = extractTokenResources(token.accessToken);
     let grantedKeys;

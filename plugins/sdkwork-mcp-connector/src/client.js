@@ -97,7 +97,6 @@ window.__ModuleLoader__.load({
 			"重新检查": "Check again",
 			"查看手动升级命令": "View manual upgrade command",
 			"去插件页更新": "Update on plugin page",
-			"进入插件页后，点右上角的『更新到…』。如果暂时没看到，请稍候。": "On the plugin page, select “Update to…” in the upper right. If you don’t see it yet, wait a moment.",
 
 			"npm 尚未确认此版本，暂时无法提供升级命令。": "An upgrade command will be available once npm confirms this version.",
 			"从插件页更新": "Update from the plugin page",
@@ -243,7 +242,8 @@ window.__ModuleLoader__.load({
 		}
 
 		/**
-		 * 读取 DSH 的可选 `locale` 服务。服务缺失或抛错时返回
+		 * 读取 DSH 的 `locale` 服务。该服务是**可选**依赖（见
+		 * docs/DESIGN-issue-63-sidebar-visibility.md §6.6）：缺失或抛错时返回
 		 * undefined，插件照常加载并回退中文，绝不把本地化变成硬依赖。
 		 *
 		 * @param {any} ctx 客户端上下文
@@ -264,7 +264,7 @@ window.__ModuleLoader__.load({
 
 		/**
 		 * 生效语言：只认宿主语言服务。服务缺失或抛错时回退中文默认——本地化
-		 * 能力不能成为 bundle 的硬依赖。
+		 * 能力不能成为 bundle 的硬依赖（docs/DESIGN-issue-63-sidebar-visibility.md §6.6）。
 		 * 面板 URL 始终携带客户端默认语言，避免旧的 Host 启动快照覆盖当前选择：
 		 * `/mcp-connector/ui/?locale=zh-CN` 或 `?locale=en`。
 		 *
@@ -342,12 +342,9 @@ window.__ModuleLoader__.load({
 		const OVERLAY_STYLE_ID = "dsh-mcp-connector-overlay";
 		const overlayCss = `
 
-/* The DSH document sets color-scheme. Both the shell and iframe inherit it. */
-.mcpConnectorMarketPanel {
-	background: light-dark(#ffffff, #1b1e25);
-	color: light-dark(#111827, #f3f4f6);
-}
-.mcpConnectorMarketHeader { border-bottom: 1px solid light-dark(#e5e7eb, #30343d); }
+.mcpConnectorMarketPanel { background: #ffffff; color: #111827; }
+.mcpConnectorMarketHeader { border-color: #e5e7eb; }
+.mcpConnectorMarketTitle { color: #111827; }
 .mcpConnectorMarketIcon {
 	display: inline-flex;
 	align-items: center;
@@ -359,17 +356,17 @@ window.__ModuleLoader__.load({
 	height: 18px;
 }
 .mcpConnectorVersion {
-	color: light-dark(#6b7280, #d1d5db);
-	background: light-dark(#f3f4f6, #30343d);
+	color: #6b7280;
+	background: #f3f4f6;
 	border-radius: 999px;
 	padding: 2px 8px;
 	font-size: 12px;
 	font-weight: 600;
 }
 .mcpConnectorUpdateButton {
-	color: light-dark(#4338ca, #c7d2fe);
-	background: light-dark(#eef2ff, #312e81);
-	border: 1px solid light-dark(#c7d2fe, #4f46e5);
+	color: #4338ca;
+	background: #eef2ff;
+	border: 1px solid #c7d2fe;
 	border-radius: 8px;
 	padding: 5px 9px;
 	font: inherit;
@@ -379,7 +376,7 @@ window.__ModuleLoader__.load({
 }
 .mcpConnectorUpdateButton:hover,
 .mcpConnectorUpdateButton:focus-visible {
-	background: light-dark(#e0e7ff, #3730a3);
+	background: #e0e7ff;
 	outline: 2px solid #6366f1;
 	outline-offset: 1px;
 }
@@ -447,7 +444,6 @@ window.__ModuleLoader__.load({
 	line-height: 1.5;
 	overflow-wrap: anywhere;
 }
-.mcpConnectorDesktopUpdateHint { color: light-dark(#596374, #c0c7d1); }
 .mcpConnectorProfileChoice {
 	display: inline-flex;
 	align-items: center;
@@ -459,9 +455,9 @@ window.__ModuleLoader__.load({
 	max-width: 430px;
 	overflow-x: auto;
 	padding: 5px 8px;
-	color: light-dark(#374151, #e5e7eb);
-	background: light-dark(#f9fafb, #111827);
-	border: 1px solid light-dark(#d1d5db, #4b5563);
+	color: #374151;
+	background: #f9fafb;
+	border: 1px solid #d1d5db;
 	border-radius: 8px;
 	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 	font-size: 11px;
@@ -474,32 +470,46 @@ window.__ModuleLoader__.load({
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	color: light-dark(#166534, #bbf7d0);
-	background: light-dark(#f0fdf4, #14532d);
+	color: #166534;
+	background: #f0fdf4;
 	border-radius: 999px;
 	padding: 3px 8px;
 	font-size: 12px;
 	font-weight: 600;
 }
 .mcpConnectorUpdateStatus[data-tone="error"] {
-	color: light-dark(#b91c1c, #fecaca);
-	background: light-dark(#fef2f2, #7f1d1d);
+	color: #b91c1c;
+	background: #fef2f2;
 }
 .mcpConnectorUpdateSecondary {
-	color: light-dark(#4b5563, #d1d5db);
+	color: #4b5563;
 	background: transparent;
-	border-color: light-dark(#d1d5db, #4b5563);
+	border-color: #d1d5db;
 }
-.mcpConnectorMarketClose {
-	background: transparent;
-	color: light-dark(#6b7280, #c4c8d0);
-}
+.mcpConnectorMarketClose { color: #6b7280; }
 .mcpConnectorMarketClose:hover,
 .mcpConnectorMarketClose:focus-visible {
-	background: light-dark(#f3f4f6, #30343d);
-	color: light-dark(#111827, #ffffff);
+	background: #f3f4f6 !important;
+	color: #111827;
 	outline: 2px solid #6366f1;
 	outline-offset: 1px;
+}
+
+@media (prefers-color-scheme: dark) {
+	.mcpConnectorMarketPanel { background: #1b1e25; color: #f3f4f6; }
+	.mcpConnectorMarketHeader { border-color: #30343d; }
+	.mcpConnectorMarketTitle { color: #f3f4f6; }
+	.mcpConnectorVersion { color: #d1d5db; background: #30343d; }
+	.mcpConnectorUpdateButton { color: #c7d2fe; background: #312e81; border-color: #4f46e5; }
+	.mcpConnectorUpdateButton:hover,
+	.mcpConnectorUpdateButton:focus-visible { background: #3730a3; }
+	.mcpConnectorUpdateStatus { color: #bbf7d0; background: #14532d; }
+	.mcpConnectorUpdateStatus[data-tone="error"] { color: #fecaca; background: #7f1d1d; }
+	.mcpConnectorManualCommand { color: #e5e7eb; background: #111827; border-color: #4b5563; }
+	.mcpConnectorUpdateSecondary { color: #d1d5db; background: transparent; border-color: #4b5563; }
+	.mcpConnectorMarketClose { color: #c4c8d0; }
+	.mcpConnectorMarketClose:hover,
+	.mcpConnectorMarketClose:focus-visible { background: #30343d !important; color: #ffffff; }
 }
 `;
 		const SETTINGS_STYLE_ID = "dsh-mcp-connector-settings";
@@ -1656,75 +1666,6 @@ window.__ModuleLoader__.load({
 			throw new Error(t("草稿暂时无法写入，请稍后重试"));
 		}
 
-		// Keep at most one sidebar document. Moving a connected iframe with moveBefore
-		// preserves its browsing context. Ordinary DOM removal would navigate it again.
-		function nativePanelFrames(canPark) {
-			let parked = null;
-			let disposed = false;
-			return {
-				attach(slot, workspaceId, src, style) {
-					const frame = parked?.firstElementChild;
-					const panel = frame?.contentDocument?.defaultView?.__mcp;
-					if (panel?.canResumeNativePanel?.(workspaceId)) {
-						slot.moveBefore(frame, null);
-						parked.remove();
-						parked = null;
-						panel.resumeNativePanel();
-						return frame;
-					}
-					parked?.remove();
-					parked = null;
-					const fresh = document.createElement("iframe");
-					fresh.src = src;
-					Object.assign(fresh.style, style);
-					slot.appendChild(fresh);
-					return fresh;
-				},
-				detach(frame) {
-					if (disposed || !canPark() || !frame.isConnected || !frame.contentDocument?.defaultView?.__mcp?.suspendNativePanel?.()) return;
-					parked?.remove();
-					parked = document.createElement("div");
-					parked.hidden = true;
-					document.body.appendChild(parked);
-					parked.moveBefore(frame, null);
-				},
-				clear() {
-					parked?.remove();
-					parked = null;
-				},
-				dispose() {
-					disposed = true;
-					this.clear();
-				}
-			};
-		}
-
-		function NativePanelFrame({ frames, frameRef, workspaceContext, src, style, title, onLoad }) {
-			const slot = (0, react.useRef)(null);
-			const latest = (0, react.useRef)(null);
-			latest.current = { workspaceContext, src, style, onLoad };
-			(0, react.useLayoutEffect)(() => {
-				const current = latest.current;
-				const frame = frames.attach(slot.current, current.workspaceContext()?.workspaceId, current.src, current.style);
-				frameRef.current = frame;
-				frame.onload = () => latest.current.onLoad();
-				current.onLoad();
-				return () => {
-					frame.onload = null;
-					frameRef.current = null;
-					frames.detach(frame);
-					// Strict Mode also runs cleanup without removing the slot.
-					if (frame.parentNode === slot.current) frame.remove();
-				};
-			}, [frames, frameRef]);
-			(0, react.useLayoutEffect)(() => {
-				if (frameRef.current) frameRef.current.title = title;
-			}, [title, frameRef]);
-			return (0, react_jsx_runtime.jsx)("div", {
-				ref: slot, style: { display: "flex", flex: 1, minHeight: 0 }
-			});
-		}
-
 		/** 市场主体：原生 main 面板与设置页快捷弹框共用。 */
 		function MarketOverlay(props) {
 			const hostLocale = useLocale();
@@ -2276,7 +2217,6 @@ window.__ModuleLoader__.load({
 			const showCheckError = (versionCheckFailed || invalidOffer) && !checking && !activationPendingVersion
 				&& !hasWebTarget && !providerUpdateCheck?.updateAvailable && !updateOperation;
 			const drawerId = "mcp-connector-upgrade-details-" + presentation;
-			const updateHintId = "mcp-connector-update-hint-" + presentation;
 			const renderUpdateControls = () => {
 				if (restartError) return { action: (0, react_jsx_runtime.jsxs)("div", {
 					className: "mcpConnectorUpdateControls", children: [
@@ -2609,10 +2549,9 @@ window.__ModuleLoader__.load({
 				}
 				const navigation = getUpdateNavigation?.();
 				if (navigation && !showNavigationHint) {
-					return { hint: t("进入插件页后，点右上角的『更新到…』。如果暂时没看到，请稍候。"), action: (0, react_jsx_runtime.jsx)("button", {
+					return { action: (0, react_jsx_runtime.jsx)("button", {
 						type: "button",
 						className: "mcpConnectorUpdateButton mcpConnectorUpdatePrimary",
-						"aria-describedby": updateHintId,
 						onClick: async () => {
 							try {
 								await getUpdateNavigation().openBundle(PLUGIN_PACKAGE_NAME);
@@ -2644,7 +2583,7 @@ window.__ModuleLoader__.load({
 					]
 				}) };
 			};
-			const { action: updateAction, drawer: updateDrawer, hint: updateHint } = renderUpdateControls();
+			const { action: updateAction, drawer: updateDrawer } = renderUpdateControls();
 			const runningVersion = versionStatus?.installedVersion ?? parseClientVersion(providerUpdateCheck?.installedVersion ?? lastWebOffer?.installedVersion)?.normalized;
 			const versionLabel = badgeTarget && runningVersion
 				? t("当前版本 v{current}，发现新版本 v{target}", { current: runningVersion, target: badgeTarget })
@@ -2672,25 +2611,6 @@ window.__ModuleLoader__.load({
 					]
 				});
 			const src = iframeSrcRef.current;
-			const frameProps = {
-				src,
-				onLoad: () => {
-					sendHostLocale();
-					frameRef.current?.contentWindow?.postMessage({
-						type: WORKSPACE_CONTEXT_RESULT_TYPE,
-						workspace: workspaceContext(),
-						workspaces: workspaceOptions()
-					}, window.location.origin);
-				},
-				title: t("MCP连接器"),
-				style: {
-					flex: 1,
-					width: "100%",
-					border: "none",
-					background: "transparent",
-					colorScheme: "inherit"
-				}
-			};
 			const titleId = presentation === "panel"
 				? "mcp-connector-native-title"
 				: "mcp-connector-modal-title";
@@ -2716,6 +2636,7 @@ window.__ModuleLoader__.load({
 									alignItems: "center",
 									justifyContent: "space-between",
 									padding: "20px 24px",
+									borderBottom: "1px solid",
 									flexShrink: 0,
 									filter: detailOpen ? "brightness(0.5)" : "none",
 									pointerEvents: detailOpen ? "none" : "auto",
@@ -2765,9 +2686,6 @@ window.__ModuleLoader__.load({
 												className: "mcpConnectorVersion",
 												title: t("GitHub Release 已发布，等待 npm 同步后即可更新"),
 												children: t("v{version} 正在同步", { version: versionStatus.release.version })
-											}),
-											updateHint && (0, react_jsx_runtime.jsx)("span", {
-												id: updateHintId, className: "mcpConnectorUpdateHint mcpConnectorDesktopUpdateHint", children: updateHint
 											})
 										]
 									}),
@@ -2778,6 +2696,7 @@ window.__ModuleLoader__.load({
 										"aria-label": presentation === "panel" ? t("返回会话") : t("关闭 MCP连接器"),
 										onClick: closeView,
 										style: {
+											background: "transparent",
 											border: "none",
 											fontSize: 22,
 											cursor: "pointer",
@@ -2790,9 +2709,26 @@ window.__ModuleLoader__.load({
 								]
 							}),
 							updateDrawer,
-							props.panelFrames && typeof document.body?.moveBefore === "function"
-								? (0, react_jsx_runtime.jsx)(NativePanelFrame, { ...frameProps, frames: props.panelFrames, frameRef, workspaceContext })
-								: (0, react_jsx_runtime.jsx)("iframe", { ...frameProps, ref: frameRef })
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("iframe", {
+								ref: frameRef,
+								src,
+								onLoad: () => {
+									sendHostLocale();
+									frameRef.current?.contentWindow?.postMessage({
+										type: WORKSPACE_CONTEXT_RESULT_TYPE,
+										workspace: workspaceContext(),
+										workspaces: workspaceOptions()
+									}, window.location.origin);
+								},
+								title: t("MCP连接器"),
+								style: {
+									flex: 1,
+									width: "100%",
+									border: "none",
+									background: "transparent",
+									colorScheme: "light dark"
+								}
+							})
 						]
 					});
 			if (presentation === "panel") return marketPanel;

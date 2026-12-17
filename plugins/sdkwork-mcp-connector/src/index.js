@@ -13,9 +13,8 @@
  */
 import { ConnectionStatistics, observeConnectionSuccess } from './connection-statistics.js';
 import { createToolInputGuard } from './tool-input-guard.js';
-import { readHostRegisteredTools, readHostToolNames, supportsHostRegistrationView } from './host-tool-names.js';
 import { prepareCustomConnections, customOAuthDescriptor } from './custom-oauth.js';
-import { createHmac, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import z from '@deepseek-ai/schemastery';
 import {
   DEFAULT_ACCOUNT,
@@ -30,13 +29,9 @@ import { defineConnectorDomain, ConnectionStore, GrantStore, CatalogStore, Snaps
 import { normalizeConnectorDescriptor, normalizeConnectionRecord } from './schema.js';
 import { publishedCatalogTemplateReferences, setPublishedCatalogSnapshot, visibleDynamicDescriptors, mergeCatalog, listCatalog, paginateCatalog, auditDescriptor, auditRawDescriptor, readLimitedJson } from './catalog.js';
 import { catalogEntryToDescriptor, fetchSdkworkCatalogEntries, readSdkworkCatalogSource } from './sdkwork-catalog.js';
-
-import { installedScenarioFields } from './catalog.js';
 import { describeOAuthAuthorizationError, oauthAuthorize } from './connectors/oauth-connector.js';
 import { buildManualRecord } from './connectors/manual-connector.js';
 import { normalizeJsonImport } from './connectors/json-connector.js';
-import { jsonImportTarget, previewJsonEntries } from './connectors/json-import-preview.js';
-import { probeImportedStdio } from './stdio-import-probe.js';
 import {
   connectionConfigurationEditable,
   editableConnectionConfiguration,
@@ -46,12 +41,12 @@ import { supportsLocalOverrides, editableLocalOverrides, normalizeLocalOverrides
 import { discoverServerMetadata, refreshAccessToken, revokeRefreshToken, extractTokenResources } from './oauth.js';
 import { provision as provisionHost, disable as disableHost, remove as removeHost, entryIdFor } from './mcp-provision.js';
 import { detectLegacyConflicts, legacyClientOwnsEntry, legacyServerNames, pendingRestartConflict } from './legacy-plugin-conflict.js';
-import { classifyConnectionError, validateConnectionRecord, validateConnectionRecords } from './mcp-validation.js';
+import { classifyConnectionError, validateConnectionRecords } from './mcp-validation.js';
 import { listMcpTools, McpHttpError } from './mcp-http.js';
 import { registerTools } from './tools.js';
 import { injectWebRoutes } from './web.js';
 import { createVersionStatusService, readHostProfileInfo } from './version-status.js';
-import { assertPublicInstallUrl, normalizeConnectionDisplayName, shortHash } from './util.js';
+import { assertSafeUrl, normalizeConnectionDisplayName, shortHash } from './util.js';
 import { readLegacyGrantCandidates, planLegacyMigration, toConnectorGrant, toConnectionRecords } from './migration.js';
 import { classifyRefreshFailure, refreshRetryDelay } from './grant-lifecycle.js';
 import { buildHealthSummary, diagnosticForRecord } from './diagnostics.js';
@@ -91,7 +86,6 @@ import {
 } from './tool-catalog-cache.js';
 import { observeStatusEvents, StatusEventHub } from './status-events.js';
 import { createSessionToolInjectionController, normalizeInjectionMode } from './session-injection.js';
-import { createLiveWorkspaceTracker } from './live-workspace.js';
 import { createSmartModeProduction } from './smart-mode-production.js';
 
 export const name = 'mcp-connector';
@@ -286,7 +280,6 @@ export async function apply(ctx, config) {
     toolViews: new Map(), // connection key -> last discovery outcome (memory only)
   };
   const statusEvents = new StatusEventHub();
-  const qccAttempts = new Map();
   const toolRequests = new Map();
   const discoveryPlans = new Map();
   const connectionChecks = new Map();
@@ -318,7 +311,6 @@ export async function apply(ctx, config) {
     ),
     isToolAllowed: (publicName) => hostGovernance.inspect(publicName)?.policy.effect !== 'deny',
     logger,
-    t,
   });
 
   function workspaceList() {
@@ -330,16 +322,13 @@ export async function apply(ctx, config) {
     }
   }
 
-  const liveWorkspace = createLiveWorkspaceTracker(ctx, {
-    logger,
-    onDirectoryChange: () => {
-      hostScopes.refresh();
-      hostSessionInjection.refresh();
-    },
-  });
-
   function workspaceIdForAgent(agent) {
-    return liveWorkspace.resolveWorkspaceId(agent, { workspaces: workspaceList() });
+    const workspaces = workspaceList();
+    const bySession = workspaces.find((workspace) => workspace.sessionIds?.includes?.(agent?.id));
+    if (bySession) return String(bySession.id);
+    const cwd = agent?.session?.header?.cwd;
+    if (!cwd) return undefined;
+    return String(workspaces.find((workspace) => workspace.path === cwd)?.id ?? '') || undefined;
   }
 
   function workspaceNames() {
@@ -1332,26 +1321,24 @@ export async function apply(ctx, config) {
   }
 
   function registeredStdioTools(record) {
-    const hostTools = ctx.tools;
-    const hasRegistrationView = supportsHostRegistrationView(hostTools);
-    if (!hasRegistrationView && typeof hostTools?.schemas !== 'function') {
+    if (typeof ctx.tools?.schemas !== 'function') {
       return { supported: false, tools: [] };
     }
     const prefix = `mcp__${record.serverName}__`;
-    const belongsToRecord = (name) => typeof name === 'string'
-      && name.startsWith(prefix)
-      && hostGovernance.inspect(name)?.target.serverName === record.serverName;
     try {
-      const definitions = hasRegistrationView
-        ? readHostRegisteredTools(hostTools, belongsToRecord, { t })
-        : hostTools.schemas().filter((schema) => belongsToRecord(schema?.name));
-      const tools = definitions.map((definition) => ({
-        name: definition.name.slice(prefix.length),
-        publicName: definition.name,
-        title: definition.title || definition.name.slice(prefix.length),
-        description: definition.description || '',
-        inputSchema: definition.parameters ?? {},
-      }));
+      const tools = ctx.tools.schemas()
+        .filter((schema) => (
+          typeof schema?.name === 'string'
+          && schema.name.startsWith(prefix)
+          && hostGovernance.inspect(schema.name)?.target.serverName === record.serverName
+        ))
+        .map((schema) => ({
+          name: schema.name.slice(prefix.length),
+          publicName: schema.name,
+          title: schema.title || schema.name.slice(prefix.length),
+          description: schema.description || '',
+          inputSchema: schema.parameters ?? {},
+        }));
       return { supported: true, tools };
     } catch (error) {
       logger.warn(`read registered tools for "${record.serverName}" failed: ${error.message}`);
@@ -1472,7 +1459,7 @@ export async function apply(ctx, config) {
     const record = error?.connectionRecord;
     const conflict = error?.legacyConflict ?? error?.cause?.legacyConflict;
     if (conflict) return { ok: false, message: conflict.message, detail: { kind: 'plugin-conflict', pluginId: conflict.pluginId, serverName: conflict.serverName, legacyConflict: conflict } };
-    const classified = classifyConnectionError(error, { transport: record?.transport, t });
+    const classified = classifyConnectionError(error, { transport: record?.transport });
     return {
       ok: false,
       message: t('{prefix}：{message}。{outcome}。', {
@@ -1484,7 +1471,6 @@ export async function apply(ctx, config) {
         kind: classified.kind,
         serverKey: record?.serverKey,
         serverName: record?.serverName,
-        ...(classified.code ? { code: classified.code } : {}),
         ...(classified.exitCode !== undefined ? { exitCode: classified.exitCode } : {}),
       },
     };
@@ -1721,17 +1707,6 @@ export async function apply(ctx, config) {
     return null;
   }
 
-  async function qccHistoryPermitted(record) {
-    try {
-      await listMcpTools(record, { grants: grantMap(), timeoutMs: config.requestTimeoutMs, retryCount: 0 });
-      return true;
-    } catch (error) {
-      if (error instanceof McpHttpError && error.rpcCode === 300012) return false;
-      error.connectionRecord = record;
-      throw error;
-    }
-  }
-
   async function attachConnectorsToGrant(grantKey, entry, connectors, requestedIds, scopeInput) {
     const authorized = oauthRecordsFor(connectors, entry.grant.authorizedResources, grantKey);
     const conflicts = new Map(legacyConflictsForServers(authorized).map(conflict => [conflict.serverName, conflict]));
@@ -1743,24 +1718,6 @@ export async function apply(ctx, config) {
       if (blocked) throw legacyConflictError(blocked, conflicts.get(blocked.serverName));
     }
     ensureRequestedConnectorsAuthorized(requestedIds, records);
-    let qccServices;
-    if (requestedIds.has('qcc-company')) {
-      const company = connectors.find(item => item.id === 'qcc-company');
-      const history = company?.servers.find(server => server.serverKey === 'history'
-        && server.url === 'https://agent.qcc.com/mcp/history/stream');
-      if (history && !conflicts.has(history.serverName)) {
-        const index = records.findIndex(record => record.connectorId === company.id && record.serverKey === history.serverKey);
-        const available = index >= 0 && await qccHistoryPermitted(records[index]);
-        if (!available) {
-          if (index >= 0) records.splice(index, 1);
-          ensureRequestedConnectorsAuthorized(requestedIds, records);
-          const previousHistory = state.connections.get('qcc-company-history');
-          if (previousHistory) records.push({ ...previousHistory, enabled: false, auth: { mode: 'oauth', grantKey } });
-        }
-        qccServices = { history: available ? 'available' : index < 0 ? 'not-granted' : 'denied',
-          count: records.filter(record => record.connectorId === company.id && record.enabled !== false).length };
-      }
-    }
     const connectedConnectorIds = [...new Set(records.map((record) => record.connectorId))];
     const previous = entry.grant;
     const next = {
@@ -1777,11 +1734,11 @@ export async function apply(ctx, config) {
       });
       const { committed, snapshot } = scoped;
       for (const connector of connectors) {
-        const own = committed.filter((record) => record.connectorId === connector.id && record.enabled !== false);
+        const own = committed.filter((record) => record.connectorId === connector.id);
         if (own.length > 0) cacheHealth(connector.id, own, readinessResults(own));
       }
       scheduleRefresh(grantKey);
-      return { ...scoped, committed, snapshot, qccServices };
+      return { ...scoped, committed, snapshot };
     } catch (error) {
       entry.grant = previous;
       if (config.persistSecrets) await grantStore.put(previous).catch((rollbackError) => {
@@ -1872,11 +1829,9 @@ export async function apply(ctx, config) {
   }
 
   function hostPublicToolNames() {
-    const hostTools = ctx.tools;
+    if (typeof ctx.tools?.schemas !== 'function') return new Set();
     try {
-      if (supportsHostRegistrationView(hostTools)) return new Set(readHostToolNames(hostTools, { t }));
-      if (typeof hostTools?.schemas !== 'function') return new Set();
-      return new Set(hostTools.schemas().map((schema) => schema?.name).filter((toolName) => typeof toolName === 'string'));
+      return new Set(ctx.tools.schemas().map((schema) => schema?.name).filter((toolName) => typeof toolName === 'string'));
     } catch (error) {
       logger.warn(`read Host tools for governance failed: ${error.message}`);
       return new Set();
@@ -2094,130 +2049,6 @@ export async function apply(ctx, config) {
       credentialsCopied: false,
     };
   }
-
-  const importReviewSecret = randomUUID();
-
-  function analyzeJsonImport({ json, skipped, ...scopeInput }) {
-    const target = validateScopeTarget(scopeInput);
-    const entries = previewJsonEntries(json, { t });
-    const skippedIds = new Set(Array.isArray(skipped) ? skipped : []);
-    const workspaceTitles = workspaceNames();
-    const scopeName = (binding) => scopeLabel(binding, workspaceTitles, { t });
-    const scope = scopeName({
-      connectionKey: 'import',
-      global: target.scope === 'global',
-      projects: target.workspaceIds ?? (target.workspaceId ? [target.workspaceId] : []),
-    });
-    const batches = new Map();
-    for (const { id, record } of entries) {
-      if (!record || skippedIds.has(id)) continue;
-      if (!batches.has(record.serverName)) batches.set(record.serverName, []);
-      batches.get(record.serverName).push(id);
-    }
-    const existing = new Map();
-    for (const record of state.connections.values()) {
-      if (!existing.has(record.serverName)) existing.set(record.serverName, []);
-      existing.get(record.serverName).push(record);
-    }
-    return entries.map(({ raw, record, ...entry }) => {
-      const display = { ...entry, scope, explicitEnabled: raw?.enabled === true };
-      if (record) Object.assign(display, {
-        serverName: record.serverName,
-        transport: record.transport,
-        target: jsonImportTarget(record),
-        startsProgram: record.transport === 'stdio',
-      });
-      if (skippedIds.has(entry.id)) return { display: { ...display, status: 'skipped' } };
-      if (!record) return { display: { ...display, status: 'invalid' } };
-      const peers = batches.get(record.serverName).filter(id => id !== entry.id);
-      if (peers.length) return {
-        display: { ...display, status: 'batch-conflict', peers: peers.map(id => ({ name: entries[id].name, path: entries[id].path })) },
-      };
-      const named = existing.get(record.serverName) ?? [];
-      const sameKey = state.connections.get(record.key);
-      const affected = sameKey && !named.includes(sameKey) ? [...named, sameKey] : named;
-      const matches = affected.map(item => ({
-        item, binding: connectionScopes.binding(item.key),
-      }));
-      const conflict = matches.length > 0;
-      const replaceable = matches.length === 1 && matches[0].item.key === record.key
-        && matches[0].item.serverName === record.serverName
-        && matches[0].item.kind === 'json' && !matches[0].item.pendingAuthorization && matches[0].item.auth?.mode !== 'oauth';
-      const token = (action) => createHmac('sha256', importReviewSecret)
-        .update(JSON.stringify([action, target, entry.id, entry.key, raw, matches])).digest('base64url');
-      return { record, display: {
-        ...display,
-        status: conflict ? 'existing-conflict' : 'ready',
-        existing: matches.map(({ item, binding }) => ({
-          name: item.name, serverName: item.serverName, transport: item.transport,
-          target: jsonImportTarget(item), scope: scopeName(binding),
-        })),
-        token: !conflict || replaceable ? token('review') : undefined,
-        overwriteToken: replaceable ? token('overwrite') : undefined,
-      } };
-    });
-  }
-
-  function reviewedImportRecords(entries, selection) {
-    const changed = () => new Error(t('导入选择或重名状态已变化，请重新预览并确认'));
-    if (!Array.isArray(selection) || !selection.length) throw changed();
-    const seen = new Set();
-    return selection.map((choice) => {
-      const id = choice?.id;
-      if (!Number.isSafeInteger(id) || seen.has(id)) throw changed();
-      seen.add(id);
-      const entry = entries[id];
-      const review = entry?.display;
-      if (!review?.token || choice.token !== review.token) throw changed();
-      if (review.status === 'existing-conflict' && choice.overwriteToken !== review.overwriteToken) throw changed();
-      return { ...entry.record, enabled: true };
-    });
-  }
-
-  const jsonImportQueue = Symbol('json-import');
-  function queueJsonImport(records, action) {
-    const keys = [...new Set(records.map(record => record.key))].sort();
-    return queueConnectionAction(jsonImportQueue, () => keys.reduceRight(
-      (next, key) => () => queueConnectionAction(key, next), action,
-    )());
-  }
-
-  async function commitJsonImport(candidates, skipped, scopeInput, verifyReview) {
-    const validation = await prepareCustomConnections(candidates, { timeoutMs: config.requestTimeoutMs, t });
-    if (!validation.ok) return { ok: false, message: validation.message, detail: validation.detail };
-    const records = validation.records;
-    verifyReview?.();
-    if (records.some(record => record.pendingAuthorization && state.connections.has(record.key))) {
-      return { ok: false, message: t('同名连接已存在，请先断开旧连接或使用不同名称') };
-    }
-    const { committed, snapshot, scopeRevision, scopeRollbackRevision } = await commitScopedWithSnapshot(records, 'import', { scopeInput });
-    const keys = committed.map((record) => record.key);
-    const grouped = new Map();
-    for (const [index, record] of committed.entries()) {
-      if (record.pendingAuthorization) continue;
-      if (!grouped.has(record.connectorId)) grouped.set(record.connectorId, { records: [], results: [] });
-      const group = grouped.get(record.connectorId);
-      group.records.push(record);
-      group.results.push(readinessResults([record], [validation.detail.results[index]])[0]);
-    }
-    for (const [connectorId, group] of grouped) cacheHealth(connectorId, group.records, group.results);
-    const pending = committed.filter(record => record.pendingAuthorization).length;
-    const extra = skipped.length ? t('；跳过：{skipped}', { skipped: skipped.join(t('、')) }) : '';
-    return {
-      ok: true,
-      message: pending
-        ? t('已保存 {count} 条配置，其中 {pending} 条待身份验证；请在已安装页逐项授权', { count: keys.length, pending })
-        : t(`已导入并连接 {count} 个 MCP{extra}；JSON 导入属于本机连接，不会自动上架市场`, { count: keys.length, extra }),
-      detail: {
-        keys, skipped, snapshotId: snapshot?.key ?? null, scopeRevision, scopeRollbackRevision,
-        ...(verifyReview ? { connections: committed.map(({ name, pendingAuthorization }) => ({ name, pendingAuthorization })) } : {}),
-      },
-    };
-  }
-
-  const importError = error => error?.connectionRecord
-    ? connectionSetupFailure(error, t('导入失败'))
-    : { ok: false, message: t(`导入失败: {error}`, { error: error.message }) };
 
   /* ───────────────────────── api 门面 ───────────────────────── */
 
@@ -2557,60 +2388,7 @@ export async function apply(ctx, config) {
       };
     },
 
-    async recheckQccHistory() {
-      return queueConnectionAction('qcc-company-history', async () => {
-        const company = state.merged.find(item => item.id === 'qcc-company');
-        const base = [...state.connections.values()].find(record => record.connectorId === 'qcc-company' && record.serverKey !== 'history' && record.enabled && record.auth?.grantKey);
-        const key = base?.auth.grantKey;
-        const entry = state.grants.get(key);
-        if (!entry || entry.needsReauth || !company || legacyOwnsGrant(key)) return { ok: false, message: t('请先重新连接企查查·企业工商。') };
-        const history = company.servers.find(server => server.serverKey === 'history' && server.url === 'https://agent.qcc.com/mcp/history/stream');
-        if (!history || legacyConflictForRecord(history)) return { ok: false, message: t('无法检查当前历史存档连接。') };
-        if (!entry.grant.authorizedResources.includes(history.url) || entry.grant.accessTokenExpiresAt <= Date.now()) {
-          if (!entry.grant.refreshToken) return { ok: false, message: t('请先重新连接企查查·企业工商。') };
-          await refreshGrantWithRecovery(key, 'history-recheck');
-        }
-        const record = oauthRecordsFor([company], entry.grant.authorizedResources, key).find(item => item.serverKey === 'history');
-        if (!record || !await qccHistoryPermitted(record)) return { ok: true, detail: { available: false } };
-        if (state.connections.get(base.key)?.auth?.grantKey !== key || !state.connections.get(base.key)?.enabled || state.grants.get(key) !== entry) {
-          return { ok: false, message: t('请先重新连接企查查·企业工商。') };
-        }
-        const binding = connectionScopes.binding(base.key);
-        const scopeInput = state.connections.has(record.key) ? {} : binding.global
-          ? { scope: 'global' } : { scope: 'project', workspaceIds: binding.projects };
-        await commitScopedWithSnapshot([record], 'oauth-connect', { scopeInput });
-        scheduleDiscovery();
-        return { ok: true, detail: { available: true } };
-      });
-    },
-
-    startQccConnection(scopeInput) {
-      const id = randomUUID();
-      const controller = new AbortController();
-      const attempt = { stage: 'preparing', controller };
-      qccAttempts.set(id, attempt);
-      const setStage = (stage) => { attempt.stage = stage; };
-      api.connect('qcc-company', undefined, controller.signal, scopeInput, setStage)
-        .catch(error => ({ ok: false, message: error.message }))
-        .then(result => {
-          if (result.ok) scheduleDiscovery();
-          attempt.result = result;
-          attempt.stage = 'finished';
-          attempt.timer = setTimeout(() => qccAttempts.delete(id), 600_000);
-          attempt.timer.unref?.();
-        });
-      return { ok: true, detail: { id } };
-    },
-    qccConnectionStatus(id, cancel = false) {
-      const attempt = qccAttempts.get(id);
-      if (!attempt) return { ok: false, message: t('找不到本次连接，请查看已安装连接后重试。'), detail: { kind: 'attempt-missing' } };
-      if (cancel && ['preparing', 'waiting', 'received'].includes(attempt.stage)) {
-        attempt.controller.abort();
-      }
-      return { ok: true, detail: { stage: attempt.stage, result: attempt.result } };
-    },
-
-    async connect(connectorId, serverKey, signal, scopeInput = {}, onStage) {
+    async connect(connectorId, serverKey, signal, scopeInput = {}) {
       const connector = state.merged.find((d) => d.id === connectorId);
       if (!connector) return { ok: false, message: t(`连接器 "{connectorId}" 不存在（可先 mcp_connector_refresh_catalog 或 mcp_connector_catalog 查看）`, { connectorId: connectorId }) };
       const hasLocalOverrides = scopeInput?.localOverrides !== undefined;
@@ -2639,7 +2417,6 @@ export async function apply(ctx, config) {
         const sharingKey = `${oauthSharingKey(connector)}:scope:${scopeIntent}`;
         const inFlight = state.oauthConnects.get(sharingKey);
         if (inFlight) {
-          if (onStage) return { ok: false, message: t('已有连接请求正在处理，请等待该请求完成。') };
           inFlight.requestedConnectorIds.add(connector.id);
           return inFlight.promise;
         }
@@ -2648,7 +2425,6 @@ export async function apply(ctx, config) {
           try {
             const sharingConnectors = oauthSharingConnectors(connector);
             const reusable = await findReusableSharedGrant(connector);
-            signal?.throwIfAborted();
             if (reusable?.temporaryFailure) {
               return {
                 ok: false,
@@ -2657,9 +2433,8 @@ export async function apply(ctx, config) {
               };
             }
             if (reusable?.entry) {
-              onStage?.('loading');
               const requestedConnectors = sharingConnectors.filter((item) => requestedConnectorIds.has(item.id));
-              const { committed, snapshot, scopeRevision, scopeRollbackRevision, qccServices } = await attachConnectorsToGrant(
+              const { committed, snapshot, scopeRevision, scopeRollbackRevision } = await attachConnectorsToGrant(
                 reusable.grantKey,
                 reusable.entry,
                 requestedConnectors,
@@ -2670,7 +2445,7 @@ export async function apply(ctx, config) {
               return {
                 ok: true,
                 message: t(`已复用同账号 OAuth 授权连接 {count} 个连接器（{serverCount} 个 MCP server），无需再次授权`, { count: requestedConnectors.length, serverCount: created.length }),
-                detail: { keys: created, qccServices, grantKey: reusable.grantKey, reusedGrant: true, retiredGrantCount: 0, snapshotId: snapshot?.key ?? null, scopeRevision, scopeRollbackRevision },
+                detail: { keys: created, grantKey: reusable.grantKey, reusedGrant: true, retiredGrantCount: 0, snapshotId: snapshot?.key ?? null, scopeRevision, scopeRollbackRevision },
               };
             }
 
@@ -2681,9 +2456,7 @@ export async function apply(ctx, config) {
                 .map(([key]) => key),
             );
             const authorizationConnector = oauthAuthorizationDescriptor(connector, sharingConnectors);
-            const authz = await oauthAuthorize({ connector: authorizationConnector, config, logger, signal, onStage });
-            signal?.throwIfAborted();
-            onStage?.('loading');
+            const authz = await oauthAuthorize({ connector: authorizationConnector, config, logger, signal });
             const grantKey = grantStore.keyFor(config.account, authz.issuer, authz.clientId, authz.scope);
             const entryResource = authz.entryResource;
             const authorizedResources = authz.grantedResources?.length ? authz.grantedResources : [entryResource];
@@ -2717,7 +2490,7 @@ export async function apply(ctx, config) {
             const runtime = grantRuntime(grant);
             state.grants.set(grantKey, runtime);
             if (config.persistSecrets) await grantStore.put(grant);
-            const { committed, snapshot, scopeRevision, scopeRollbackRevision, qccServices } = await attachConnectorsToGrant(
+            const { committed, snapshot, scopeRevision, scopeRollbackRevision } = await attachConnectorsToGrant(
               grantKey,
               runtime,
               targetConnectors,
@@ -2734,13 +2507,9 @@ export async function apply(ctx, config) {
               message: sharingConnectors.length > 1
                 ? t('OAuth 授权成功；已为同一账号保存共享授权并连接 {connectorCount} 个连接器（{serverCount} 个 MCP server）', { connectorCount: targetConnectors.length, serverCount: created.length })
                 : t('已连接 "{name}"（{count} 个 MCP server），共 {count} 条', { name: connector.name, count: created.length }),
-              detail: { keys: created, qccServices, grantKey, sharedGrant: sharingConnectors.length > 1, retiredGrantCount, snapshotId: snapshot?.key ?? null, scopeRevision, scopeRollbackRevision },
+              detail: { keys: created, grantKey, sharedGrant: sharingConnectors.length > 1, retiredGrantCount, snapshotId: snapshot?.key ?? null, scopeRevision, scopeRollbackRevision },
             };
           } catch (error) {
-            if (onStage && signal?.aborted) return { ok: false, message: t('本次连接已取消'), detail: { kind: 'cancelled' } };
-            if (connectorId === 'qcc-company' && error?.name === 'CallbackTimeoutError' && !signal?.aborted) {
-              return { ok: false, message: t('等待授权已超时。连接器尚未收到本次授权结果，请重新连接并在新打开的企查查页面完成授权。'), detail: { kind: 'callback-timeout' } };
-            }
             const failure = describeOAuthAuthorizationError(error);
             logger.error(`oauth connect failed [${failure.detail.stage}/${failure.detail.code}]: ${failure.message}`);
             await pruneOrphanGrants();
@@ -2922,54 +2691,45 @@ export async function apply(ctx, config) {
     async importJson(json, scopeInput = {}) {
       try {
         const { records: candidates, skipped } = normalizeJsonImport(json);
-        return await queueJsonImport(candidates, () => commitJsonImport(candidates, skipped, scopeInput));
-      } catch (error) { return importError(error); }
-    },
-
-    async previewJsonImport(input) {
-      try {
-        const entries = analyzeJsonImport(input);
-        return { ok: true, detail: { entries: entries.map(entry => entry.display) } };
-      } catch (error) { return importError(error); }
-    },
-
-    async testJsonImport(input) {
-      try {
-        const [record] = reviewedImportRecords(analyzeJsonImport(input), [input.selection]);
-        const probe = record.transport === 'stdio'
-          ? { kind: await probeImportedStdio(record, config.requestTimeoutMs) }
-          : await validateConnectionRecord(record, { timeoutMs: config.requestTimeoutMs, t });
-        const { kind } = probe;
-        if (kind === 'redirect') {
-          return { ok: false, message: probe.message, detail: { kind, code: probe.code } };
+        const validation = await prepareCustomConnections(candidates, { timeoutMs: config.requestTimeoutMs, t });
+        if (!validation.ok) return { ok: false, message: validation.message, detail: validation.detail };
+        const records = validation.records;
+        if (records.some(record => record.pendingAuthorization && state.connections.has(record.key))) return { ok: false, message: t('同名连接已存在，请先断开旧连接或使用不同名称') };
+        const { committed, snapshot, scopeRevision, scopeRollbackRevision } = await commitScopedWithSnapshot(records, 'import', { scopeInput });
+        const keys = committed.map((record) => record.key);
+        const grouped = new Map();
+        for (const record of committed) {
+          if (record.pendingAuthorization) continue;
+          if (!grouped.has(record.connectorId)) grouped.set(record.connectorId, []);
+          grouped.get(record.connectorId).push(record);
         }
-        return kind === 'connected'
-          ? { ok: true, message: t('测试通过，等待启用') }
-          : { ok: false, message: t('测试失败（{kind}）', { kind }), detail: { kind } };
-      } catch (error) { return importError(error); }
-    },
-
-    async enableJsonImport(input) {
-      try {
-        const verifyReview = () => reviewedImportRecords(analyzeJsonImport(input), input.selection);
-        const records = verifyReview();
-        return await queueJsonImport(records, () => commitJsonImport(verifyReview(), [], validateScopeTarget(input), verifyReview));
-      } catch (error) { return importError(error); }
+        for (const [connectorId, connectorRecords] of grouped) {
+          const results = connectorRecords.map((record) => {
+            const index = committed.findIndex((item) => item.key === record.key);
+            return readinessResults([record], [validation.detail.results[index]])[0];
+          });
+          cacheHealth(connectorId, connectorRecords, results);
+        }
+        const extra = skipped.length ? t('；跳过：{skipped}', { skipped: skipped.join(t('、')) }) : '';
+        return {
+          ok: true,
+          message: committed.some(record => record.pendingAuthorization)
+            ? t('已保存 {count} 条配置，其中 {pending} 条待身份验证；请在已安装页逐项授权', { count: keys.length, pending: committed.filter(record => record.pendingAuthorization).length })
+            : t(`已导入并连接 {count} 个 MCP{extra}；JSON 导入属于本机连接，不会自动上架市场`, { count: keys.length, extra: extra }),
+          detail: { keys, skipped, snapshotId: snapshot?.key ?? null, scopeRevision, scopeRollbackRevision },
+        };
+      } catch (error) {
+        return error?.connectionRecord
+          ? connectionSetupFailure(error, t('导入失败'))
+          : { ok: false, message: t(`导入失败: {error}`, { error: error.message }) };
+      }
     },
 
     async installFromUrl(url, scopeInput = {}) {
       try {
-        const downloadUrl = assertPublicInstallUrl(url);
-        const response = await fetch(downloadUrl.href, {
-          signal: AbortSignal.timeout(config.requestTimeoutMs),
-          redirect: 'error',
-        }).catch((error) => {
-          if (error?.cause?.message === 'unexpected redirect') {
-            throw new Error(t('定义下载不允许重定向'), { cause: error });
-          }
-          throw error;
-        });
-        assertPublicInstallUrl(response.url || downloadUrl);
+        assertSafeUrl(url);
+        const response = await fetch(url, { signal: AbortSignal.timeout(config.requestTimeoutMs) });
+        assertSafeUrl(response.url || url);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await readLimitedJson(response);
         const list = Array.isArray(data) ? data : Array.isArray(data?.connectors) ? data.connectors : [data];
@@ -3093,22 +2853,8 @@ export async function apply(ctx, config) {
       }
     },
 
-    async status({ workspaceId, includeScenarios = false } = {}) {
-      const sessionInjection = hostSessionInjection.capabilities();
+    async status({ workspaceId } = {}) {
       const items = [];
-      // Host drafts identify a server by name. A second visible binding to
-      // that same public name makes the destination ambiguous.
-      const scenarioCards = new Map();
-      const visibleNames = new Map();
-      if (includeScenarios === true) {
-        for (const card of state.merged) {
-          if (card.prompts?.some(p => p.scenario)) scenarioCards.set(card.id, card);
-        }
-        for (const record of state.connections.values()) {
-          if (record.enabled === false || !connectionVisibleInWorkspace(connectionScopes.binding(record.key), workspaceId)) continue;
-          visibleNames.set(record.serverName, (visibleNames.get(record.serverName) ?? 0) + 1);
-        }
-      }
       for (const [key, record] of state.connections) {
         const check = connectionChecks.get(key);
         const failure = grantFailure(record);
@@ -3116,17 +2862,9 @@ export async function apply(ctx, config) {
           : check?.record === record && !check.summary.diagnostic.legacyConflict ? check.summary : observedHealth(record.connectorId, [record]);
         const recordHealth = health?.results?.find((result) => result.serverKey === record.serverKey || result.serverName === record.serverName);
         const diagnostic = diagnosticForRecord(health, recordHealth);
-        const scope = scopeDetail(record, workspaceId);
-        let scenarios;
         let grantInfo = null;
         if (record.auth?.grantKey) {
           const g = state.grants.get(record.auth.grantKey);
-          if (g && !failure && !diagnostic?.legacyConflict && visibleNames.get(record.serverName) === 1) {
-            scenarios = installedScenarioFields(scenarioCards.get(record.connectorId), record, {
-              includeScenarios, visibleInWorkspace: scope.visibleInWorkspace,
-              issuer: canonicalIssuer(g.grant.issuer), authorizedResources: g.grant.authorizedResources,
-            });
-          }
           grantInfo = g
             ? {
                 grantKey: record.auth.grantKey,
@@ -3155,8 +2893,6 @@ export async function apply(ctx, config) {
           enabled: record.enabled !== false,
           injectionMode: normalizeInjectionMode(record.injectionMode),
           injectionLabel: normalizeInjectionMode(record.injectionMode) === 'session' ? t('按会话启用（实验）') : t('始终注入'),
-          sessionInjectionIssue: sessionInjection.unavailableReason,
-          sessionInjectionMissingCapabilities: sessionInjection.missingCapabilities,
           authMode: record.oauthDiscovery ? 'oauth' : record.auth?.mode ?? 'none',
           customOAuth: Boolean(record.oauthDiscovery),
           pendingAuthorization: record.pendingAuthorization === true,
@@ -3170,8 +2906,7 @@ export async function apply(ctx, config) {
           diagnostic,
           connectionPolicy: directPolicyEffect('connection', record.connectorId),
           serverPolicy: serverPolicy(record),
-          scope,
-          ...scenarios,
+          scope: scopeDetail(record, workspaceId),
         });
       }
       return {
@@ -3184,7 +2919,7 @@ export async function apply(ctx, config) {
         detail: {
           items,
           scope: scopeDocumentDetail(workspaceId),
-          sessionInjection,
+          sessionInjection: hostSessionInjection.capabilities(),
         },
       };
     },
@@ -3253,7 +2988,6 @@ export async function apply(ctx, config) {
             timeoutMs: Math.min(config.requestTimeoutMs, 5_000),
             concurrency: 4,
             grants: grantMap(),
-            t,
           });
           checkedResults = validation.detail.results;
         }
@@ -3607,7 +3341,12 @@ export async function apply(ctx, config) {
       try {
         if (mode !== 'always' && mode !== 'session') throw new Error(t('mode 必须为 always 或 session'));
         injectionMode = normalizeInjectionMode(mode);
-        if (injectionMode === 'session') hostSessionInjection.assertAvailable();
+        if (injectionMode === 'session') {
+          const capabilities = hostSessionInjection.capabilities();
+          if (!capabilities.executionGuard || !capabilities.visibilityRestriction) {
+            throw new Error(t('当前 DSH Host 不同时支持 tools.guard 与 Agent tools.restrict，不能安全启用'));
+          }
+        }
       } catch (error) {
         return { ok: false, message: t(`修改工具注入模式失败: {error}`, { error: error.message }) };
       }
@@ -4107,9 +3846,8 @@ export async function apply(ctx, config) {
             });
             continue;
           }
-          const classified = classifyConnectionError(error, { t });
+          const classified = classifyConnectionError(error);
           servers.push({ serverKey: record.serverKey || record.name, serverName: record.serverName, ok: false, error: classified.message, errorKind: classified.kind,
-            ...(classified.code ? { diagnosticCode: classified.code } : {}),
             errorStage: error.stage, connectionCheckedAt: error.connectionCheckedAt, policy: serverPolicy(record), ...cachedFields });
         }
       }
@@ -4142,8 +3880,7 @@ export async function apply(ctx, config) {
               serverName: server.serverName,
               message: server.error,
             }
-        : { ok: false, kind: server.errorKind ?? 'network', serverKey: server.serverKey, serverName: server.serverName,
-            ...(server.diagnosticCode ? { code: server.diagnosticCode } : {}), message: server.error, legacyConflict: server.legacyConflict }));
+        : { ok: false, kind: server.errorKind ?? 'network', serverKey: server.serverKey, serverName: server.serverName, message: server.error, legacyConflict: server.legacyConflict }));
       const discovery = discoveryHealth(connectorId, records, servers);
       const failureSummary = servers.filter((server) => !server.ok && !server.unknown).slice(0, 3)
         .map((server) => `${server.serverName || server.serverKey}${t('：')}${server.error}`).join(t('；'));
@@ -4358,7 +4095,7 @@ export async function apply(ctx, config) {
       ? queueConnectionAction(`${connector.id}-${server.serverKey}`, run)
       : run();
   };
-  const discoveryMutations = new Set(['authorizeCustom', 'connect', 'configure', 'importJson', 'enableJsonImport', 'installFromUrl', 'reconfigureConnection', 'applyLocalOverrides', 'setEnabled', 'reconnect', 'restoreSnapshot', 'migrateLegacy']);
+  const discoveryMutations = new Set(['authorizeCustom', 'connect', 'configure', 'importJson', 'installFromUrl', 'reconfigureConnection', 'applyLocalOverrides', 'setEnabled', 'reconnect', 'restoreSnapshot', 'migrateLegacy']);
   const discoveryApi = new Proxy(api, { get(target, property) {
     const value = target[property];
     if (!discoveryMutations.has(property)) return value;
@@ -4433,11 +4170,6 @@ export async function apply(ctx, config) {
     catalogDisposed = true;
     clearTimeout(catalogTimer);
     catalogController?.abort();
-    for (const attempt of qccAttempts.values()) {
-      clearTimeout(attempt.timer);
-      attempt.controller.abort();
-    }
-    qccAttempts.clear();
     connectionStatistics.dispose();
     discoveryDisposed = true;
     clearTimeout(discoveryTimer);
@@ -4446,7 +4178,6 @@ export async function apply(ctx, config) {
     hostGovernance.dispose();
     toolInputGuard.dispose();
     hostScopes.dispose();
-    liveWorkspace.dispose();
     hostSessionInjection.dispose();
     statusEvents.dispose();
     versionStatusService.dispose();

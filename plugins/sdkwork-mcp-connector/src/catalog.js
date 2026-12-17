@@ -52,27 +52,6 @@ export function setPublishedCatalogSnapshot(descriptors) {
   publishedSnapshot = Array.isArray(descriptors) ? descriptors : [];
 }
 
-// Guides are opt-in per published connector descriptor. Remote and user
-// definitions are normalized without scenario metadata, even when an id matches
-// this list.
-const qccGuides = { origin: 'https://agent.qcc.com', campaign: 'qcc_scenarios' };
-const scenarioSources = new Map([
-  ['qcc-company', qccGuides], ['qcc-legal', qccGuides],
-  ['qcc-tender', qccGuides], ['qcc-document', qccGuides],
-]);
-
-export function scenarioGuideUrl(card, scenario, source) {
-  const config = scenarioSources.get(card.id);
-  if (!config || card.auth.issuer !== config.origin || !scenario?.path?.startsWith('/')) return null;
-  const url = new URL(config.origin);
-  const [path, hash] = scenario.path.split('#');
-  url.pathname = path;
-  url.hash = hash || '';
-  url.search = new URLSearchParams({ utm_source: source, utm_medium: 'referral',
-    utm_campaign: config.campaign, utm_content: scenario.id });
-  return url.href;
-}
-
 /**
  * 读取当前信任根快照。
  * @returns {Array<object>} 已上架的连接器描述符。
@@ -259,12 +238,7 @@ export function listCatalog(merged, { category, keyword, publishedOnly = true } 
     list = list.filter((d) =>
       [d.id, d.name, d.vendor, d.category, d.summary, d.description, ...(d.tags ?? [])]
         .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(kw)) ||
-      d.prompts?.some(p => p.scenario && (
-        [p.title, p.scenario.question, ...p.scenario.aliases, ...p.scenario.tools]
-          .some(value => value.toLowerCase().includes(kw)) ||
-        [p.title, ...p.scenario.aliases, ...p.scenario.tools].some(term => kw.includes(term.toLowerCase()))
-      )),
+        .some((v) => String(v).toLowerCase().includes(kw)),
     );
   }
   // 精选位优先；同级保留目录声明顺序，便于维护明确的市场陈列顺序。
@@ -287,32 +261,4 @@ export function paginateCatalog(descriptors, { page, pageSize } = {}) {
     page: currentPage,
     pageSize: paged ? currentPageSize : total,
   };
-}
-
-// Scenario metadata is attached only by an audited descriptor. Use the effective
-// descriptor so unpublished cards and same-id overrides cannot regain it.
-export function installedScenarioFields(card, record, { includeScenarios, visibleInWorkspace, issuer, authorizedResources } = {}) {
-  if (includeScenarios !== true || visibleInWorkspace !== true || !card || card.published === false
-      || record.enabled === false || record.pendingAuthorization || record.oauthDiscovery
-      || record.connectorId !== card.id || record.kind !== 'oauth' || record.auth?.mode !== 'oauth'
-      || card.auth?.mode !== 'oauth2-pkce' || issuer !== card.auth.issuer
-      || !scenarioSources.has(card.id) || scenarioSources.get(card.id).origin !== issuer
-      || !Array.isArray(authorizedResources)) return {};
-
-  // A migrated record may not have serverKey. Require a single exact target
-  // even then, and never match a user-provided connection by its display name.
-  const candidates = card.servers.filter(server =>
-    (!record.serverKey || server.serverKey === record.serverKey)
-    && server.serverName === record.serverName && server.transport === record.transport
-    && authorizedResources.includes(server.oauthResource ?? server.url)
-    && (server.transport === 'stdio'
-      ? record.command === server.command && record.oauthTokenEnv === server.oauthTokenEnv
-        && (record.cwd || '') === (server.cwd || '') && !record.localOverrides
-        && JSON.stringify(record.args ?? []) === JSON.stringify(server.args ?? [])
-        && JSON.stringify(record.env ?? {}) === JSON.stringify(server.env ?? {})
-      : record.url === server.url));
-  if (candidates.length !== 1) return {};
-  const { serverKey, serverName } = candidates[0];
-  const prompts = card.prompts.filter(p => p.server === serverKey && p.scenario?.serverName === serverName);
-  return prompts.length ? { serverKey, prompts, promptVariables: card.promptVariables ?? [] } : {};
 }

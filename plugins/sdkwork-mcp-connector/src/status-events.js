@@ -3,7 +3,6 @@ const DEFAULT_EVENT_TYPES = new Map([
   ['connect', 'connections'],
   ['configure', 'connections'],
   ['importJson', 'connections'],
-  ['enableJsonImport', 'connections'],
   ['installFromUrl', 'connections'],
   ['renameConnection', 'connections'],
   ['reconfigureConnection', 'connections'],

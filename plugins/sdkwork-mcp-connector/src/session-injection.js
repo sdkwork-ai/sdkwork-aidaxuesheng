@@ -33,13 +33,6 @@ function normalizeTtlMinutes(value, { t = tZh } = {}) {
   return ttl;
 }
 
-/** tools/change 合并窗口：冷启动期 syncTools() 逐个注册工具，每次都会同步触发
- * tools/change；固定窗口合并把一次突发合并为一次 refresh，避免平方级开销。
- * 固定窗口（而非 trailing debounce）：窗口内新事件不重置计时器，避免持续
- * 突发导致刷新饥饿。显式变更（activate / deactivate / forgetConnection /
- * agent/created / 初次挂载）仍同步 refresh()，不走该窗口。 */
-export const TOOLS_CHANGE_COALESCE_MS = 50;
-
 function uniqueNames(values) {
   return [...new Set((Array.isArray(values) ? values : [])
     .filter((value) => typeof value === 'string' && value.trim())
@@ -69,7 +62,6 @@ export function createSessionToolInjectionController(ctx, {
   let mountedAgentCtx = null;
   let agentMountDispose = null;
   let expiryTimer = null;
-  let toolsChangeTimer = null;
   let syncing = false;
   const restrictions = new Map();
   const states = new Map();
@@ -145,44 +137,6 @@ export function createSessionToolInjectionController(ctx, {
     expiryTimer.unref?.();
   }
 
-  function clearToolsChangeTimer() {
-    if (toolsChangeTimer !== null) {
-      clearTimeout(toolsChangeTimer);
-      toolsChangeTimer = null;
-    }
-  }
-
-  function invalidateAbsentActivations() {
-    // 工具一旦被注销就立即失效旧激活：执行守卫直接读激活状态，等合并窗口
-    // 到期再清理会让已注销工具在 50ms 内仍可执行。只清理激活状态，不重装
-    // 可见性 restriction——可见性刷新仍按窗口批量进行。
-    // 只有存在已激活工具时才需要采样：冷启动期尚未有任何激活，不做逐事件
-    // 名称读取，合并窗口的收益不受影响；读取失败时不清理，由 refresh() 的
-    // 失败路径保留原状态（与主分支行为一致）。
-    let hasActivation = false;
-    for (const state of states.values()) {
-      if (state.activations.size > 0) { hasActivation = true; break; }
-    }
-    if (!hasActivation) return;
-    const observed = observedPublicNames();
-    if (observed === null) return;
-    const observedSet = new Set(observed);
-    for (const agent of [...states.keys()]) purgeState(agent, observedSet);
-  }
-
-  function scheduleToolsChangeRefresh() {
-    if (disposed || !agentsMounted) return;
-    // 窗口内的每一次事件都要处理：注销可能发生在窗口内的任意一次事件上，
-    // 只在窗口开始时处理一次会漏掉中途消失又重注册的工具。
-    invalidateAbsentActivations();
-    if (toolsChangeTimer !== null) return;
-    toolsChangeTimer = setTimeout(() => {
-      toolsChangeTimer = null;
-      refresh();
-    }, TOOLS_CHANGE_COALESCE_MS);
-    toolsChangeTimer.unref?.();
-  }
-
   function deniedNames(agent, observed) {
     const at = now();
     return observed.filter((name) => {
@@ -216,8 +170,6 @@ export function createSessionToolInjectionController(ctx, {
 
   function refresh() {
     if (disposed || !agentsMounted || syncing) return;
-    // 显式同步刷新已覆盖待触发的合并窗口，避免窗口到期后重复刷新。
-    clearToolsChangeTimer();
     syncing = true;
     try {
       const live = new Set(mountedAgentCtx?.agents?.list?.() ?? []);
@@ -259,9 +211,11 @@ export function createSessionToolInjectionController(ctx, {
       })
     : null;
 
-  function assertAvailable() {
-    const { unavailableReason } = capabilities();
-    if (unavailableReason) throw new Error(unavailableReason);
+  function assertSessionCapabilities() {
+    const current = capabilities();
+    if (!current.executionGuard || !current.visibilityRestriction) {
+      throw new Error(t('当前 DSH Host 不同时支持 tools.guard 与 Agent tools.restrict，不能安全使用按会话注入'));
+    }
   }
 
   function assertAgent(agent) {
@@ -270,7 +224,7 @@ export function createSessionToolInjectionController(ctx, {
 
   function activationPlan(agent, input = {}) {
     assertAgent(agent);
-    assertAvailable();
+    assertSessionCapabilities();
     const connectionKey = typeof input.connectionKey === 'string' ? input.connectionKey.trim() : '';
     if (!connectionKey) throw new Error(t('connectionKey 必填'));
     const record = records().find((candidate) => candidate.key === connectionKey);
@@ -417,7 +371,7 @@ export function createSessionToolInjectionController(ctx, {
     mountedAgentCtx = agentCtx;
     const stopCreated = agentCtx.on?.('agent/created', refresh);
     const stopDisposed = agentCtx.on?.('agent/disposed', ({ agent }) => disposeAgent(agent));
-    const stopToolsChange = agentCtx.on?.('tools/change', scheduleToolsChangeRefresh);
+    const stopToolsChange = agentCtx.on?.('tools/change', refresh);
     refresh();
     agentMountDispose = () => {
       agentsMounted = false;
@@ -428,7 +382,6 @@ export function createSessionToolInjectionController(ctx, {
       for (const entry of restrictions.values()) entry.dispose?.();
       restrictions.clear();
       states.clear();
-      clearToolsChangeTimer();
       clearTimeout(expiryTimer);
       expiryTimer = null;
       agentMountDispose = null;
@@ -437,24 +390,9 @@ export function createSessionToolInjectionController(ctx, {
   }
 
   function capabilities() {
-    const executionGuard = Boolean(disposeGuard);
-    const canRestrict = typeof ctx.tools?.restrict === 'function';
-    const canReadNames = supportsHostToolNames(ctx.tools);
-    const missing = [
-      !executionGuard && { id: 'executionGuard', label: 'tools.guard()' },
-      !agentsMounted && { id: 'agentSessionService', label: t('Agent 会话服务') },
-      !canRestrict && { id: 'agentRestriction', label: 'Agent tools.restrict()' },
-      !canReadNames && { id: 'toolNames', label: t('工具名读取接口（tools.visible() 与 tools.names()，或旧版 tools.definitions()/tools.view()）') },
-    ].filter(Boolean);
     return {
-      executionGuard,
-      visibilityRestriction: agentsMounted && canRestrict && canReadNames,
-      missingCapabilities: missing.map(({ id }) => id),
-      unavailableReason: missing.length
-        ? t('当前 DSH Host 无法按会话启用工具，缺少 {capabilities}。可切换到始终注入，或使用兼容的 DSH 版本。', {
-          capabilities: missing.map(({ label }) => label).join(' / '),
-        })
-        : null,
+      executionGuard: Boolean(disposeGuard),
+      visibilityRestriction: agentsMounted && typeof ctx.tools?.restrict === 'function' && supportsHostToolNames(ctx.tools),
       activeAgents: mountedAgentCtx?.agents?.list?.().length ?? 0,
       restrictedAgents: restrictions.size,
       maxTtlMinutes: MAX_SESSION_TOOL_TTL_MINUTES,
@@ -466,7 +404,6 @@ export function createSessionToolInjectionController(ctx, {
     refresh,
     mountAgents,
     capabilities,
-    assertAvailable,
     status,
     previewActivation,
     activate,
@@ -485,7 +422,6 @@ export function createSessionToolInjectionController(ctx, {
       if (disposed) return;
       disposed = true;
       agentMountDispose?.();
-      clearToolsChangeTimer();
       clearTimeout(expiryTimer);
       disposeGuard?.();
     },

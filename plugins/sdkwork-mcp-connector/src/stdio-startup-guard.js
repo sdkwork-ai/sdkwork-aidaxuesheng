@@ -77,17 +77,11 @@ function launch() {
     if (!launchFailed && startupStderr) process.stderr.write(startupStderr);
     startupStderr = '';
   };
-  try {
-    child = spawnServer(command, args, {
-      cwd: process.cwd(), env: serverEnv(),
-      stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
-      detached: process.platform !== 'win32',
-    });
-  } catch {
-    // Argument validation can throw synchronously; never expose command or credentials.
-    stop('Server launch failed', 1);
-    return;
-  }
+  child = spawnServer(command, args, {
+    cwd: process.cwd(), env: serverEnv(),
+    stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
+    detached: process.platform !== 'win32',
+  });
   child.stderr.on('data', (data) => {
     if (launchFailed) return;
     if (protocolSeen) process.stderr.write(data);

@@ -8,17 +8,11 @@ import { authHeaders } from './mcp-provision.js';
 import { parseRetryAfter } from './discovery-policy.js';
 import { legacySseFetch } from './legacy-sse.js';
 import { readSseResponse } from './mcp-sse.js';
-import { fetchCredentialed, REDIRECT_ERROR_CODES } from './credentialed-fetch.js';
 
 /** 缺省译文：中文（既有调用点与测试无需改动）。 */
 const tZh = createTranslator(DEFAULT_LOCALE);
 
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
-const REDIRECT_MESSAGES = {
-  [REDIRECT_ERROR_CODES.CROSS_ORIGIN]: '拒绝跨源重定向',
-  [REDIRECT_ERROR_CODES.TOO_MANY]: '重定向次数超出上限',
-  [REDIRECT_ERROR_CODES.INVALID]: '重定向目标不是合法 URL',
-};
 
 // SSE may remain open after initialize. Consume complete events, not EOF,
 // and ignore notifications / responses for another JSON-RPC request.
@@ -70,13 +64,13 @@ function parseMcpPayload(text, contentType = '') {
 }
 
 function errorChain(error) {
-  const chain = [];
+  const parts = [];
   let current = error;
   for (let depth = 0; current && depth < 8; depth += 1) {
-    chain.push(current);
+    parts.push(current.code, current.name, current.message);
     current = current.cause;
   }
-  return chain;
+  return parts.filter(Boolean).join(' ');
 }
 
 /**
@@ -89,11 +83,7 @@ function errorChain(error) {
  * @param {{ transport?: string, t?: (msgid: string, params?: object) => string }} [options]
  */
 export function classifyConnectionError(error, { transport, t = createTranslator(DEFAULT_LOCALE) } = {}) {
-  const chain = errorChain(error);
-  const redirectCode = chain.find(({ code }) => Object.hasOwn(REDIRECT_MESSAGES, code))?.code;
-  if (redirectCode) return { kind: 'redirect', code: redirectCode, message: t(REDIRECT_MESSAGES[redirectCode]) };
-
-  const text = chain.flatMap(({ code, name, message }) => [code, name, message]).filter(Boolean).join(' ');
+  const text = errorChain(error);
   if (text.includes('[CLI_AUTH_REQUIRED]')) {
     return { kind: 'authorization-required', message: t('钉钉待授权：官方 CLI 当前未登录。若已确认企业尚未开放 CLI，请等待管理员处理，无需反复登录、重启或填写 API Key；具备授权条件后再完成官方登录并连接') };
   }
@@ -172,7 +162,7 @@ export async function validateConnectionRecord(record, {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error('timeout')), timeoutMs);
   try {
-    let response = await fetchCredentialed(fetchImpl, record.url, {
+    const response = await fetchImpl(record.url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -190,10 +180,7 @@ export async function validateConnectionRecord(record, {
         },
       }),
       signal: controller.signal,
-    }, {
-      t,
-      // 自定义鉴权头会在跨源跳转时被 undici 原样转发，因此逐跳校验。
-      allowInsecurePrivateNetwork: record.allowInsecurePrivateNetwork === true,
+      redirect: 'follow',
     });
 
     if (response.status === 401 || response.status === 403) {
@@ -237,8 +224,8 @@ export async function validateConnectionRecord(record, {
       protocolVersion: result.protocolVersion ?? '',
     };
   } catch (error) {
-    const { kind, message, code } = classifyConnectionError(error, { t });
-    return failed(record, kind, message, code ? { code } : undefined);
+    const classified = classifyConnectionError(error, { t });
+    return failed(record, classified.kind, classified.message);
   } finally {
     clearTimeout(timer);
     legacy?.close();
