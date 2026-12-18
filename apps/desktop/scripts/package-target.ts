@@ -714,8 +714,12 @@ export async function packageTarget(
       const directory = join(REPOSITORY_ROOT, dirname(manifest))
       if (relative(REPOSITORY_ROOT, directory) === unmountedApplication) continue
       normalizePackedPluginShebangs(directory)
+      // A git-linked plugin may pin its own packageManager (better-sidebar pins
+      // pnpm 11), and pnpm 12 refuses to pack when that engine has no native
+      // binary for the lane (mac-x64). Packing only reads the workspace tree, so
+      // keep the root pnpm and downgrade the version check to a warning.
       await executePreparation(
-        ['--dir', dirname(manifest), 'pack', '--pack-destination', buildPaths.packedDsh],
+        ['--pm-on-fail=ignore', '--dir', dirname(manifest), 'pack', '--pack-destination', buildPaths.packedDsh],
         buildEnv,
         REPOSITORY_ROOT,
       )
