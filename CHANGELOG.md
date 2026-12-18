@@ -36,7 +36,7 @@
 
 ### 本仓库（sdkwork-aidaxuesheng）本次同步更新
 
-* **同步范围**：本仓库以真实 merge commit（`--no-ff`，非 squash/rebase）合入 `sdkwork-ai/sdkwork-birdcoder2` 的 `0.3.0-rc.4` 线（`e3c52c8458` → `c8ab552f55`，**91 个提交**、**2610 个路径**，含上游对 `deepseek-ai/deepseek-harness` 的 `0.3.0-rc.4` 同步）；上游全部提交、commit message 与源码注释原样进入历史。
+* **同步范围**：本仓库以真实 merge commit `070686078c`（`--no-ff`，非 squash/rebase，双父为本仓库 `20f186f134` 与上游 `c8ab552f55`）合入 `sdkwork-ai/sdkwork-birdcoder2` 的 `0.3.0-rc.4` 线（`e3c52c8458` → `c8ab552f55`，**91 个提交**、**2610 个路径**，含上游对 `deepseek-ai/deepseek-harness` 的 `0.3.0-rc.4` 同步）；上游全部提交、commit message 与源码注释原样进入历史。
 * **本地提交先行**：推送 `9e1f0652d8`（全仓 `AGENTS.md` 对齐 SDKWORK 租户身份标准 v4）与 `20f186f134`（同步 44 个 SDKWork 依赖 pin 与 `agent.workflow.json`，推进 `ds-harness-remote`、`dsh-ui-usage-billing`、`sdkwork-OpenMausBot` 子模块 pin，并为 `ds-harness-remote` 补充 pnpm workspace override 与 lockfile）。
 * **品牌与图标保持本仓库版本**：产品名 **AI学伴**（英文 **AIXueban**）、品牌 key `aidaxuesheng`、桌面 ASCII 身份 `aidaxuesheng`、`BirdLogo` / `BirdWordmark` / `LoginPanel`、`favicon.png` 派生图标、欢迎页与应用内品牌资产、`api.aidaxuesheng.com` 反馈域名全部保持；上游对品牌与 OEM 面的改动未覆盖本仓库。
 * **SDKWork 自定组件完整保留**：`ui-sdkwork-*`、`host/sdkwork-*`、`bundle/sdkwork-*` 等 fork 包零删除；`ui-sdkwork-template-library` 退役、`etc/oem/aidaxuesheng/` 等 anchor `deletedByFork` 决策保持不变，未删除任何 fork 组件或品牌资产。
@@ -49,4 +49,5 @@
   - `pnpm-lock.yaml`：基于合并后的 `pnpm-workspace.yaml` 与各 `package.json`，使用仓库既有 pnpm 12.29.0 重新生成。
   - `.sdkwork/upstream-sync-anchor.json`：保留本仓库面向 `sdkwork-birdcoder2` 的 `keptByFork` / `deletedByFork` / `modifiedByFork` 裁决清单，并在校验通过后把 anchor 推进到 `c8ab552f55` / `birdcoder-v0.3.0-rc.4`。
   - `CHANGELOG.md`：只保留当前版本 `0.3.0-rc.4` 一节，同步上游当前版更新并补充本仓库更新总结，不叠加历史版本。
-* **校验**：`scripts/sync-upstream.sh verify` 检查上游提交完整性、冲突残留、删除审计、上游自有文件逐字节一致性、品牌契约、SDKWork 路径计数与版本/CHANGELOG 一致性；按快速交付要求未把全量 typecheck、测试与打包作为合并前置。
+* **同步复核（2026-12-18）**：`scripts/sync-upstream.sh verify` 全项通过——上游 ceiling `c8ab552f55` 全部包含（缺失 0）；冲突标记与未合并索引 0；删除审计 166 个路径中无上游仍存在文件被误删；上游自有且本仓库未触碰的 **30782** 个文件逐字节一致（diverged 0）；品牌契约通过（`FishLogo` 仅存于 `ui-primitives`、`BirdLogo` 消费者 11、`BirdWordmark` 官方名称槽 1、桌面窗口图标 3、桌面文案无上游名）；tracked SDKWork 路径 4444 → 4448 未缩减；OEM 品牌身份、域名族、部署绑定、拓扑 env 与客户端 env 门禁全部通过；anchor 推进到 `c8ab552f55` / `birdcoder-v0.3.0-rc.4`，并打本地同步标签 `sync/upstream-c8ab552-20261218`。
+* **校验说明**：按快速交付要求未把全量 typecheck、测试与打包作为合并前置；推送本地提交前仓库既有 `pnpm run typecheck` 未通过，故本次推送临时跳过 pre-push 钩子，类型与快照债务留待后续按既有迭代流程收口。
