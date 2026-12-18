@@ -345,6 +345,33 @@ overrides:
   # workspace copies instead of resolving a second copy from the registry.
   '@deepseek-ai/cordis@4.2.0': '4.2.1'
   '@deepseek-ai/cordis-plugin-include@1.2.0': '1.2.1'
+  # plugins/ds-harness-remote is the second submodule member that pins its dev
+  # dependencies to the exact pre-release line it was built against: its 0.6.12
+  # manifest asks for cordis 4.2.0-alpha.3 / cordis-plugin-* 1.2.0-alpha.3 and
+  # @deepseek-ai/dsh-* 0.2.3-alpha.4. Every one of those packages is vendored in
+  # this workspace at the newer 0.3.0 line, so link those edges straight to the
+  # workspace directories (the `link:` form the cosmokit and schemastery rows
+  # above use) instead of resolving a second, older copy from the registry. The
+  # link target is directory-stable, so a family version bump never has to
+  # revisit these rows.
+  '@deepseek-ai/cordis@4.2.0-alpha.3': 'link:vendor/cordis'
+  '@deepseek-ai/cordis-plugin-include@1.2.0-alpha.3': 'link:vendor/include'
+  '@deepseek-ai/cordis-plugin-loader@1.2.0-alpha.3': 'link:vendor/loader'
+  '@deepseek-ai/dsh-api-gateway@0.2.3-alpha.4': 'link:packages/api/gateway'
+  '@deepseek-ai/dsh-api-remote-access@0.2.3-alpha.4': 'link:packages/api/remote-access'
+  '@deepseek-ai/dsh-brand@0.2.3-alpha.4': 'link:packages/util/brand'
+  '@deepseek-ai/dsh-client-connection@0.2.3-alpha.4': 'link:packages/client/connection'
+  '@deepseek-ai/dsh-client-file-upload@0.2.3-alpha.4': 'link:packages/client/file-upload'
+  '@deepseek-ai/dsh-client-locale@0.2.3-alpha.4': 'link:packages/client/locale'
+  '@deepseek-ai/dsh-client-ui-plugin-manager@0.2.3-alpha.4': 'link:packages/client/ui-plugin-manager'
+  '@deepseek-ai/dsh-client-ui-settings@0.2.3-alpha.4': 'link:packages/client/ui-settings'
+  '@deepseek-ai/dsh-client-ui-settings-general@0.2.3-alpha.4': 'link:packages/client/ui-settings-general'
+  '@deepseek-ai/dsh-client-ui-sidebar@0.2.3-alpha.4': 'link:packages/client/ui-sidebar'
+  '@deepseek-ai/dsh-client-ui-slots@0.2.3-alpha.4': 'link:packages/client/ui-slots'
+  '@deepseek-ai/dsh-scope@0.2.3-alpha.4': 'link:packages/core/scope'
+  '@deepseek-ai/dsh-session@0.2.3-alpha.4': 'link:packages/core/session'
+  '@deepseek-ai/dsh-settings@0.2.3-alpha.4': 'link:packages/settings/settings'
+  '@deepseek-ai/dsh-typert-registry@0.2.3-alpha.4': 'link:packages/typert/registry'
   # FORK DIVERGENCE (upstream stays on the react 18 line): the fork upgrades
   # the harness to react 19. Upstream client manifests pin `^18.2.0` (65+
   # files); rather than churning every upstream manifest on each sync, the
