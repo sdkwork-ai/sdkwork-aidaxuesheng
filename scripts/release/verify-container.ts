@@ -76,6 +76,9 @@ function expectEntrypointUsageError(environment: Record<string, string>, message
 function main(): void {
   const dockerfile = readFileSync(join(ROOT, 'Dockerfile'), 'utf8')
   const dockerInstructions = dockerfile.replace(/^\s*#.*$/gm, '')
+  const rootManifest = objectValue(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')), 'package.json')
+  const packageManager = rootManifest.packageManager
+  assert(typeof packageManager === 'string', 'package.json must declare packageManager')
   const dockerignore = readFileSync(join(ROOT, '.dockerignore'), 'utf8')
   const entrypoint = readFileSync(join(ROOT, 'deployments/docker-entrypoint.mjs'), 'utf8')
   const deploymentGuide = readFileSync(join(ROOT, 'docs/user/guide/deployment.md'), 'utf8')
@@ -127,7 +130,8 @@ function main(): void {
   assert(dockerfile.includes('127.0.0.1:4080'), 'Dockerfile healthcheck must use 4080')
   assert(dockerfile.includes('USER 10001:10001'), 'Dockerfile must run as the non-root runtime user')
   assert(dockerfile.includes('bubblewrap'), 'Dockerfile must install bubblewrap for the default sandbox')
-  assert(dockerfile.includes('npm install --global --no-audit --no-fund pnpm@11.7.0'), 'Dockerfile must install the plugin manager in the runtime image')
+  assert(dockerfile.includes(`corepack prepare ${packageManager} --activate`), 'Dockerfile build stage must activate the package manager pinned by package.json')
+  assert(dockerfile.includes(`npm install --global --no-audit --no-fund ${packageManager}`), 'Dockerfile must install the package manager pinned by package.json in the runtime image')
   assert(dockerfile.includes('XDG_CACHE_HOME=/data/.cache'), 'Dockerfile must keep runtime package-manager caches on the writable data volume')
   assert(dockerfile.includes('ELECTRON_SKIP_BINARY_DOWNLOAD=1'), 'Dockerfile must not download the desktop Electron runtime for the Web image')
   assert(dockerfile.includes('NARB_DISABLE_NATIVE_CACHE=1'), 'Dockerfile must load the Node-internals helper from its installed path because Compose /tmp is noexec')
