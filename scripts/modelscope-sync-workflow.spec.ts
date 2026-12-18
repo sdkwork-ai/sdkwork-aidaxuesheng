@@ -12,6 +12,7 @@ import { resolve } from 'node:path'
 import yaml from 'js-yaml'
 import { describe, expect, it } from 'vitest'
 import { DESKTOP_TARGET_NAMES } from '../apps/desktop/scripts/desktop-build-paths.mjs'
+import { shippedBrand } from '../apps/desktop/scripts/brand-manifest.mjs'
 import { expectedReleaseAssetNames } from './release/assemble-github-release.ts'
 import {
   MIRROR_TARGETS,
@@ -107,7 +108,8 @@ describe('ModelScope mirror', () => {
   it('stages, uploads through the pinned client, then verifies the links', () => {
     const workflow = loadWorkflow(SYNC_WORKFLOW)
     const sync = job(workflow, 'sync')
-    expect(sync.if).toBe("vars.MODELSCOPE_SYNC_ENABLED != 'false'")
+    expect(sync.if).toContain("vars.MODELSCOPE_SYNC_ENABLED != 'false'")
+    expect(sync.if).toContain("needs.credential.outputs.configured == 'true'")
     expect(sync['runs-on']).toContain('MODELSCOPE_SYNC_RUNNER')
     expect(sync['timeout-minutes']).toBe(120)
     const steps = sync.steps ?? []
@@ -142,11 +144,12 @@ describe('ModelScope mirror', () => {
       .filter(isDesktopReleaseAsset)
       .filter(name => !name.endsWith('.yml'))
     expect(assets.length).toBeGreaterThan(0)
+    const prefix = shippedBrand().desktop.artifactPrefix
     for (const name of assets) {
       const parsed = parseReleaseAssetName(name, version)
       expect(parsed.name, name).toBe(name)
       expect(`${parsed.prefix}-${parsed.os}-${parsed.arch}.${parsed.extension}`, name)
-        .toMatch(/^BirdCoder-(win|mac|linux)-(x64|arm64)\./)
+        .toMatch(new RegExp(`^${prefix}-(win|mac|linux)-(x64|arm64)\\.`))
     }
   })
 

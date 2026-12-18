@@ -32,6 +32,9 @@ const RUNNERS: Readonly<Record<string, string>> = {
 /** Lanes whose MAX_PATH conversion needs the short build root; nothing else overrides it. */
 const BUILD_ROOTS: Readonly<Record<string, string>> = { 'win-x64': 'D:/b', 'win-arm64': 'C:/b' }
 
+/** Lanes whose hardware needs more than the 90-minute default. */
+const TIMEOUTS: Readonly<Record<string, number>> = { 'mac-x64': 150 }
+
 /** Platform release settings each preflighted lane materializes; the Linux lanes read none. */
 const ENV_FILES: Readonly<Record<string, string>> = {
   'win-x64': 'packaging/windows.env',
@@ -138,6 +141,7 @@ describe('Desktop release lanes', () => {
         'artifacts-dir': expectedArtifactsDir(target),
         ...ENV_FILES[target] === undefined ? {} : { 'env-file': ENV_FILES[target] },
         version: '${{ needs.resolve.outputs.version }}',
+        ...TIMEOUTS[target] === undefined ? {} : { 'timeout-minutes': TIMEOUTS[target] },
       })
       expect(desktop.scripts[`package:${target.replace('-', ':')}:unsigned`], target)
         .toBe(`tsx scripts/package-target.ts ${target} --unsigned`)
@@ -175,14 +179,14 @@ describe('Desktop release lanes', () => {
   it('runs one target in a reusable workflow with pinned actions', () => {
     const target = loadWorkflow(TARGET_WORKFLOW)
     expect(Object.keys(workflowCall(target, 'inputs')).sort()).toEqual([
-      'artifact', 'artifacts-dir', 'build-root', 'env-file', 'runner', 'script', 'target', 'version',
+      'artifact', 'artifacts-dir', 'build-root', 'env-file', 'runner', 'script', 'target', 'timeout-minutes', 'version',
     ])
     expect(workflowCall(target, 'secrets')).toMatchObject({ SDKWORK_GITHUB_TOKEN: { required: false } })
     expect(target.permissions).toEqual({ contents: 'read' })
     const lane = job(target, 'package')
     expect(lane['runs-on']).toBe('${{ inputs.runner }}')
     expect(lane.name).toBe('Package ${{ inputs.target }}')
-    expect(lane['timeout-minutes']).toBe(90)
+    expect(lane['timeout-minutes']).toBe('${{ inputs.timeout-minutes }}')
     expect(lane.strategy).toBeUndefined()
     const steps = lane.steps ?? []
     for (const pin of ['actions/checkout@v7.0.1', 'actions/setup-node@v7.0.0',
