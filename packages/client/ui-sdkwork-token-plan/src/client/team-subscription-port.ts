@@ -393,10 +393,15 @@ export function createTokenPlanTeamSubscriptionPort(
     async updateSeatPolicy(
       policy: SdkworkTeamSeatPolicyInput,
     ): Promise<SdkworkTeamSubscriptionOverview> {
+      // The generated command accepts only `strict`: `flex_overflow` is a legacy
+      // readable value on existing subscriptions and cannot be enabled again.
+      if (policy.seatPolicy !== 'strict') {
+        throw new Error('team seat policy updates accept only strict; flex_overflow is legacy and read-only')
+      }
       try {
         return await memberships().teamSeats.policy.update({
           autoAssignSeat: policy.autoAssignSeat,
-          seatPolicy: policy.seatPolicy,
+          seatPolicy: 'strict',
         })
       } catch (error) {
         throw normalizeSdkworkTeamError(error)
