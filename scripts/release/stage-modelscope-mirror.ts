@@ -226,8 +226,9 @@ export function parseReleaseAssetName(name: string, version: string): ReleaseAss
  * @returns True for the Desktop installers, update metadata and blockmaps.
  */
 export function isDesktopReleaseAsset(name: string): boolean {
-  // Desktop assets are `BirdCoder-*`; the container archives are `birdcoder-container-*`.
-  return !name.startsWith('birdcoder-') && name !== 'SHA256SUMS'
+  // Desktop assets are `<brand>-*`; every container archive carries `-container-`
+  // in its stem, including the brand-renamed bundles and image archives.
+  return !name.includes('-container-') && name !== 'SHA256SUMS'
 }
 
 /** The dataset-relative path one published installer lands at. */

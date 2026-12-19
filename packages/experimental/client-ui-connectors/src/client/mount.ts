@@ -12,7 +12,7 @@ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { ConnectorsController } from './connectors-store.ts'
 import { createConnectorsSectionSource } from './connectors-section-source.ts'
 import { ConnectorDetail, SERVER_ENTRY_PREFIX } from './ConnectorDetail.tsx'
-import { ConnectorsTab } from './ConnectorsTab.tsx'
+import { ConnectorsTab, type ConnectorsTabFace } from './ConnectorsTab.tsx'
 import { CustomServersController, type CustomServersFace, type CustomServersState } from './custom-servers-store.ts'
 import { CustomServersFailureToast } from './CustomServersFailureToast.tsx'
 import { CustomServersSection } from './CustomServersSection.tsx'
@@ -36,6 +36,9 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     }
   }
 }
+
+/** The built-in view's injected face plus the host's own-page switch. */
+type BuiltinConnectorsViewFace = ConnectorsTabFace & { readonly showPages: false }
 
 /** Dictionary namespace owned by this plugin. */
 const NS = 'connectors'
@@ -80,7 +83,7 @@ export async function mountConnectors(ctx: ClientContext, contribution: TypertRe
   ctx.slots.inject('connectors.builtin', () => ctx.slots.register({
     name: 'connectors.builtin',
     locale: NS,
-    inject: () => ({
+    inject: (): BuiltinConnectorsViewFace => ({
       ...face,
       hooks: { ...face.hooks, customServers: builtinCustom },
       ensureCustom: () => { builtinActions?.ensure() },

@@ -14,6 +14,12 @@ on:
         description: Release version to rehearse (use the package.json version)
         required: true
         type: string
+      # A repair dispatched from the default branch needs the tag it publishes;
+      # a dispatch on the tag itself leaves this empty and uses the tag ref.
+      release-tag:
+        description: Tag to publish for a repair dispatch from the default branch
+        required: false
+        type: string
       # Repair path for a tag run where one or more packaging lanes failed:
       # reuse every successful artifact from the base run and replace only the
       # failed lanes' artifacts, so a green lane is never rebuilt. Base run and
@@ -79,6 +85,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
       prefix: ${{ steps.brand.outputs.prefix }}
       repair: ${{ steps.version.outputs.repair }}
       repair-artifacts: ${{ steps.version.outputs.repair-artifacts }}
@@ -96,6 +103,7 @@ jobs:
         shell: bash
         env:
           DISPATCH_VERSION: ${{ inputs.version }}
+          DISPATCH_RELEASE_TAG: ${{ inputs.release-tag }}
           REPAIR_BASE_RUN: ${{ inputs.repair-base-run }}
           REPAIR_ARTIFACTS: ${{ inputs.repair-artifacts }}
           REPAIR_RUNS: ${{ inputs.repair-runs }}
@@ -120,6 +128,23 @@ jobs:
             exit 1
           }
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          # A repair may run from the default branch (so it uses the fixed
+          # workflow) while publishing an existing release tag supplied as an
+          # input. A tag dispatch or tag push publishes its own ref.
+          tag="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_EVENT_NAME" != push && -n "$DISPATCH_RELEASE_TAG" ]]; then
+            tag="$DISPATCH_RELEASE_TAG"
+          fi
+          case "$tag" in
+            sdkwork-aidaxuesheng-v*) tag_version="${tag#sdkwork-aidaxuesheng-v}" ;;
+            birdcoder-v*) tag_version="${tag#birdcoder-v}" ;;
+            *) echo "unsupported release tag $tag" >&2; exit 1 ;;
+          esac
+          test "$tag_version" = "$version" || {
+            echo "release tag $tag does not match version $version" >&2
+            exit 1
+          }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           # A repair only makes sense from a tag dispatch; a partial repair
           # would otherwise publish artifacts from unrelated runs. Each failed
           # lane is named by its artifact and the run that rebuilt it, so green
@@ -606,8 +631,8 @@ jobs:
       (needs.resolve.outputs.rebuild-desktop != 'true' || needs.desktop.result == 'success') &&
       (needs.resolve.outputs.rebuild-container-image != 'true' || needs.container-image.result == 'success') &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      (startsWith(github.ref, 'refs/tags/sdkwork-aidaxuesheng-v') ||
-       startsWith(github.ref, 'refs/tags/birdcoder-v'))
+      (startsWith(needs.resolve.outputs.tag, 'sdkwork-aidaxuesheng-v') ||
+       startsWith(needs.resolve.outputs.tag, 'birdcoder-v'))
     needs: [resolve, desktop, container-bundle, container-image]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -668,7 +693,7 @@ jobs:
             name="${artifact_names[$index]}"
             run_id="${artifact_runs[$index]}"
             rm -rf "artifacts/$name"
-            gh run download -R "$GITHUB_REPOSITORY" --run-id "$run_id" --name "$name" --dir "artifacts/$name"
+            gh run download -R "$GITHUB_REPOSITORY" "$run_id" --name "$name" --dir "artifacts/$name"
             test -d "artifacts/$name"
           done
 
@@ -687,16 +712,17 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
         run: |
           set -euo pipefail
           existing="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
-            --jq '.[] | select(.tag_name == env.GITHUB_REF_NAME) | [.id, .draft] | @tsv')"
+            --jq '.[] | select(.tag_name == env.RELEASE_TAG) | [.id, .draft] | @tsv')"
           if [[ -z "$existing" ]]; then
             echo 'already-published=false' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if [[ "$existing" == *$'\n'* ]]; then
-            echo "multiple releases exist for ${GITHUB_REF_NAME}" >&2
+            echo "multiple releases exist for ${RELEASE_TAG}" >&2
             exit 1
           fi
           # A release for this tag is replaced on every run: rebuilding the tag
@@ -725,7 +751,8 @@ jobs:
       - uses: softprops/action-gh-release@v2
         if: steps.release-state.outputs.already-published != 'true'
         with:
-          name: ${{ github.ref_name }}
+          tag_name: ${{ needs.resolve.outputs.tag }}
+          name: ${{ needs.resolve.outputs.tag }}
           files: release-assets/*
           body_path: release-notes.md
           fail_on_unmatched_files: true
@@ -737,6 +764,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
         run: |
           set -euo pipefail
           expected="$(mktemp)"
@@ -747,7 +775,7 @@ jobs:
           find release-assets -maxdepth 1 -type f -printf '%f\n' | sort > "$expected"
           gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > "$release_pages"
           pnpm exec tsx scripts/release/select-github-latest.ts \
-            --current-tag "$GITHUB_REF_NAME" < "$release_pages" > "$selection"
+            --current-tag "$RELEASE_TAG" < "$release_pages" > "$selection"
           release_id="$(jq --raw-output '.currentReleaseId' "$selection")"
           highest_tag="$(jq --raw-output '.highestTag' "$selection")"
           make_latest="$(jq --raw-output '.makeLatest' "$selection")"

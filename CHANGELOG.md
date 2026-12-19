@@ -32,7 +32,10 @@
 * **上游保真**：`sync-upstream.sh verify` 第 1/2/3 项通过——本轮 ceiling `9e7a095561` 全部包含（缺失提交 0）、冲突标记与未合并索引 0、相对回滚点删除的 166 个路径无上游仍存在文件；第 4 项上游自有且 fork 本轮未触碰的 24779 个文件中，除 3 个 `modifiedByFork` 豁免的 tsconfig 外全部与上游逐字节一致（修复后由 HEAD 覆盖合并提交）。
 * **fork 侧完整**：`keptByFork` 37 条 / `deletedByFork` 25 条 / `modifiedByFork` 15 条与树一致；品牌契约、sdkwork 路径计数检查通过；上游删除的 3 个连接器文件已记录保留决策。
 * **发布簿记**：根 `package.json` 版本 `0.3.0-rc.4` 与最新上游 tag `dsh-v0.3.0-rc.4` 一致，本 CHANGELOG 仅保留当前版本一节；85 个 fork-only 成员版本对齐到 `0.3.0-rc.4`。
-* **已知遗留**：本轮以合并完整性、上游保真与 fork 功能保留为先，未运行全量 `typecheck` / 单测 / 桌面打包；合并后类型或快照差异按既有迭代流程在后续提交收敛。
+* **构建与打包修复**：修复合并后 `webserver` / `file-reference` 拆分面引用（14 处 TS6306）、Connectors 内置视图槽位注入类型、模型详情面板测试缺失的 `useProjection`、pnpm 12 双文档 lockfile 解析，以及容器校验中写死的 pnpm 版本；`tsconfig.client.tests.json` 与构建解引用列表恢复一致。
+* **依赖与子模块**：44 个 SDKWork 依赖 pin 与 `agent.workflow.json` ref 均已核对为对应仓库当前 `main` HEAD；`plugins/dsh-better-sidebar` 更新到 `v0.35.1`（`4306b053`），其余子模块已在各自主 `main`。
+* **域名与安装配置**：根级 `.env.cloud.*` / `.env.standalone.*` 的平台网关、应用入口、IM 与 `SDKWORK_APP_DOMAIN` 全部恢复到 `aidaxuesheng.com` 族，Kubernetes values 的 allowedOrigins 同步收敛；端口、数据目录、数据库 profile、API/IAM 端点仍全部通过安装期环境变量覆盖。
+* **本地打包验证**：在 .NET 10 SDK 下完成 Windows x64 未签名 NSIS/zip 打包（`perMachine`、`requireAdministrator`），打包后 CLI/Office/CUA 运行时冒烟通过；`pnpm run build:check`、`typecheck:contracts-ready`、`typecheck:sdkwork-contracts`、`verify-oem-identity`、`verify:container`、`check:client-env`、`check:brand-domains` 均通过。
 
 ### 本仓库（sdkwork-aidaxuesheng）本次同步更新
 
@@ -50,4 +53,4 @@
   - `.sdkwork/upstream-sync-anchor.json`：保留本仓库面向 `sdkwork-birdcoder2` 的 `keptByFork` / `deletedByFork` / `modifiedByFork` 裁决清单，并在校验通过后把 anchor 推进到 `c8ab552f55` / `birdcoder-v0.3.0-rc.4`。
   - `CHANGELOG.md`：只保留当前版本 `0.3.0-rc.4` 一节，同步上游当前版更新并补充本仓库更新总结，不叠加历史版本。
 * **同步复核（2026-12-18）**：`scripts/sync-upstream.sh verify` 全项通过——上游 ceiling `c8ab552f55` 全部包含（缺失 0）；冲突标记与未合并索引 0；删除审计 166 个路径中无上游仍存在文件被误删；上游自有且本仓库未触碰的 **30782** 个文件逐字节一致（diverged 0）；品牌契约通过（`FishLogo` 仅存于 `ui-primitives`、`BirdLogo` 消费者 11、`BirdWordmark` 官方名称槽 1、桌面窗口图标 3、桌面文案无上游名）；tracked SDKWork 路径 4444 → 4448 未缩减；OEM 品牌身份、域名族、部署绑定、拓扑 env 与客户端 env 门禁全部通过；anchor 推进到 `c8ab552f55` / `birdcoder-v0.3.0-rc.4`，并打本地同步标签 `sync/upstream-c8ab552-20261218`。
-* **校验说明**：按快速交付要求未把全量 typecheck、测试与打包作为合并前置；推送本地提交前仓库既有 `pnpm run typecheck` 未通过，故本次推送临时跳过 pre-push 钩子，类型与快照债务留待后续按既有迭代流程收口。
+* **校验说明**：合并基线的类型与打包债务已在本次发布修复中收敛；本地 Windows x64 安装包、构建检查与发布门禁通过，其余平台由 tag 工作流验证。

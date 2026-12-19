@@ -6,6 +6,29 @@ import yaml from 'js-yaml'
 import { valid } from 'semver'
 import { DESKTOP_RUNTIME_DEPENDENCY_OVERRIDES, DESKTOP_RUNTIME_PATCHES, type DesktopRuntimePatch } from './runtime-patch-policy.ts'
 
+/** The project document of a pnpm 12 lockfile. */
+interface PnpmLockfile {
+  patchedDependencies?: Record<string, string>
+  packages?: Record<string, { version?: string }>
+}
+
+/**
+ * Read the project document from a pnpm lockfile.
+ *
+ * pnpm 12 writes the package-manager dependency document first and the project
+ * lockfile second, separated by `---`; `yaml.load` rejects that multi-document
+ * stream.
+ * @param path - lockfile to read.
+ * @returns the last document, which is the project lockfile.
+ */
+function readProjectLockfile(path: string): PnpmLockfile {
+  const text = readFileSync(path, 'utf8')
+  const separator = text.lastIndexOf('\n---\n')
+  const document = yaml.load(separator === -1 ? text : text.slice(separator + 5)) as PnpmLockfile | undefined
+  if (document === undefined) throw new Error(`desktop patches: ${path} has no lockfile document`)
+  return document
+}
+
 /** Expected patch bytes and package version for one independent installation. */
 export interface PreparedRuntimePatch {
   spec: string
@@ -55,27 +78,26 @@ export function prepareRuntimePatches(
   const source = yaml.load(readFileSync(join(repositoryRoot, 'pnpm-workspace.yaml'), 'utf8')) as {
     patchedDependencies: Record<string, string>
   }
-  const sourceLock = yaml.load(readFileSync(join(repositoryRoot, 'pnpm-lock.yaml'), 'utf8')) as {
-    patchedDependencies: Record<string, string>
-  }
-  for (const spec of Object.keys(source.patchedDependencies)) {
+  const sourceLock = readProjectLockfile(join(repositoryRoot, 'pnpm-lock.yaml'))
+  const sourcePolicy = source.patchedDependencies
+  for (const spec of Object.keys(sourcePolicy)) {
     if (!Object.hasOwn(policy, spec)) throw new Error(`desktop patches: classify the workspace patch ${spec}`)
   }
   const selected: Array<PreparedRuntimePatch & { bytes: Buffer }> = []
   for (const [spec, rule] of Object.entries(policy)) {
     const identity = patchIdentity(spec)
-    if (rule.scope !== 'runtime-only' && !Object.hasOwn(source.patchedDependencies, spec)) {
+    if (rule.scope !== 'runtime-only' && !Object.hasOwn(sourcePolicy, spec)) {
       throw new Error(`desktop patches: stale workspace patch decision ${spec}`)
     }
     if (rule.scope === 'workspace-only') continue
-    const sourcePath = rule.scope === 'shared' ? source.patchedDependencies[spec]! : rule.path
+    const sourcePath = rule.scope === 'shared' ? sourcePolicy[spec]! : rule.path
     const localPath = relative(resolve(repositoryRoot), resolve(repositoryRoot, sourcePath))
     if (isAbsolute(sourcePath) || localPath.startsWith('..') || isAbsolute(localPath)) {
       throw new Error(`desktop patches: patch must be inside the repository: ${sourcePath}`)
     }
     const bytes = readFileSync(join(repositoryRoot, sourcePath))
     const hash = patchHash(bytes)
-    if (rule.scope === 'shared' && sourceLock.patchedDependencies[spec] !== hash) {
+    if (rule.scope === 'shared' && sourceLock.patchedDependencies?.[spec] !== hash) {
       throw new Error(`desktop patches: shared patch hash differs from the root lockfile: ${spec}`)
     }
     selected.push({ spec, ...identity, path: `patches/desktop-${selected.length}.patch`, hash, bytes })
@@ -103,10 +125,7 @@ export function prepareRuntimePatches(
  * @param plan Expected identities and exclusions returned by patch preparation.
  */
 export function verifyRuntimePatches(projectRoot: string, plan: PreparedRuntimePatches): void {
-  const lock = yaml.load(readFileSync(join(projectRoot, 'pnpm-lock.yaml'), 'utf8')) as {
-    patchedDependencies?: Record<string, string>
-    packages?: Record<string, { version?: string }>
-  }
+  const lock = readProjectLockfile(join(projectRoot, 'pnpm-lock.yaml'))
   for (const patch of plan.patches) {
     if (!Object.keys(lock.packages ?? {}).some(spec => spec.startsWith(`${patch.name}@`))) {
       throw new Error(`desktop patches: selected patch has no runtime dependency: ${patch.spec}`)
