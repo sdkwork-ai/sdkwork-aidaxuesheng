@@ -54,3 +54,9 @@
   - `CHANGELOG.md`：只保留当前版本 `0.3.0-rc.4` 一节，同步上游当前版更新并补充本仓库更新总结，不叠加历史版本。
 * **同步复核（2026-12-18）**：`scripts/sync-upstream.sh verify` 全项通过——上游 ceiling `c8ab552f55` 全部包含（缺失 0）；冲突标记与未合并索引 0；删除审计 166 个路径中无上游仍存在文件被误删；上游自有且本仓库未触碰的 **30782** 个文件逐字节一致（diverged 0）；品牌契约通过（`FishLogo` 仅存于 `ui-primitives`、`BirdLogo` 消费者 11、`BirdWordmark` 官方名称槽 1、桌面窗口图标 3、桌面文案无上游名）；tracked SDKWork 路径 4444 → 4448 未缩减；OEM 品牌身份、域名族、部署绑定、拓扑 env 与客户端 env 门禁全部通过；anchor 推进到 `c8ab552f55` / `birdcoder-v0.3.0-rc.4`，并打本地同步标签 `sync/upstream-c8ab552-20261218`。
 * **校验说明**：合并基线的类型与打包债务已在本次发布修复中收敛；本地 Windows x64 安装包、构建检查与发布门禁通过，其余平台由 tag 工作流验证。
+
+### 本次重打包与发布修复（2026-12-19）
+
+* **依赖与子模块对齐 main**：将 `scripts/sdkwork-sources.manifest.json` 与 `agent.workflow.json` 的 44 个 SDKWork 依赖 pin 更新为各仓库当前 `main` HEAD（本地开发继续通过 `pnpm-workspace.yaml` 的 `../sdkwork-*` 相对路径解析，CI/发布由 `setup-sdkwork-siblings` 按 pin 以 git 仓库方式检出）；4 个插件子模块推进到各自主 `main`（`ds-harness-remote` → `59444b52`、`dsh-ui-usage-billing` → `8ca26b1`、`sdkwork-OpenMausBot` → `f451482`、`dsh-better-sidebar` → `4306b053`）。修复 2026-12-19 推送因 `plugins/ds-harness-remote` 子模块指针回退导致的 `ERR_PNPM_OUTDATED_LOCKFILE`（依赖声明与 workspace override / lockfile 不一致），`pnpm install --frozen-lockfile` 恢复通过。
+* **安装期配置**：容器与 Compose 部署继续通过环境变量在安装时自定义监听端口与宿主映射（`DSH_WEB_HOST`、`DSH_WEB_PORT`、`DSH_PUBLISH_HOST`、`DSH_PUBLISH_PORT`）、数据与工作区目录（`DSH_DATA_DIR`、`DSH_WORKSPACE_DIR`）、数据库 profile（`SDKWORK_OEM_DATABASE_PROFILE_REF`）、平台/IAM 端点、CORS 与可信主机；`verify:container` 门禁覆盖这些可覆盖项。数据库连接串与 Redis 归属前置的 SDKWork webserver，本镜像不持有其凭据。
+* **发布重打包**：从 `main` 对 `sdkwork-aidaxuesheng-v0.3.0-rc.4` 重新打包六个桌面平台与双架构容器镜像/部署包；成功通道复用已有产物，失败通道逐个修复后重新发布 GitHub Release，CHANGELOG 仅保留当前 `0.3.0-rc.4` 版本一节。
