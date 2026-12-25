@@ -53,6 +53,10 @@ on:
         type: string
         default: ''
         required: false
+      oem_domain:
+        description: 'OEM 域名（必填，例如 birdcoder.com）：由 etc/oem 绑定选择发布品牌与域名配置，不使用目录默认值'
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -80,7 +84,9 @@ jobs:
       run:
         shell: pwsh
     env:
+      DSH_DESKTOP_TARGET_ARCH: x64
       PACKAGE_SOURCE_REF: ${{ inputs.source_ref }}
+      SDKWORK_OEM_DOMAIN: ${{ inputs.oem_domain }}
       # TODO: Remove this legacy source_ref mode mapping on 2027-01-04 with the parser aliases.
       PACKAGE_VERSION_MODE: ${{ inputs.version_mode == 'follow-dsh' && 'product' || inputs.version_mode == 'build-number' && 'auto' || inputs.version_mode }}
       DSH_DESKTOP_UPDATE_CHANNEL: ${{ inputs.update_channel }}
@@ -224,7 +230,7 @@ jobs:
         if: always() && steps.checkout.outcome == 'success'
         uses: actions/upload-artifact@v7.0.1
         with:
-          name: windows-package-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          name: windows-x64-package-logs-${{ github.run_id }}-${{ github.run_attempt }}
           include-hidden-files: true
           path: ${{ github.workspace }}/apps/desktop/.desktop-build/packaging-runs/
           if-no-files-found: warn

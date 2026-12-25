@@ -10,7 +10,7 @@
  * Edit control, swaps in a form that saves through `actions.updateItem`. The
  * same header copies the open item's content.
  */
-import { useCallback, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { clsx } from 'clsx'
 import { useClipboardCopy } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
@@ -327,6 +327,7 @@ export function CollectionsPage({ snapshot, actions, create, t }: CollectionsPag
     void actions.remove(openItem.id)
   }, [actions, openItem, t])
   const closeComposer = useCallback((): void => { setComposing(false) }, [])
+  const filtering = snapshot.query.trim() !== '' || snapshot.selectedTags.length > 0
   /**
    * Item whose detail pane is in edit mode. A row selection that lands on a
    * different item ends the session, so a draft never attaches to the wrong
@@ -458,6 +459,7 @@ export function CollectionsPage({ snapshot, actions, create, t }: CollectionsPag
       {composing && (
         <NewItemDialog
           create={create}
+          availableTags={snapshot.availableTags}
           onClose={closeComposer}
           t={t}
         />

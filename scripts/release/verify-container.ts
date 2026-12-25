@@ -130,6 +130,7 @@ function main(): void {
   assert(dockerfile.includes('127.0.0.1:4080'), 'Dockerfile healthcheck must use 4080')
   assert(dockerfile.includes('USER 10001:10001'), 'Dockerfile must run as the non-root runtime user')
   assert(dockerfile.includes('bubblewrap'), 'Dockerfile must install bubblewrap for the default sandbox')
+  assert(dockerfile.includes('npm install --global --no-audit --no-fund pnpm@12.29.0'), 'Dockerfile must install the plugin manager in the runtime image')
   assert(!dockerInstructions.includes('corepack'), 'Dockerfile must install pnpm through npm because corepack cannot activate pnpm 12')
   assert(dockerfile.includes(`npm install --global --no-audit --no-fund ${packageManager}`), 'Dockerfile must install the package manager pinned by package.json in both stages')
   assert(dockerfile.includes('XDG_CACHE_HOME=/data/.cache'), 'Dockerfile must keep runtime package-manager caches on the writable data volume')

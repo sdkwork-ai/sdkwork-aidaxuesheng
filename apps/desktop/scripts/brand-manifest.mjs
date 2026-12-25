@@ -18,7 +18,7 @@
  * @module brand-manifest
  */
 
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -491,15 +491,138 @@ export function resolveBrand(env = process.env, directory = BRAND_DIRECTORY) {
   return readBrandManifest(brandManifestPath(env, directory))
 }
 
+/**
+ * The repository's shipped brand, read once.
+ * @returns {DesktopBrand} Frozen manifest of `brands/aidaxuesheng.json`.
+ */
+/**
+ * Shipped aidaxuesheng manifest embedded in the bundle.
+ *
+ * A packaged shell inlines this module into `app.asar/lib/main.js`, where the
+ * checkout path `../../../brands/` does not exist. When neither the packaged
+ * `resources/brand.json` nor a shipped `brands/<key>.json` can be read, the
+ * launch still resolves this manifest instead of failing to start.
+ */
+export const EMBEDDED_SHIPPED_MANIFEST = Object.freeze({
+  "schemaVersion": 1,
+  "key": "aidaxuesheng",
+  "displayName": "AI学伴",
+  "displayNames": {
+    "default": "AI学伴",
+    "zh-CN": "AI学伴",
+    "en": "AIXueban",
+    "ja": "AI学伴",
+    "es": "AI学伴",
+    "fr": "AI学伴",
+    "de": "AI学伴",
+    "ru": "AI学伴",
+    "pt": "AI学伴"
+  },
+  "companyName": "SDKWork",
+  "links": {
+    "privacy": "https://aidaxuesheng.com/privacy",
+    "terms": "https://aidaxuesheng.com/terms",
+    "docs": "https://docs.aidaxuesheng.com"
+  },
+  "home": {
+    "dirName": ".aidaxuesheng"
+  },
+  "desktop": {
+    "appId": "com.aidaxuesheng.app",
+    "releaseRepository": "sdkwork-ai/sdkwork-aidaxuesheng",
+    "productName": "aidaxuesheng",
+    "executableName": "aidaxuesheng",
+    "protocol": "aidaxuesheng",
+    "commandName": "aidaxuesheng",
+    "registryKey": "AiDaXueSheng",
+    "updaterCacheDirName": "aidaxuesheng-updater",
+    "artifactPrefix": "aidaxuesheng",
+    "webPort": 19400
+  }
+})
+
 /** @type {DesktopBrand | undefined} */
 let shipped
 
 /**
  * The repository's shipped brand, read once.
+ *
+ * A source checkout reads `brands/aidaxuesheng.json`; an installed application
+ * has no checkout, so a missing file falls back to the embedded manifest.
  * @returns {DesktopBrand} Frozen manifest of `brands/aidaxuesheng.json`.
  */
 export function shippedBrand() {
-  return shipped ??= readBrandManifest(join(BRAND_DIRECTORY, `${DEFAULT_BRAND_KEY}.json`))
+  if (shipped !== undefined) return shipped
+  const filename = join(BRAND_DIRECTORY, `${DEFAULT_BRAND_KEY}.json`)
+  shipped = existsSync(filename)
+    ? readBrandManifest(filename)
+    : parseBrandManifest(EMBEDDED_SHIPPED_MANIFEST, 'embedded shipped brand')
+  return shipped
+}
+
+/**
+ * Resolve the GitHub owner/repository the packaged update feed points at.
+ * @param {DesktopBrand} brand - Selected brand manifest.
+ * @param {string} source - Manifest file or label used in the error.
+ * @returns {{ owner: string, repo: string }} GitHub repository coordinates.
+ * @throws {Error} when the manifest omits `releaseRepository`.
+ */
+export function releaseRepositoryFields(brand, source = 'brand manifest') {
+  const repository = brand.releaseRepository ?? brand.desktop?.releaseRepository
+  if (repository === undefined) {
+    throw new Error(`brand: ${source} must declare releaseRepository ("<owner>/<repository>") so the update feed names this brand's repository`)
+  }
+  const [owner, repo] = repository.split('/')
+  return { owner, repo }
+}
+
+/**
+ * Path of the optional deployment profile that ships beside a brand manifest.
+ * @param {string} manifestPath - Absolute path of `brands/<key>.json`.
+ * @returns {string} Absolute path of `brands/<key>.oem.json`.
+ */
+export function brandOemProfilePath(manifestPath) {
+  return manifestPath.replace(/\.json$/u, '.oem.json')
+}
+
+/**
+ * Resolve and validate the deployment profile a non-shipped brand must ship.
+ * @param {DesktopBrand} brand - Selected brand manifest.
+ * @param {string} manifestPath - Absolute path of the brand manifest file.
+ * @returns {string | undefined} Absolute profile path, or undefined for the shipped brand without one.
+ * @throws {Error} when a non-shipped brand lacks the profile or the profile names another brand.
+ */
+export function validateBrandOemProfile(brand, manifestPath) {
+  const profilePath = brandOemProfilePath(manifestPath)
+  if (!existsSync(profilePath)) {
+    if (brand.key === DEFAULT_BRAND_KEY) return undefined
+    throw new Error(`brand: ${brand.key} must ship its deployment profile ${profilePath} (brand.name "${brand.displayName}", IAM callback on scheme "${brand.desktop.protocol}")`)
+  }
+  let profile
+  try {
+    profile = JSON.parse(readFileSync(profilePath, 'utf8').replace(/^\uFEFF/u, ''))
+  } catch (error) {
+    throw new Error(`brand: ${profilePath} is not valid JSON`, { cause: error })
+  }
+  const root = typeof profile === 'object' && profile !== null && !Array.isArray(profile) ? profile : {}
+  const brandSection = typeof root.brand === 'object' && root.brand !== null && !Array.isArray(root.brand) ? root.brand : {}
+  const name = typeof brandSection.name === 'string' ? brandSection.name.trim() : ''
+  if (name !== brand.displayName) {
+    throw new Error(`brand: ${profilePath} brand.name must equal the manifest displayName ${JSON.stringify(brand.displayName)}; found ${JSON.stringify(name)}`)
+  }
+  const sdkwork = typeof root.sdkwork === 'object' && root.sdkwork !== null && !Array.isArray(root.sdkwork) ? root.sdkwork : {}
+  const clientId = typeof sdkwork.iamClientId === 'string' ? sdkwork.iamClientId.trim() : undefined
+  if (clientId !== undefined && clientId !== brand.desktop.protocol) {
+    throw new Error(`brand: ${profilePath} sdkwork.iamClientId must equal the brand protocol ${JSON.stringify(brand.desktop.protocol)}; found ${JSON.stringify(clientId)}`)
+  }
+  const redirect = typeof sdkwork.iamRedirectUri === 'string' ? sdkwork.iamRedirectUri.trim() : undefined
+  if (redirect !== undefined) {
+    const scheme = redirect.split(':')[0]
+    if (scheme !== brand.desktop.protocol && scheme !== brand.desktop.appId) {
+      throw new Error(`brand: ${profilePath} sdkwork.iamRedirectUri must use the brand protocol ${JSON.stringify(brand.desktop.protocol)} or appId ${JSON.stringify(brand.desktop.appId)}; found ${JSON.stringify(redirect)}`)
+    }
+  }
+  return profilePath
 }
 
 /**

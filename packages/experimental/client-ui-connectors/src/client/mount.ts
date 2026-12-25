@@ -83,7 +83,7 @@ export async function mountConnectors(ctx: ClientContext, contribution: TypertRe
   ctx.slots.inject('connectors.builtin', () => ctx.slots.register({
     name: 'connectors.builtin',
     locale: NS,
-    inject: (): BuiltinConnectorsViewFace => ({
+    inject: (): BuiltinConnectorsViewFace & ConnectorsTabFace & { showPages: boolean } => ({
       ...face,
       hooks: { ...face.hooks, customServers: builtinCustom },
       ensureCustom: () => { builtinActions?.ensure() },

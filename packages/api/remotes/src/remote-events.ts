@@ -9,6 +9,7 @@
 import type {} from '@deepseek-ai/dsh-api-session-controller/remote-events'
 import type {} from '@deepseek-ai/dsh-skill/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type {} from '@deepseek-ai/dsh-auxiliary-model/types'
 import type {} from '@deepseek-ai/dsh-deepseek-account/types'
 import type {} from '@deepseek-ai/dsh-permission-presets/types'
 import type {} from '@deepseek-ai/dsh-plugin-manager/types'
@@ -16,6 +17,7 @@ import type {} from '@deepseek-ai/dsh-plugin-market/types'
 import type {} from '@deepseek-ai/dsh-schedule/client'
 import type {} from '@deepseek-ai/dsh-tool-sdkwork-deploy/types'
 import type {} from '@deepseek-ai/dsh-tool-sdkwork-knowledge/types'
+import type {} from '@deepseek-ai/dsh-sdkwork-capability-bridge/types'
 import type { TypertForwardableEventEntry } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-web/types'
 
@@ -35,6 +37,7 @@ export const API_REMOTE_FORWARDED_EVENTS = [
   { event: 'api-session/error', mode: 'emit', resources: { session: (sessionId): SessionId => sessionId } },
   { event: 'api-session/removed', mode: 'emit', resources: { session: (sessionId): SessionId => sessionId } },
   { event: 'api-session/status', mode: 'emit', resources: { session: (sessionId): SessionId => sessionId } },
+  { event: 'auxiliary-model/changed', mode: 'emit' },
   { event: 'commands/change', mode: 'emit' },
   { event: 'deepseek-account/session-expired', mode: 'emit' },
   { event: 'deepseek-account/model-sign-in-required', mode: 'emit' },
@@ -59,6 +62,7 @@ export const API_REMOTE_FORWARDED_EVENTS = [
   { event: 'schedule/changed', mode: 'emit' },
   { event: 'skills/change', mode: 'emit' },
   { event: 'sdkwork-deploy/request', mode: 'waterfall' },
+  { event: 'sdkwork-capability/request', mode: 'waterfall' },
   { event: 'sdkwork-knowledge/request', mode: 'waterfall' },
   { event: 'user-questions/request', mode: 'waterfall' },
   { event: 'web/providers-changed', mode: 'emit' },

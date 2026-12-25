@@ -30,11 +30,14 @@ function snapshot(overrides: Partial<CollectionsSnapshot> = {}): CollectionsSnap
     items: [],
     facet: 'all',
     query: '',
+    selectedTags: [],
+    availableTags: [],
     loading: false,
     loadingMore: false,
     hasMore: false,
     page: 1,
     error: undefined,
+    loadMoreError: undefined,
     openId: undefined,
     savedIds: new Set<string>(),
     showInComposer: false,
@@ -114,5 +117,6 @@ function unreachablePort() {
     update: reject,
     remove: reject,
     check: reject,
+    listTags: reject,
   }
 }

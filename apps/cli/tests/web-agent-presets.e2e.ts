@@ -299,6 +299,12 @@ describe('the shipped Web composition', () => {
     expect(ctx.agentPresets.defaultId).toBe('standard')
   })
 
+  it('mounts progress updates only in Standard, PTC, and Creator', () => {
+    const presets = ctx.agentPresets.inspectCompositions()
+      .filter(({ modules }) => modules.some(row => row.moduleName === '@deepseek-ai/dsh-progress-updates'))
+    expect(presets.map(preset => preset.id).sort()).toEqual(['cordis', 'ptc', 'standard'])
+  })
+
   it.each(['standard', 'cordis', 'ptc'] as const)('keeps interruption disabled in %s with Team mode off or on', async (preset) => {
     const handle = await ctx.agents.create({
       sessionId: brandString<SessionId>(`preset-interrupt-${preset}`),
@@ -716,7 +722,7 @@ describe('the shipped Web composition', () => {
         const persona = async (agent: Agent) => (await ctx.systemPrompt.assemble({ scope: agent })).sections
           .filter(section => section.name.startsWith('deployment:persona-'))
         const { sections } = await ctx.systemPrompt.assemble({ scope: handle.agent })
-        expect(sections.some(section => section.name === 'behavior:progress-updates')).toBe(false)
+        expect(sections.some(section => section.name === 'behavior:progress-updates')).toBe(true)
         const cordisPersona = await persona(handle.agent)
         expect(cordisPersona.map(section => section.name)).toEqual(['deployment:persona-prefix', 'deployment:persona-suffix'])
         const standardPersona = await persona(standard.agent)
@@ -830,17 +836,17 @@ describe('the shipped Web composition', () => {
       // The host (global) view carries the deployment-level providers alone:
       // local discovery moved behind the presets with `skill-filesystem`.
       // What remains is the badge skill, the fork's bundled scene-skill
-      // root, whose 35 `birdcoder-*` entries are the ones the composer tag
+      // root, whose 29 `birdcoder-*` entries are the ones the composer tag
       // strip inserts by name, plus upstream's `office` skill and the two
       // recommendation skills the web-app preset enables by default.
       const global = (await ctx.skills.list({ cwd: proj })).map(skill => skill.name)
       expect(global).toContain('dsh-badge')
-      expect(global).toContain('birdcoder-video')
+      expect(global).toContain('multimodal-generations')
       expect(global).toContain('office')
       expect(global).toContain('official-plugins')
       expect(global).toContain('personalized-pages')
-      expect(global.filter(name => name.startsWith('birdcoder-'))).toHaveLength(35)
-      expect(global).toHaveLength(39)
+      expect(global.filter(name => name.startsWith('birdcoder-'))).toHaveLength(29)
+      expect(global).toHaveLength(34)
 
       // The standard agent's view merges the global layer with its preset's
       // own local discovery over the session cwd.
@@ -868,11 +874,11 @@ describe('the shipped Web composition', () => {
     // is a reference only while this catalog answers for the name, and
     // clickable only because the entry carries the packaged absolute path.
     const listed = await ctx.skills.list()
-    const video = listed.find(skill => skill.name === 'birdcoder-video')
-    expect(video?.source).toBe('bundled')
-    expect(video?.invocation).toEqual({ modelInvocable: true, userInvocable: true })
-    expect(video?.path?.endsWith(join('assets', 'skills', 'birdcoder-video', 'SKILL.md'))).toBe(true)
-    expect((await ctx.skills.get('birdcoder-video'))?.content).toContain('# Video Generation')
+    const generation = listed.find(skill => skill.name === 'multimodal-generations')
+    expect(generation?.source).toBe('bundled')
+    expect(generation?.invocation).toEqual({ modelInvocable: true, userInvocable: true })
+    expect(generation?.path?.endsWith(join('assets', 'skills', 'multimodal-generations', 'SKILL.md'))).toBe(true)
+    expect((await ctx.skills.get('multimodal-generations'))?.content).toContain('# Multimodal Generations')
   })
 
   it('shows a minimal agent the global layer but no loader tool', async () => {
@@ -1346,15 +1352,16 @@ describe('a forked session', () => {
     })
     const projection = await ctx.sessionProjections.register(agentPresetProjectionDefinition)
     const inherited = projection.stateOf(parent.agent.session) ?? undefined
-    const child = await ctx.agents.create({
-      sessionId: brandString<SessionId>('preset-fork-child'),
-      seed: [],
-      inheritedEventCount: SessionLogOffset(0),
-      meta: {
+    const data = await ctx.sessionData.create(
+      brandString<SessionId>('preset-fork-child'),
+      {
         parentSession: brandString<SessionId>('preset-fork-parent'),
         isSeeded: true,
         ...inherited === undefined ? {} : { agentPreset: inherited },
       },
+      { seed: [], inheritedEventCount: SessionLogOffset(0) },
+    )
+    const child = await ctx.agents.createFromData(data, {
       setup: agentCtx => ctx.agentPresets.mount(agentCtx, inherited).then(() => undefined),
     })
     try {
@@ -1377,15 +1384,20 @@ describe('a delegated child', () => {
       meta: { agentPreset: 'standard' },
       setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'standard').then(() => undefined),
     })
-    // Exactly what an in-process subagent driver's creation window does.
-    const child = await parent.agent.ctx.agents.create({
-      sessionId: brandString<SessionId>(`preset-child-${seeded}`),
-      meta: { ...childSessionMeta(parent.agent, 1), isSeeded: seeded },
-      ...(seeded ? { seed: [], inheritedEventCount: SessionLogOffset(0) } : {}),
-      setup: (agentCtx) => {
-        return applyChildComposition(agentCtx, parent.agent, {})
-      },
-    })
+    const sessionId = brandString<SessionId>(`preset-child-${seeded}`)
+    const meta = childSessionMeta(parent.agent, 1)
+    const setup = (agentCtx: Context) => applyChildComposition(agentCtx, parent.agent, {})
+    const { agents } = parent.agent.ctx
+    const child = seeded
+      ? await agents.createFromData(
+        await ctx.sessionData.create(
+          sessionId,
+          { ...meta, isSeeded: true },
+          { seed: [], inheritedEventCount: SessionLogOffset(0) },
+        ),
+        { setup },
+      )
+      : await agents.create({ sessionId, meta, setup })
     try {
       expect(await toolNames(ctx, child.agent)).toEqual(await toolNames(ctx, parent.agent))
       // The shipped `standard` preset is the whole coding agent; an empty

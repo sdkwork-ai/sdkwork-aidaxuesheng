@@ -50,6 +50,22 @@
     {
       "path": "packages/experimental/client-ui-forge/src/client/ForgeTab.module.css",
       "reason": "Stylesheet belonging to the fork-added forge files; no upstream counterpart and, like them, currently unimported."
+    },
+    {
+      "path": "apps/desktop/tests/installed-update/network/",
+      "reason": "Operator walkthrough of the same restored network-fault step; the kept installed-update/README.md links it as step 4."
+    },
+    {
+      "path": "packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx",
+      "reason": "Fork built-in Connectors page kept after upstream deleted the standalone page in the Installed Plugins workspace redesign (1cb475cb40); mount.ts still renders it behind the fork's connectors.builtin slot."
+    },
+    {
+      "path": "packages/experimental/client-ui-connectors/src/client/ConnectorsTab.tsx",
+      "reason": "Fork built-in Connectors tab surface kept after upstream replaced the tab with the plugin-manager Connectors section; rewritten over the new controllers while retaining the fork's built-in view, custom-server rows and overlay openers."
+    },
+    {
+      "path": "packages/experimental/client-ui-connectors/src/client/ConnectorsTab.module.css",
+      "reason": "Stylesheet of the fork-kept ConnectorsTab.tsx built-in surface; upstream deleted it together with the tab."
     }
   ],
   "deletedByFork": [
@@ -168,6 +184,106 @@
     {
       "path": "apps/desktop/src/preload-ogb.ts",
       "reason": "Fork retired the embedded OpenMausBot desktop runtime (commit 7849964); upstream still ships this preload. The main process no longer imports it, so the fork re-applies the removal after each sync."
+    },
+    {
+      "path": ".github/workflows/release-publish.yml",
+      "reason": "The fork does not publish packages to npm (965e992151); the whole npm release chain is fork-removed."
+    },
+    {
+      "path": ".github/workflows/release-vendor-publish.yml",
+      "reason": "Part of the removed npm/vendor publication chain."
+    },
+    {
+      "path": "apps/desktop/cli/dsh",
+      "reason": "Replaced by the packaged Electron application identity instead of a CLI shim (ff7c96d869)."
+    },
+    {
+      "path": "apps/desktop/cli/dsh.cmd",
+      "reason": "Windows twin of the same removed CLI shim (ff7c96d869)."
+    },
+    {
+      "path": "apps/web/public/favicon.svg",
+      "reason": "Upstream (fish) artwork; the BirdCoder raster apps/web/public/favicon.png is the only brand source here."
+    },
+    {
+      "path": "apps/web/public/favicon-dark.svg",
+      "reason": "Upstream (fish) artwork; dark-mode icon derives from the same BirdCoder raster."
+    },
+    {
+      "path": "website/public/favicon.svg",
+      "reason": "Upstream artwork; the docs site links the BirdCoder favicon.png."
+    },
+    {
+      "path": "website/public/wordmark.svg",
+      "reason": "Its glyph paths spell the upstream product name; the docs nav lockup is built from the bird mark plus the fork's name as text."
+    },
+    {
+      "path": "apps/desktop/resources/icon.svg",
+      "reason": "Upstream whale designer original; the committed PNG/ICO/ICNS rasters are generated from the BirdCoder favicon instead."
+    },
+    {
+      "path": "apps/desktop/resources/icon-macos.svg",
+      "reason": "Same removed upstream artwork original."
+    },
+    {
+      "path": "apps/desktop/resources/icon-windows.svg",
+      "reason": "Same removed upstream artwork original."
+    },
+    {
+      "path": "docs/postmortem/0003-web-agent-gui-feedback-loop.md",
+      "reason": "Fork renamed this postmortem to 0003-web-agent-gui-sdkwork-feedback-loop.md."
+    },
+    {
+      "path": "docs/postmortem/0003-web-agent-gui-feedback-loop.zh.md",
+      "reason": "Chinese side of the same renamed postmortem."
+    },
+    {
+      "path": "docs/postmortem/0003-web-agent-gui-feedback-loop.i18n.yaml",
+      "reason": "Pairing record of the same renamed postmortem."
+    },
+    {
+      "path": "apps/web/scripts/render-app-icons.ts",
+      "reason": "Added upstream in the 2839c53971 range; renders the upstream whale app-icon set. The fork's manifest declares the single BirdCoder favicon.png instead, so the renderer is fork-removed."
+    },
+    {
+      "path": "apps/web/tests/app-icons.spec.ts",
+      "reason": "Spec of that removed renderer; asserts the upstream icon set the fork does not ship."
+    },
+    {
+      "path": "apps/web/public/apple-touch-icon.png",
+      "reason": "Output of the removed upstream icon renderer (whale); the fork manifest points iOS at the BirdCoder raster."
+    },
+    {
+      "path": "apps/web/public/icon-192.png",
+      "reason": "Output of the removed upstream icon renderer (whale); the fork manifest ships one favicon.png entry."
+    },
+    {
+      "path": "apps/web/public/icon-512.png",
+      "reason": "Output of the removed upstream icon renderer (whale); the fork manifest ships one favicon.png entry."
+    },
+    {
+      "path": "apps/web/public/icon-maskable-512.png",
+      "reason": "Output of the removed upstream icon renderer (whale); the fork manifest declares the BirdCoder raster without a maskable variant."
+    },
+    {
+      "path": ".github/workflows/ci-python.yml",
+      "reason": "Added upstream in the f313e7911b range (CI split into per-platform files). The fork keeps its own single ci.yml targeting the self-hosted sdkwork runner pool, so the split files are fork-removed."
+    },
+    {
+      "path": ".github/workflows/ci-windows.yml",
+      "reason": "Same upstream CI split; fork-removed for the single ci.yml."
+    },
+    {
+      "path": "apps/desktop/.env.macos.example",
+      "reason": "Replaced by the fork's per-deployment environment files (apps/desktop/renderer/assets/.env.<profile>.<environment>), which keep bootstrap credentials in the user-private bundle (62cbdce890b)."
+    },
+    {
+      "path": "apps/desktop/.env.windows.example",
+      "reason": "Same per-deployment replacement as .env.macos.example."
+    },
+    {
+      "path": "apps/desktop/renderer/assets/welcome-brand.svg",
+      "reason": "Upstream welcome-window wordmark (its glyph paths spell the upstream name). The fork renders the BirdCoder raster lockup welcome-bird.png / welcome-bird-2x.png instead (AGENTS.md, \"BirdCoder brand assets\")."
     }
   ],
   "modifiedByFork": [
@@ -226,6 +342,34 @@
     {
       "path": "native/system/test/entry.test.js",
       "reason": "A prior fork commit asserted unconditional `.asar` to `.asar.unpacked` rewriting; upstream's `launcherPath` rewrites only when `process.versions.electron` is defined. The stale seam block is dropped because the archiveFixture loop below covers both the Electron and standalone cases."
+    },
+    {
+      "path": "packages/account/deepseek-chat-import/src/client/ImportSessions.tsx",
+      "reason": "Upstream file adopted wholesale for the 0.3.0-alpha.1 move out of packages/experimental; the fork keeps one documented FORK DIVERGENCE at the `workspace.picker` boundary (shared slot still declares the pre-React-19 `RefObject<HTMLElement>`), so the blob intentionally differs."
+    },
+    {
+      "path": "packages/experimental/exec-host/tsdown.config.ts",
+      "reason": "Upstream's exec-host package (renamed from environment) adopted wholesale; the daemon bundle keeps the fork's `deps.alwaysBundle` spelling because the fork's tsdown build resolves that option, where upstream's text uses `noExternal`."
+    },
+    {
+      "path": "packages/extensions/ui-cordis/README.i18n.yaml",
+      "reason": "Pairing record re-recorded against the fork's own section text: the fork extends the \"How the panel stays current\" paragraph with its failed-read retry, so the section hashes legitimately differ from upstream's."
+    },
+    {
+      "path": "packages/context/file-reference/tsconfig.client.json",
+      "reason": "Fork compiler-leniency override (noCheck and relaxed strict flags) injected into upstream's split Client project config; the fork keeps noCheck on packages whose types still need convergence after upstream sync."
+    },
+    {
+      "path": "packages/context/file-reference/tsconfig.host.json",
+      "reason": "Fork compiler-leniency override (noCheck and relaxed strict flags) injected into upstream's split Host project config for the same reason as the Client project."
+    },
+    {
+      "path": "packages/client/ui-settings-account/tsconfig.client.json",
+      "reason": "Fork compiler-leniency override (noCheck and relaxed strict flags) applied to this upstream Client project config so fork-side account UI edits typecheck through the repo's tsc-compat gate."
+    },
+    {
+      "path": "packages/experimental/client-ui-worktree/tests/worktree-progress.client.spec.tsx",
+      "reason": "Upstream renamed this test from client-ui-forge (d79d4ff08b); the fork's React 19 adaptation (extra click while the restoration card replaces the failed card's buttons) was carried across the rename by git's rename detection and is intentionally kept because the fork pins React 19."
     }
   ]
 }

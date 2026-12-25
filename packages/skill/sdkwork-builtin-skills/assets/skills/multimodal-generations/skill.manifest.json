@@ -1,0 +1,94 @@
+{
+  "requires": [
+    "references/request-contract.md",
+    "references/operations.md",
+    "scripts/run.mjs",
+    "scripts/retrieve.mjs",
+    "scripts/manage.mjs"
+  ],
+  "name": "multimodal-generations",
+  "version": "0.1.0",
+  "scope": "product",
+  "files": [
+    {
+      "path": "references/audio.md",
+      "sha256": "89b94ab888a039aa7adc165654079e4cc7003e71c77207a9dfdd27062fca161c"
+    },
+    {
+      "path": "references/brand-design.md",
+      "sha256": "b9ce92e75ea30b042d981a676899948d67a7efef26c14871e0f4733f4425cfe4"
+    },
+    {
+      "path": "references/brand/brand-full-package.md",
+      "sha256": "b1c8bf92d0d31254f12cea07fb193d3c1ceef0de607d761a4ba1d9d57e2d66b3"
+    },
+    {
+      "path": "references/brand/brand-logo.md",
+      "sha256": "9c21ba4d3ccf3277704d1cfd5eb7f3f266b8182e7fd1239565f6556baae8406e"
+    },
+    {
+      "path": "references/brand/brand-mascot.md",
+      "sha256": "7cbb1ef1fe4f093c55ddbc4985bcc92ec59a05ed0633fcd11da791d1b0f1ec28"
+    },
+    {
+      "path": "references/brand/ip-materials.md",
+      "sha256": "4aac2a034fb34e4088b70d342fe6afd7e99d3e6d2f050d9e09c03a9bbfe1f7f6"
+    },
+    {
+      "path": "references/image.md",
+      "sha256": "3ed1f710809cac81f9c1b4775adb98c61daf559cce3fa85367a1bbe40b414eb5"
+    },
+    {
+      "path": "references/image/ecommerce-detail.md",
+      "sha256": "fa9358369e75981d52ed0d26c766252a1e26aae5f10fa056762d0ad85e76b0d6"
+    },
+    {
+      "path": "references/image/series-consistency.md",
+      "sha256": "2beb32e7270c961dde397c772362496417f08120dd7944a84fbe8ff761119b37"
+    },
+    {
+      "path": "references/operations.md",
+      "sha256": "6a0de5ff4e32a361ae525422dc796bf7bc238acb474139d56c7d1f34389e805c"
+    },
+    {
+      "path": "references/poster.md",
+      "sha256": "fe55a21e985ce032b24e46a041dbf0ef786658a3805faeaeb68af01a64e4bcfe"
+    },
+    {
+      "path": "references/request-contract.md",
+      "sha256": "92ea2cf56d307f0805b21a7d7297ab1503363f312825dfd5ac4a49f331cb6e7c"
+    },
+    {
+      "path": "references/video.md",
+      "sha256": "f5278b191d10a96ead073d0cad35d5a346ac59a7372d45bf8257023362b7e11f"
+    },
+    {
+      "path": "references/video/short-video.md",
+      "sha256": "d64e4fe283a85e2f351285bb5e17fd012ef715354944194950833dd82a055069"
+    },
+    {
+      "path": "scripts/lib/capability-bridge.mjs",
+      "sha256": "5ee5d768e825fc9dcf8d9fcead8e9a1bdcffc7c0ed58f6fd248c910b13a9bab3"
+    },
+    {
+      "path": "scripts/lib/generation-flow.mjs",
+      "sha256": "96dabf229bf29d7515ae503a5ef62936ebb530322f14560dac70b5a018b56686"
+    },
+    {
+      "path": "scripts/manage.mjs",
+      "sha256": "dad6517829006d4c95b457ab78b8388e934cb59a8db08dcdfdd7c26496003047"
+    },
+    {
+      "path": "scripts/retrieve.mjs",
+      "sha256": "4826920855c98b6d996a315a889710bdea3c6b5207ff74aad8f0b75853f1b2fa"
+    },
+    {
+      "path": "scripts/run.mjs",
+      "sha256": "b47c017dcb9c174a7119ed2cdf5d7f0fb8b143eb3d719c76676ada2d2982d11a"
+    },
+    {
+      "path": "SKILL.md",
+      "sha256": "945bab795675b151f2c93b371d864e60ba8ff90c89be1f446281d66c8bdc9613"
+    }
+  ]
+}

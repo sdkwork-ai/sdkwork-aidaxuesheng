@@ -2,61 +2,44 @@
 
 本文件只记录**当前版本**——`##` 标题就是本次发布打的 tag，不累积历史版本条目；往期条目随各自版本的提交保留在 git 历史里（`git log -p CHANGELOG.md`）。Release notes 只取当前版本这一节，不含历史版本。
 
-## 0.3.0-rc.4（2026-12-18）
+## 0.4.0-alpha.1（2026-12-24）
 
-本版把 `deepseek-ai/deepseek-harness` 的 **0.3.0-rc.4 发布工作线**以真实 merge commit（非 squash，上游提交信息与注释原样保留）合入 fork，基底 `d87fa15ef2`（`0.3.0-rc.3` 同步点）→ 上游 tip `9e7a095561`（`0.3.0-rc.4`，73 个提交），合并提交 `171577072f`，相对 fork 父提交 2479 文件变更（+53463 −92287）；根 `package.json` 随上游到 `0.3.0-rc.4`，85 个 fork-only 成员版本同步对齐到 `0.3.0-rc.4`（444 个上游成员随上游到 `0.3.0-rc.4`）。
+本版把上游 `deepseek-ai/deepseek-harness` 从 `0.3.0-rc.4`（`9e7a095561`）同步到 `0.4.0-alpha.1`（`e018ed8b99`，`dsh-v0.4.0-alpha.1`），并在此之上继续合入 `sdkwork-ai/sdkwork-birdcoder2` 至 `b90faa71da`（`birdcoder-v0.4.0-alpha.1`，累计 656 个上游提交），完整保留上游提交历史、提交消息与源码注释；本仓库全部 SDKWork / AI学伴 扩展能力不受合并影响：`ui-sdkwork-*` 客户端组件、`sdkwork-*` Host/Bundle 包、内置插件、IAM/OEM 品牌清单、AI学伴 图标与标语、桌面端打包与发布车道均完整保留。全部 release 成员版本统一为 `0.4.0-alpha.1`。
 
 ### 上游同步要点
 
-* **执行主机策略与允许主机（`dfafee5fa3`、`dc07fc3f13`、`832c0d3a4f`、`f7eb6fa60f`、`15ea6f1ffc`、`4c046f5b77`、`ff7fcc96fe`、`43c7cca3ed`、`a1aeb8c731`、`607efd66ae`、`ddf57c3c1f`、`6fe41798d1`、`4fd1d53ba3`、`f5cd4c0f9d`、`906ca38355`）**：Session 可记录允许使用的执行主机（`tool-exec-host` → `exec-host-policy`），工具调用按允许主机限制并在越界时给出主机提示；子代理在父 Session 的执行主机上启动本地子代理；仅当 Session 位于 worktree 时拒绝其执行主机；执行主机策略文档与生成目录同步更新。
-* **远程工作区文件夹（`a254622122`、`97baf90c63`、`099ca74356`、`1c71852b96`、`f36597a3b1`、`1008a86133`、`7a8ec8a571`）**：侧栏标题栏可添加其他机器上的文件夹，共享地球字形标题动作，连接对话框本地化，失败文件夹与打开尝试保留在添加流程中；`@` 文件候选与 `@` 路径解析按选定执行主机目录读取，`workingDirectory.ensure` 后重新检查执行主机（`0949109fcf`、`92f01b1cc8`、`9f668795a2`、`b5bd03d4f3`）。
-* **Installed Plugins 工作区与 Connectors（`1cb475cb40`、`2c4419408e`、`b51c10f5b3`、`c3c60ebf86`、`0444326488`、`d79ca06d13`、`a272f10ba2`）**：插件管理 Installed 工作区重做并集成 Connectors 分区，My Plugins 侧栏可拖拽至 320px，升级后聚焦新插件并记住导航状态，去掉与全局不一致的拖拽把手描边；连接器新增 Antigravity MCP 导入源与滑块式来源切换，键盘焦点来源按钮保持可见（`64f6161e16`、`549f2b1da8`、`dd89c81370`、`1d94bf13c8`、`da6c682dcf`、`6956e7b674`、`45c7f1cb91`、`8cc60049e7`）。
-* **工具集精简（`cfe24186a1`）**：移除 workflow 与 Ralph 工具（`packages/workflow/*`、`tool-ralph` 整体删除），工具目录与技能文档同步收敛。
-* **共享包编译与类型工程（`6c323533c0`、`c424b200ca`、`20553a6a52`、`a0a5d0b15a`、`a303ddbb7f`、`8de0897840`）**：共享包改为通过各自 Host 与 Client 项目编译（拆分 `tsconfig.host.json` / `tsconfig.client.json`），共享声明与 boot 辅助函数迁移不改编译器项目；API 统一改用声明的服务类型与字面量 bundle 名；会话历史统一经 `session/events` 读取；长注释扫描与模块摘要链接整理。
-* **界面与交互（`7ce6b48f36`、`d79ca06d13`、`0444326488`）**：开启智能体团队协作时模型按钮显示 Team 图标；插件侧栏金色快照与语音输入导航记忆期望刷新。
-* **桌面、发布与 CI（`e8fe7c1f3b`、`61deb21272`、`6468a9c4ae`、`0b0fec5e2e`、`e993e12c6e`、`40a8f420f6`、`22a4c542a4`、`9822a819ba`、`8cf7820f06`、`d775c59e6c`、`8039a8d2a7`、`140960b16a`、`22a53e17f6`、`9e7a095561`）**：Linux AppImage 开启生产构建与渠道发布，补充 Linux 发布预设与网站上传指引；CI 保留待处理的 macOS 桌面与 CUA helper 构建；修复 `@` 引用远程路径、macOS 包队列与插件管理升级跳转；bash 工具回移可选运行时描述；发布 `0.3.0-rc.4`。
+* **LLM 与辅助模型**：`llm-pi-ai` 升级到 pi-ai 1.11.0；`llm-deepseek` 在 finish 块记录响应标识与请求/链路标识；辅助模型支持在 profile YAML 中配置共享与按任务的模型，并新增自动路由预览、按任务隔离的 Loader 行与待定检查共享；标题/翻译等辅助任务默认保持最低 effort。
+* **压缩（compaction）**：检查点改为替换全部已应答历史并引用近期对话，新增 `quotePosition`、`includeFailedToolCalls` 与按单次调用指定预算；摘要请求放不下时缩小后重试、连续失败后暂停；引用块按文本记录工具调用与结果并移到摘要之后。
+* **会话与 Agent Loop**：新增 `agent.wake`、`session/resumeQueue` 与队列恢复动作（InputBar 主继续按钮）；`agent/request-finish` 载荷重构并抽出 `RequestFinishPayload`；会话持久化跳过 `.dsh-mkdir-*` 暂存目录并容忍项目目录消失；工作目录读取改经 Sessions 服务与投影订阅。
+* **客户端与界面**：抽出只读 CodeMirror 的 `ui-code-viewer` 并成为侧栏代码预览唯一实现，统一 diff 高亮与查找/替换行为；PDF 预览改用 PDF.js viewer 组件并新增损坏页提示；`ui-chat` 默认折叠中间回复；插件管理器错误提示与侧栏滚动修复；文档预览包整体重构（`viewer.ts`、`PageNotice`、`WarningNotice`）。
+* **桌面端**：新增凭据文档损坏恢复对话框（以“重置并重启”为主按钮，保留备份、重启后一次性提示）；启动时持久化更新通道并确定默认更新通道；更新 feed 读取重试与发布收尾修复；macOS 安装包只随附目标架构的 CUA helper；Windows ARM64 原生打包与更新车道；`desktopTargetPlatform` 统一目标平台/架构解析；OEM 部署 profile 与 brand manifest 兼容性验证、旧版打包壳的 `brands/` 清单回退。
+* **CUA 与动画提示**：macOS/Windows 支持相对鼠标移动与窗口/系统输入路由，按 provider 启用用户模拟并统计输入量，审批后聚焦/激活目标窗口；窗口边框提示 pill 与 Agent 暂停状态事件、250ms 边框/胶囊调色板渐变、10 秒自动隐藏、紧凑短文案与低断点。
+* **工具与 PTC**：PTC 支持嵌套 sandbox 参数省略与升级继承；移除已废弃的 `agent-tool-presentation` 选择器包；系统提示词工具顺序校验移入服务层；pwsh 与后台任务结果修复。
+* **Review Workbench**：新增独立的 PR/Stack 评审生成、文件夹树、按评审人过滤、连续文件视图与 review-workbench 工作流。
+* **凭据与启动**：`app-boot` 启动要求凭据入口存在；凭据文档拒绝信息不再泄露文档文本；覆盖全部文档恢复分支；fatal recovery 支持凭据文件定位、备份与重置重启。
+* **破坏性变更**：移除子代理结构化输出协议（`subagent`）；移除 `agent-tool-presentation` 包。
+* **CI 与发布**：`master` 校验与定时 standby 演练拆分（新增 `ci-standby.yml`）；桌面发布修复通道支持按目标替换（`repair-targets` / `repair-desktop-runs`）、失败作业重试与绿色通道复用；`oem_domain` 成为显式发布输入；ModelScope 镜像改为显式 opt-in。
 
-### fork 侧保留与适配
+### 上游增量同步（`c8ab552f55` → `b90faa71da`，656 个提交）
 
-* **品牌与 SDKWork 组件完整**：`packages/client/ui-sdkwork-*`、`packages/host/sdkwork-*`、`packages/bundle/sdkwork-*` 等 fork 包零删除（tracked sdkwork 路径 4365 → 4365）；`BirdLogo` / `BirdWordmark` / `LoginPanel` / `boot-brand`、`favicon.png` 派生图标、桌面品牌文案与安装器品牌资产全部保留；`verify` 品牌契约检查通过。
-* **连接器内置视图保留**：上游在 Installed Plugins 重做中删除了独立 `ConnectorPage.tsx`、`ConnectorsTab.tsx`、`ConnectorsTab.module.css`，fork 按 `keptByFork` 决策保留并在新控制器（`CustomServersController`、overlay 打开器、`plugins.section.detail` / `shell.overlay` 注册）之上重写 `ConnectorsTab.tsx`，保留 `connectors.builtin` 槽位、内置连接器页、自定义 server 行与内联编辑器；`ConnectorPage` 仍由 `mount.ts` 在 fork 内置视图下渲染。
-* **模型选择器工厂与 Team 图标并存**：`ModelSelect.tsx` 保留 fork 的 `ModelPicker` 可复用工厂与 `afterModel` / `details` / `detail.flyout` 槽位，同时吸收上游 `conversation.input.model.teamIcon` 扩展（`ModelTeamIconOwner`、`renderTeamIcon`、`teamEnabled` 投影），`ModelSelect` 包装层负责槽位渲染并传给工厂；README 双语同步（fork provider 顺序 + 上游 Team icon 段落）并重录配对。
-* **专家/市场召唤体验（fork 更新）**：专家与专家团召唤 chip 改为渲染在 composer 工具行 `conversation.input.left`（权限控件右侧），新增 `SummonToast` 失败提示、composer 聚焦与召唤写入串行化；`summon-binding.ts`、`ui-sdkwork-experts` / `ui-sdkwork-markets` README 与 `.agents/notes/implemented/feature/2026-11-30-expert-card-summon` 双语说明同步更新；市场团队卡片改用 `summonButton` 样式并补样式回归用例。
-* **工具链与文档（fork 更新）**：pnpm 升级到 `12.29.0`（Dockerfile / Dockerfile.debug 同步），根脚本与依赖收敛、lockfile 刷新；全仓 AGENTS.md 对齐 SDKWORK 租户身份标准 v4；`plugins/dsh-ui-usage-billing` pin 推进到 `9685cac`；`scripts/release/publish.ts` 等发布脚本已回到树中并移出 `deletedByFork`。
-* **冲突与构建适配**：39 个冲突文件逐文件解决——`tsconfig.base.json` 合并 fork 别名与上游 `@deepseek-ai/dsh-host-webserver/types`；`packages/context/file-reference/tsconfig.{host,client}.json` 与 `packages/client/ui-settings-account/tsconfig.client.json` 注入 fork 的 `noCheck` / 宽松编译选项并记入 `modifiedByFork`；`ui-layout` / `ui-workspace` 注释冲突取上游并保留 fork Menu seam 说明；`llm-pi-ai`、`ui-cordis`、`pwsh-local` 等取上游；`scripts/gen-cordis-catalog.ts` 保留 fork SDKWork 条目并移除已删除的 `Workflow*` 条目；`dsh-doc/references/packages.md` 合并上游 `dsh-file-reference-local` 行并去重 fork 行；8 组 `.i18n.yaml` 双语配对按合并后正文重录。
-* **生成物重算**：按合并后源码重跑 `gen-client-catalog`，恢复被上游生成版覆盖的 fork 槽位目录（含 `connectors.builtin`、`conversation.input.model.afterModel/details/detail.flyout` 等，`slot-catalog.ts` +2629 行）；`gen-cordis-catalog`、`gen-cordis-inspect-catalog`、`gen-tool-catalog` 校验通过；清理上游已删除包残留的未跟踪构建目录（`packages/workflow`、`packages/experimental/tool-ralph`、`packages/experimental/tool-exec-host` 仅含 `lib/`、`node_modules/`）。
-* **合并保真修正**：合并提交中误带入的一次性全仓 `npm_config_` → `pnpm_config_` 替换与 `node-half.host.spec.ts` 非空断言清理已还原为上游原文（15 个上游自有文件逐字节对齐上游，修复 `ppnpm_config_` 双前缀错误）；`keptByFork` 补充记录 3 个连接器文件，`modifiedByFork` 补充记录 3 个 tsconfig。
-
-### 合并审计
-
-* **上游保真**：`sync-upstream.sh verify` 第 1/2/3 项通过——本轮 ceiling `9e7a095561` 全部包含（缺失提交 0）、冲突标记与未合并索引 0、相对回滚点删除的 166 个路径无上游仍存在文件；第 4 项上游自有且 fork 本轮未触碰的 24779 个文件中，除 3 个 `modifiedByFork` 豁免的 tsconfig 外全部与上游逐字节一致（修复后由 HEAD 覆盖合并提交）。
-* **fork 侧完整**：`keptByFork` 37 条 / `deletedByFork` 25 条 / `modifiedByFork` 15 条与树一致；品牌契约、sdkwork 路径计数检查通过；上游删除的 3 个连接器文件已记录保留决策。
-* **发布簿记**：根 `package.json` 版本 `0.3.0-rc.4` 与最新上游 tag `dsh-v0.3.0-rc.4` 一致，本 CHANGELOG 仅保留当前版本一节；85 个 fork-only 成员版本对齐到 `0.3.0-rc.4`。
-* **构建与打包修复**：修复合并后 `webserver` / `file-reference` 拆分面引用（14 处 TS6306）、Connectors 内置视图槽位注入类型、模型详情面板测试缺失的 `useProjection`、pnpm 12 双文档 lockfile 解析，以及容器校验中写死的 pnpm 版本；`tsconfig.client.tests.json` 与构建解引用列表恢复一致。
-* **依赖与子模块**：44 个 SDKWork 依赖 pin 与 `agent.workflow.json` ref 均已核对为对应仓库当前 `main` HEAD；`plugins/dsh-better-sidebar` 更新到 `v0.35.1`（`4306b053`），其余子模块已在各自主 `main`。
-* **域名与安装配置**：根级 `.env.cloud.*` / `.env.standalone.*` 的平台网关、应用入口、IM 与 `SDKWORK_APP_DOMAIN` 全部恢复到 `aidaxuesheng.com` 族，Kubernetes values 的 allowedOrigins 同步收敛；端口、数据目录、数据库 profile、API/IAM 端点仍全部通过安装期环境变量覆盖。
-* **本地打包验证**：在 .NET 10 SDK 下完成 Windows x64 未签名 NSIS/zip 打包（`perMachine`、`requireAdministrator`），打包后 CLI/Office/CUA 运行时冒烟通过；`pnpm run build:check`、`typecheck:contracts-ready`、`typecheck:sdkwork-contracts`、`verify-oem-identity`、`verify:container`、`check:client-env`、`check:brand-domains` 均通过。
+* **工作区与会话环境（project-env-model）**：新增 `session-environment` 包，Session 在加入工作区时记录并按 id 跟随环境，`environment/change` 事件按 id 命名环境；工作区改由 id 标识（schedules、webhooks、renames），每个工作区拥有默认环境与资源目录；新增客户端「编辑工作区」对话框（名称与目录），支持按目录查找多个工作区；`workspace-controller` 的 View 同时按环境记录日期。
+* **辅助模型与模型选择**：插件页可配置辅助模型默认项与按任务覆盖，主/辅助模型成对展示、下拉菜单选择并支持按修订保存与加载失败恢复；Host catalog 提供自动辅助选择预览与每个槽位的推理策略；`pickerGroups` 保留提供方声明的 effort 顺序，连接 WebSocket 发送支持二进制载荷。
+* **输出上限与压缩（compaction）**：`fitOutputCap` 下沉到 `LlmRuntime`，请求在窗口内放不下输出上限时调低上限，`max-tokens` 截断补救改在 `agent/request-finish` 判定并去掉 `LlmFailure.cutAtMaxTokens`；输出上限估算函数改为内部实现，调低后的上限随 `max-tokens` 结束原因带出；监听器只处理本实例范围内 Agent 的请求。
+* **Agent / Jobs / Cordis**：新增 jobs 解除挂接生命周期与前台命令隐藏、Session 面板显示任务描述；简化 pause 事件与 `agent/paused`，移除 `agentCarrier` 导出；Cordis 监听器选项改为对象形式并同步 vendored Core，补充升级指南；`subagent` 移除 `parentAgentOptionsForDelegation` 并以 Zod 校验持久化子描述符。
+* **桌面端与 Windows ARM64**：新增 Windows ARM64 原生打包与更新车道，Windows x64/arm64 工作流拆分，按目标架构选择 pnpm 运行时包并限定安装器路径；接受任意 Windows 构建主机，打包前清理全部 CUA helper CPU；显式 `DSH_DESKTOP_TARGET_ARCH` 选择运行时目录。
+* **界面与插件**：`ui-session-panel` 文件夹树末行样式重绘；Forge 以 Git 分支字形绘制分支与 worktree；加号菜单关闭后原位恢复焦点；插件推荐只列出 Plugins 页面实际列出的插件；俄语 UI 文案与插件描述修正。
+* **持久化与文档**：新增 `environment/change`、`max-tokens-lowered-cap` 持久化变更记录与快照，刷新 Session 格式参考类型计数；新增 `v0.4.0-alpha.1` 升级指南与 Web Agent GUI 反馈回路复盘。
+* **Vendor 发布**：cordis 4.2.2-alpha.3、cosmokit 1.10.2-alpha.3 等 19 个 vendored 包发布到 `alpha.3`。
 
 ### 本仓库（sdkwork-aidaxuesheng）本次同步更新
 
-* **同步范围**：本仓库以真实 merge commit `070686078c`（`--no-ff`，非 squash/rebase，双父为本仓库 `20f186f134` 与上游 `c8ab552f55`）合入 `sdkwork-ai/sdkwork-birdcoder2` 的 `0.3.0-rc.4` 线（`e3c52c8458` → `c8ab552f55`，**91 个提交**、**2610 个路径**，含上游对 `deepseek-ai/deepseek-harness` 的 `0.3.0-rc.4` 同步）；上游全部提交、commit message 与源码注释原样进入历史。
-* **本地提交先行**：推送 `9e1f0652d8`（全仓 `AGENTS.md` 对齐 SDKWORK 租户身份标准 v4）与 `20f186f134`（同步 44 个 SDKWork 依赖 pin 与 `agent.workflow.json`，推进 `ds-harness-remote`、`dsh-ui-usage-billing`、`sdkwork-OpenMausBot` 子模块 pin，并为 `ds-harness-remote` 补充 pnpm workspace override 与 lockfile）。
-* **品牌与图标保持本仓库版本**：产品名 **AI学伴**（英文 **AIXueban**）、品牌 key `aidaxuesheng`、桌面 ASCII 身份 `aidaxuesheng`、`BirdLogo` / `BirdWordmark` / `LoginPanel`、`favicon.png` 派生图标、欢迎页与应用内品牌资产、`api.aidaxuesheng.com` 反馈域名全部保持；上游对品牌与 OEM 面的改动未覆盖本仓库。
-* **SDKWork 自定组件完整保留**：`ui-sdkwork-*`、`host/sdkwork-*`、`bundle/sdkwork-*` 等 fork 包零删除；`ui-sdkwork-template-library` 退役、`etc/oem/aidaxuesheng/` 等 anchor `deletedByFork` 决策保持不变，未删除任何 fork 组件或品牌资产。
-* **8 处冲突逐文件解决**：
-  - `package.json`：保留 fork 脚本（`check:release-access-token:require-anchor`、`verify-openmausbot-pin`），同时接受上游对 `purge:latest` / `verify-plugin-entry-exports` 的移除。
-  - `packages/client/ui-sdkwork-feedback/package.json`：保留 `api.aidaxuesheng.com` 反馈域名描述，版本随版本族对齐 `0.3.0-rc.4`。
-  - `apps/desktop-publisher/src/desktop-website-installer.ts`：采用上游 `desktopInstallerFilename`（含 Linux AppImage 与 macOS dmg 映射）与 `contentType`，文件名前缀按本仓库 `resolveBrand().desktop.artifactPrefix` 品牌化，避免上游框架前缀覆盖 fork 安装包命名。
-  - `apps/desktop/packaging/README.i18n.yaml`：按合并后的双语 README 重录配对记录。
-  - `packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`：保留 fork 的 `connectors.actions` / `connectors.builtin` 等槽位并按合并后源码重新生成目录。
-  - `pnpm-lock.yaml`：基于合并后的 `pnpm-workspace.yaml` 与各 `package.json`，使用仓库既有 pnpm 12.29.0 重新生成。
-  - `.sdkwork/upstream-sync-anchor.json`：保留本仓库面向 `sdkwork-birdcoder2` 的 `keptByFork` / `deletedByFork` / `modifiedByFork` 裁决清单，并在校验通过后把 anchor 推进到 `c8ab552f55` / `birdcoder-v0.3.0-rc.4`。
-  - `CHANGELOG.md`：只保留当前版本 `0.3.0-rc.4` 一节，同步上游当前版更新并补充本仓库更新总结，不叠加历史版本。
-* **同步复核（2026-12-18）**：`scripts/sync-upstream.sh verify` 全项通过——上游 ceiling `c8ab552f55` 全部包含（缺失 0）；冲突标记与未合并索引 0；删除审计 166 个路径中无上游仍存在文件被误删；上游自有且本仓库未触碰的 **30782** 个文件逐字节一致（diverged 0）；品牌契约通过（`FishLogo` 仅存于 `ui-primitives`、`BirdLogo` 消费者 11、`BirdWordmark` 官方名称槽 1、桌面窗口图标 3、桌面文案无上游名）；tracked SDKWork 路径 4444 → 4448 未缩减；OEM 品牌身份、域名族、部署绑定、拓扑 env 与客户端 env 门禁全部通过；anchor 推进到 `c8ab552f55` / `birdcoder-v0.3.0-rc.4`，并打本地同步标签 `sync/upstream-c8ab552-20261218`。
-* **校验说明**：合并基线的类型与打包债务已在本次发布修复中收敛；本地 Windows x64 安装包、构建检查与发布门禁通过，其余平台由 tag 工作流验证。
-
-### 本次重打包与发布修复（2026-12-19）
-
-* **依赖与子模块对齐 main**：将 `scripts/sdkwork-sources.manifest.json` 与 `agent.workflow.json` 的 44 个 SDKWork 依赖 pin 更新为各仓库当前 `main` HEAD（本地开发继续通过 `pnpm-workspace.yaml` 的 `../sdkwork-*` 相对路径解析，CI/发布由 `setup-sdkwork-siblings` 按 pin 以 git 仓库方式检出）；4 个插件子模块推进到各自主 `main`（`ds-harness-remote` → `59444b52`、`dsh-ui-usage-billing` → `8ca26b1`、`sdkwork-OpenMausBot` → `f451482`、`dsh-better-sidebar` → `4306b053`）。修复 2026-12-19 推送因 `plugins/ds-harness-remote` 子模块指针回退导致的 `ERR_PNPM_OUTDATED_LOCKFILE`（依赖声明与 workspace override / lockfile 不一致），`pnpm install --frozen-lockfile` 恢复通过。
-* **安装期配置**：容器与 Compose 部署继续通过环境变量在安装时自定义监听端口与宿主映射（`DSH_WEB_HOST`、`DSH_WEB_PORT`、`DSH_PUBLISH_HOST`、`DSH_PUBLISH_PORT`）、数据与工作区目录（`DSH_DATA_DIR`、`DSH_WORKSPACE_DIR`）、数据库 profile（`SDKWORK_OEM_DATABASE_PROFILE_REF`）、平台/IAM 端点、CORS 与可信主机；`verify:container` 门禁覆盖这些可覆盖项。数据库连接串与 Redis 归属前置的 SDKWork webserver，本镜像不持有其凭据。
-* **发布重打包**：从 `main` 对 `sdkwork-aidaxuesheng-v0.3.0-rc.4` 重新打包六个桌面平台与双架构容器镜像/部署包；成功通道复用已有产物，失败通道逐个修复后重新发布 GitHub Release，CHANGELOG 仅保留当前 `0.3.0-rc.4` 版本一节。
+* **同步范围**：以真实 merge commit（非 squash/rebase，双父为本仓库 `bc1e431769` 与上游 `b90faa71da`）合入 `sdkwork-ai/sdkwork-birdcoder2` 的 `c8ab552f55` → `b90faa71da` 全部 **656 个提交**、**3915 个变更路径**；上游全部提交消息与源码注释原样进入历史。
+* **品牌与 SDKWork 组件完整保留**：产品名 **AI学伴**（英文 **AIXueban**）、品牌 key `aidaxuesheng`、桌面 ASCII 身份 `aidaxuesheng` / `com.aidaxuesheng.app`、`BirdLogo` / `BirdWordmark` / `LoginPanel` / `favicon.png` 派生图标、欢迎页与应用内品牌资产、`api.aidaxuesheng.com` 反馈域名、`aidaxuesheng.com` 域名族全部保持；`ui-sdkwork-*`、`host/sdkwork-*`、`bundle/sdkwork-*` 等 fork 组件零删除；`keptByFork` / `deletedByFork` / `modifiedByFork` 裁决清单随合并结果更新。
+* **55 处冲突逐文件双向合并**：
+  - 桌面品牌与 OEM 面（`src/main.ts`、`src/locale.ts`、`src/brand.ts`、`electron-builder-config.mjs`、`brand-manifest.mjs/.d.mts`、`generate-installer-brand.mjs`、`package-target.ts`、`desktop-upload-plan.ts`、`desktop-build-version-discovery.ts`、`desktop-package-environment.mjs`、`prepare-runtime-patches.ts`、`retain-desktop-ci.ts`）：保留 AI学伴 品牌、本地化应用名、端口块、发布包前缀与 OEM 上下文，同时吸收上游凭据文档恢复、默认更新通道、`desktopUpdateWarning`、`desktopTargetPlatform`、嵌入式品牌清单回退、OEM profile 校验与旧版 `brands/` 清单兼容能力。
+  - 发布与 CI（`.github/workflows/container-release.yml`、`desktop-package-target.yml`、`scripts/release/verify-container.ts`、`scripts/desktop-release-workflow.spec.ts`、`scripts/modelscope-sync-workflow.spec.ts`、`Dockerfile`、`Dockerfile.debug`）：保留本仓库的 `release-tag` 与绿色通道复用修复逻辑，同时吸收上游 `oem_domain`、`repair-targets`、`repair-desktop-runs`、按目标替换与 ModelScope opt-in；保留 pnpm 12 安装期配置与动态 `packageManager` 校验。
+  - fork 组件与配置（`CollectionsPage.tsx`、`ui-sdkwork-feedback/package.json`、`team-subscription-port.ts`、`client-ui-connectors/mount.ts`、`client-ui-forge/package.json`、`tool-schedule/package.json`、`tsconfig.client.tests.json`、`ui-conversation/locales.ts`）：保留 fork 行为与品牌文案，同时吸收上游 `filtering`/`availableTags`、新版 seat policy 错误提示、目标类型与依赖增量。
+  - 依赖与 pin（`agent.workflow.json`、`scripts/sdkwork-sources.manifest.json`、`pnpm-lock.yaml`、`plugins/dsh-better-sidebar`）：采用上游最新 SDKWork 依赖 pin 与子模块指针 `aab98218`，保留本仓库 `app.name` / `repository` / `artifactPrefix`；以合并后的 workspace 重新生成 `pnpm-lock.yaml`。
+  - 文档与双语配对：保留本仓库品牌描述与域名，吸收上游 OEM 域选择与 Windows ARM64 说明，按合并后正文重录 4 组 `.i18n.yaml` 配对记录。
+* **同步锚点**：上游同步锚点推进到 `b90faa71da`（最新上游 tag `birdcoder-v0.4.0-alpha.1`）；本 CHANGELOG 仅保留当前版本 `0.4.0-alpha.1` 一节，不叠加历史版本。
+* **校验说明**：优先保证上游代码与 fork 功能完整合入，编译与测试差异在合并完成后按既有迭代流程收敛。

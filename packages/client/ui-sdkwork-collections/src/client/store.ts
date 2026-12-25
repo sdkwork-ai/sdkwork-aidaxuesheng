@@ -12,8 +12,10 @@
 import type {
   CollectionKind,
   CollectionItemView,
+  CollectionTagCountView,
   CollectionsPort,
 } from './collectionsPort.ts'
+import { normalizeTagToken, normalizeTagTokens } from './tagModel.ts'
 
 /** Active category facet in the left column. */
 export type CollectionFacet = 'all' | 'recent' | CollectionKind
@@ -26,6 +28,10 @@ export interface CollectionsSnapshot {
   facet: CollectionFacet
   /** Free-text query. */
   query: string
+  /** Active tag filter; listed items must carry every selected tag. */
+  selectedTags: readonly string[]
+  /** The caller's tags with usage counts, for filtering and picking. */
+  availableTags: readonly CollectionTagCountView[]
   /** Whether a first page is in flight. */
   loading: boolean
   /** Whether a further page is being appended. */
@@ -36,6 +42,11 @@ export interface CollectionsSnapshot {
   page: number
   /** Load failure text, when the last load failed. */
   error: string | undefined
+  /**
+   * Append failure text, kept apart from `error` so a failed next page keeps
+   * the rows already on screen and offers a retry in the list footer.
+   */
+  loadMoreError: string | undefined
   /** Currently open item id. */
   openId: string | undefined
   /** Ids saved during this session, so the message action can paint saved state. */
@@ -66,6 +77,12 @@ export interface CollectionsActions {
   setFacet(facet: CollectionFacet): Promise<void>
   /** Replace the query and reload. */
   setQuery(query: string): Promise<void>
+  /** Replace the active tag filter and reload. */
+  setSelectedTags(tags: readonly string[]): Promise<void>
+  /** Add one tag to the filter, or remove it when already selected. */
+  toggleTag(tag: string): Promise<void>
+  /** Drop every active tag filter and reload. */
+  clearTags(): Promise<void>
   /** Load the first page for the current facet and query. */
   reload(): Promise<void>
   /** Append the next page. */
@@ -123,6 +140,8 @@ export interface CreateItemInput {
   mimeType?: string
   /** Payload size in bytes when known. */
   sizeBytes?: number
+  /** User-assigned grouping tags. */
+  tags?: string[]
 }
 
 /** Editable fields of a collection item. */
@@ -131,6 +150,8 @@ export interface UpdateItemPatch {
   title: string
   /** Replacement body text; omitted for kinds that store no text. */
   textContent?: string
+  /** Replacement tag set; an empty list clears every tag. */
+  tags?: string[]
 }
 
 /** Payload for capturing a conversation message. */
@@ -201,11 +222,14 @@ export function createCollectionsStore(options: { port: CollectionsPort }): Coll
     items: [],
     facet: 'all',
     query: '',
+    selectedTags: [],
+    availableTags: [],
     loading: false,
     loadingMore: false,
     hasMore: false,
     page: 0,
     error: undefined,
+    loadMoreError: undefined,
     openId: undefined,
     savedIds: new Set(),
     showInComposer: readComposerPreference(),
@@ -214,6 +238,10 @@ export function createCollectionsStore(options: { port: CollectionsPort }): Coll
   const listeners = new Set<() => void>()
   /** Monotonic identity so a repeated notice restarts its banner. */
   let noticeSeq = 0
+  /** Last-issued list generation; older responses are discarded. */
+  let listGeneration = 0
+  /** Last-issued tag-count generation; older counts are discarded. */
+  let tagsGeneration = 0
 
   /**
    * Publish a partial snapshot change.
@@ -241,29 +269,73 @@ export function createCollectionsStore(options: { port: CollectionsPort }): Coll
     error instanceof Error && error.message !== '' ? error.message : 'collections request failed'
 
   /**
-   * Load the first page for the current facet and query.
+   * Whether a freshly captured item belongs in the currently filtered list.
+   * @param item - item just stored.
+   * @returns `true` when the facet kind and every selected tag match.
+   */
+  const matchesFilter = (item: CollectionItemView): boolean => {
+    const kind = kindOf(snapshot.facet)
+    if (kind !== undefined && kind !== item.kind) return false
+    if (!snapshot.selectedTags.every(tag => item.tags.includes(tag))) return false
+    const needle = snapshot.query.trim().toLowerCase()
+    if (needle === '') return true
+    return item.title.toLowerCase().includes(needle)
+      || (item.textContent?.toLowerCase().includes(needle) ?? false)
+  }
+
+  /**
+   * Refresh the caller's tag counts. A failure keeps the previous counts:
+   * tag affordances degrade to the last known set instead of failing the
+   * whole page, whose own listing already reports load failures.
+   */
+  const refreshTags = async (): Promise<void> => {
+    const generation = ++tagsGeneration
+    try {
+      const availableTags = await port.listTags()
+      if (generation !== tagsGeneration) return
+      publish({ availableTags })
+    } catch {
+      // Counts stay at their last known value; the next reload retries.
+    }
+  }
+
+  /**
+   * Load the first page for the current facet, query and selected tags.
    * @param signal - optional cancellation signal.
    */
   const loadFirstPage = async (signal?: AbortSignal): Promise<void> => {
-    publish({ loading: true, error: undefined })
+    const generation = ++listGeneration
+    // A new filter makes the previous page cursor meaningless, so the footer
+    // disappears and any earlier append failure is cleared before the read.
+    publish({
+      loading: true,
+      loadingMore: false,
+      error: undefined,
+      loadMoreError: undefined,
+      hasMore: false,
+    })
     try {
       const page = await port.list(
         {
           ...(kindOf(snapshot.facet) === undefined ? {} : { kind: kindOf(snapshot.facet) }),
+          ...(snapshot.selectedTags.length === 0 ? {} : { tags: [...snapshot.selectedTags] }),
           ...(snapshot.query === '' ? {} : { q: snapshot.query }),
           page: 1,
           pageSize: PAGE_SIZE,
         },
         signal,
       )
+      if (generation !== listGeneration) return
       publish({
         items: page.items,
         page: 1,
         hasMore: page.hasMore,
         loading: false,
         error: undefined,
+        loadMoreError: undefined,
       })
     } catch (error) {
+      if (generation !== listGeneration) return
       publish({ loading: false, error: errorText(error) })
     }
   }
@@ -281,29 +353,65 @@ export function createCollectionsStore(options: { port: CollectionsPort }): Coll
       await loadFirstPage()
     },
 
-    async reload() {
+    async setSelectedTags(tags) {
+      const next = normalizeTagTokens(tags)
+      const unchanged =
+        next.length === snapshot.selectedTags.length
+        && next.every(tag => snapshot.selectedTags.includes(tag))
+      if (unchanged) return
+      publish({ selectedTags: next, openId: undefined })
       await loadFirstPage()
+    },
+
+    async toggleTag(tag) {
+      const token = normalizeTagToken(tag)
+      if (token === '') return
+      const selectedTags = snapshot.selectedTags.includes(token)
+        ? snapshot.selectedTags.filter(selected => selected !== token)
+        : [...snapshot.selectedTags, token]
+      publish({ selectedTags, openId: undefined })
+      await loadFirstPage()
+    },
+
+    async clearTags() {
+      if (snapshot.selectedTags.length === 0) return
+      publish({ selectedTags: [], openId: undefined })
+      await loadFirstPage()
+    },
+
+    async reload() {
+      await Promise.all([loadFirstPage(), refreshTags()])
     },
 
     async loadMore() {
       if (snapshot.loading || snapshot.loadingMore || !snapshot.hasMore) return
+      const generation = listGeneration
       const nextPage = snapshot.page + 1
-      publish({ loadingMore: true })
+      publish({ loadingMore: true, loadMoreError: undefined })
       try {
         const page = await port.list({
           ...(kindOf(snapshot.facet) === undefined ? {} : { kind: kindOf(snapshot.facet) }),
+          ...(snapshot.selectedTags.length === 0 ? {} : { tags: [...snapshot.selectedTags] }),
           ...(snapshot.query === '' ? {} : { q: snapshot.query }),
           page: nextPage,
           pageSize: PAGE_SIZE,
         })
+        if (generation !== listGeneration) return
+        // Offset paging can repeat rows when items are created or removed while
+        // the reader scrolls. Append only ids not already loaded, and stop when
+        // a page brings nothing new so the sentinel cannot request it forever.
+        const known = new Set(snapshot.items.map(item => item.id))
+        const fresh = page.items.filter(item => !known.has(item.id))
         publish({
-          items: [...snapshot.items, ...page.items],
+          items: fresh.length === 0 ? snapshot.items : [...snapshot.items, ...fresh],
           page: nextPage,
-          hasMore: page.hasMore,
+          hasMore: page.hasMore && fresh.length > 0,
           loadingMore: false,
+          loadMoreError: undefined,
         })
       } catch (error) {
-        publish({ loadingMore: false, error: errorText(error) })
+        if (generation !== listGeneration) return
+        publish({ loadingMore: false, loadMoreError: errorText(error) })
       }
     },
 
@@ -319,9 +427,17 @@ export function createCollectionsStore(options: { port: CollectionsPort }): Coll
       const updated = await port.update(itemId, {
         title: patch.title,
         ...(patch.textContent === undefined ? {} : { textContent: patch.textContent }),
+        ...(patch.tags === undefined ? {} : { tags: normalizeTagTokens(patch.tags) }),
         expectedVersion: current.version,
       })
-      publish({ items: snapshot.items.map(item => (item.id === itemId ? updated : item)) })
+      const visible = matchesFilter(updated)
+      publish({
+        items: visible
+          ? snapshot.items.map(item => (item.id === itemId ? updated : item))
+          : snapshot.items.filter(item => item.id !== itemId),
+        ...(visible || snapshot.openId !== itemId ? {} : { openId: undefined }),
+      })
+      await refreshTags()
       return updated
     },
 
@@ -335,6 +451,7 @@ export function createCollectionsStore(options: { port: CollectionsPort }): Coll
         savedIds,
         openId: snapshot.openId === itemId ? undefined : snapshot.openId,
       })
+      await refreshTags()
     },
 
     async saveMessage(input) {
@@ -353,9 +470,8 @@ export function createCollectionsStore(options: { port: CollectionsPort }): Coll
       // A capture made while the list shows the matching facet appears at once.
       // Re-saving the same message returns the item already on screen, so the
       // row is replaced in place rather than prepended a second time.
-      const kindMatches = kindOf(snapshot.facet) === undefined || kindOf(snapshot.facet) === item.kind
       const known = snapshot.items.some(existing => existing.id === item.id)
-      const items = !kindMatches
+      const items = !matchesFilter(item)
         ? snapshot.items
         : known
           ? snapshot.items.map(existing => (existing.id === item.id ? item : existing))
@@ -375,15 +491,17 @@ export function createCollectionsStore(options: { port: CollectionsPort }): Coll
         ...(input.driveSpaceId === undefined ? {} : { driveSpaceId: input.driveSpaceId }),
         ...(input.mimeType === undefined ? {} : { mimeType: input.mimeType }),
         ...(input.sizeBytes === undefined ? {} : { sizeBytes: input.sizeBytes }),
+        ...(input.tags === undefined ? {} : { tags: normalizeTagTokens(input.tags) }),
       })
-      const kindMatches = kindOf(snapshot.facet) === undefined || kindOf(snapshot.facet) === item.kind
       const known = snapshot.items.some(existing => existing.id === item.id)
-      const items = !kindMatches
+      const visible = matchesFilter(item)
+      const items = !visible
         ? snapshot.items
         : known
           ? snapshot.items.map(existing => (existing.id === item.id ? item : existing))
           : [item, ...snapshot.items]
-      publish({ items, openId: item.id })
+      publish({ items, ...(visible ? { openId: item.id } : {}) })
+      await refreshTags()
       return item
     },
 

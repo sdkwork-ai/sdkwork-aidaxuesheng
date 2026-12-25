@@ -32,6 +32,11 @@
     {
       "path": "../store"
     },
+    // FORK: omitted ui-model-selection project reference to avoid a cycle
+    // (ui-model-selection -> ui-sdkwork-iam -> ui-settings-models); the source
+    // imports still resolve through the base paths / workspace exports.
+
+    { "path": "../ui-plugin-manager/tsconfig.client.json" },
     {
       "path": "../ui-primitives"
     },
@@ -46,6 +51,9 @@
     },
     {
       "path": "../../api/remotes/tsconfig.client.json"
+    },
+    {
+      "path": "../../api/settings-controller"
     },
     {
       "path": "../product-analytics/tsconfig.client.json"

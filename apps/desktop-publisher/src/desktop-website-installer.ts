@@ -49,6 +49,7 @@ export async function prepareWebsiteInstaller(directory: string, manifest: Deskt
     /^deepseek-harness-/u, `${resolveBrand(process.env).desktop.artifactPrefix}-`)
   const contentType = {
     'linux-x64': 'application/octet-stream',
+    'win-arm64': 'application/vnd.microsoft.portable-executable',
     'win-x64': 'application/vnd.microsoft.portable-executable',
     'mac-arm64': 'application/x-apple-diskimage',
     'mac-x64': 'application/x-apple-diskimage',

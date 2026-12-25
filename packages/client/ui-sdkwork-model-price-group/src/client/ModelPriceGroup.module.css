@@ -2,6 +2,7 @@
 
 .summary {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
   box-sizing: border-box;
@@ -31,35 +32,47 @@
 }
 
 .summaryLabel {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
+/* The label grows into the free space, so this value cell and the chevron
+   after it sit at the row's trailing edge. The cell is capped at 60% of the
+   row and the group name inside it is the only part that shrinks, so a long
+   name ellipsizes on one line while the multiplier and chevron stay put. */
 .summaryValue {
-  flex: none;
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   max-width: 60%;
-  overflow: hidden;
   color: var(--dsw-alias-label-tertiary);
-  white-space: nowrap;
-  text-align: end;
+}
+
+.summaryGroup {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The 倍率 rides directly behind the group name, as a lighter trailing token:
    it qualifies that name rather than competing with it. */
 .summaryMultiplier {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: inherit;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .chevron {
-  flex: none;
+  flex: 0 0 12px;
   width: 12px;
   height: 12px;
   color: var(--dsw-alias-label-tertiary);

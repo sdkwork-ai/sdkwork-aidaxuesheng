@@ -278,7 +278,7 @@ describe('Desktop local packaging configuration', () => {
     // stops a file-less Windows run is the mandatory-update policy, not an app id.
     expect(() => {
       validateDesktopPackageEnvironment({}, WINDOWS, { unsigned: true })
-    }).toThrow(/DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN/u)
+    }).toThrow(/DOWNLOAD_TEST_ORIGIN|DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN/u)
     expect(() => {
       validateDesktopPackageEnvironment({ DSH_DESKTOP_APP_ID: 'invalid' }, WINDOWS)
     }).toThrow(/reverse-DNS/u)

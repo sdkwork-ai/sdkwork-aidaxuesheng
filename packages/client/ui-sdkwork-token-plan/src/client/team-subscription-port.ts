@@ -23,6 +23,7 @@ import type { AuthTokenManager } from '@sdkwork/sdk-common'
 import {
   normalizeSdkworkTeamError,
   parseOwnMemberships,
+  SdkworkTeamSubscriptionError,
   readSdkworkTeamPackageNumericId,
   type SdkworkTeamCheckoutInput,
   type SdkworkTeamCheckoutPayment,
@@ -393,15 +394,20 @@ export function createTokenPlanTeamSubscriptionPort(
     async updateSeatPolicy(
       policy: SdkworkTeamSeatPolicyInput,
     ): Promise<SdkworkTeamSubscriptionOverview> {
-      // The generated command accepts only `strict`: `flex_overflow` is a legacy
-      // readable value on existing subscriptions and cannot be enabled again.
+      // The update command accepts only `strict`. `flex_overflow` stays readable
+      // on existing rows but may not be enabled again, so refuse it here rather
+      // than send a request the membership service answers with
+      // `invalid_seat_policy`.
       if (policy.seatPolicy !== 'strict') {
-        throw new Error('team seat policy updates accept only strict; flex_overflow is legacy and read-only')
+        throw new SdkworkTeamSubscriptionError(
+          'unknown',
+          `Team seat policy ${policy.seatPolicy} is read-only; only strict may be enabled`,
+        )
       }
       try {
         return await memberships().teamSeats.policy.update({
           autoAssignSeat: policy.autoAssignSeat,
-          seatPolicy: 'strict',
+          seatPolicy: policy.seatPolicy,
         })
       } catch (error) {
         throw normalizeSdkworkTeamError(error)

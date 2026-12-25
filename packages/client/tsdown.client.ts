@@ -116,7 +116,6 @@ function compiledClientStyle(
  * contract can be tested — and exercised in a real browser — without loading
  * the bundler.
  */
-
 export {
   EMBEDDED_APP_CSS_LAYER,
   EMBEDDED_APP_LAYER_ORDER,
@@ -125,8 +124,7 @@ export {
   scopeStyleSheetUtilities,
   type EmbeddedAppStyleOptions,
 } from './embedded-app-styles.ts'
-export const INLINE_SAFE = /^(?:@deepseek-ai\/dsh-(?:brand|deque|error|file-reference|fs-patch|host-apiproxy|llm|official-bundles|output-retention|session|session-reference|tools|typert-protocol|util-code-language|util-crypto|util-text-search|util-time|util-values|util-workspace-path)(?:\/|$)|@deepseek-ai\/dsh-client-sdkwork-office(?:\/|$)|@deepseek-ai\/dsh-util-file-drag$|@deepseek-ai\/dsh-token-meter\/client$|@deepseek-ai\/dsh-commands\/builtin$|@deepseek-ai\/dsh-native-command\/types$|@deepseek-ai\/dsh-host-open-in-app\/shared$|@deepseek-ai\/dsh-sdkwork-skillhub\/shared$|@deepseek-ai\/dsh-plugin-manager\/(?:grammar|registry|source)$|@deepseek-ai\/dsh-plugin-market-index\/source$|@deepseek-ai\/dsh-agent-preset-registry\/display$|@deepseek-ai\/dsh-api-workspace-controller\/default-workspace$|@deepseek-ai\/dsh-api-session-controller\/client\/directories$|@deepseek-ai\/dsh-spill-policy\/notice$)/
-
+export const INLINE_SAFE = /^(?:@deepseek-ai\/dsh-(?:file-reference|fs-patch|host-apiproxy|session|llm|tools|brand|error|official-bundles|deque|output-retention|typert-protocol|util-code-language|util-crypto|util-text-search|util-time|util-values|util-workspace-path)(?:\/|$)|@deepseek-ai\/dsh-client-sdkwork-office(?:\/|$)|@deepseek-ai\/dsh-util-file-drag$|@deepseek-ai\/dsh-token-meter\/client$|@deepseek-ai\/dsh-commands\/builtin$|@deepseek-ai\/dsh-native-command\/types$|@deepseek-ai\/dsh-host-open-in-app\/shared$|@deepseek-ai\/dsh-sdkwork-skillhub\/shared$|@deepseek-ai\/dsh-plugin-manager\/(?:catalog|grammar|registry|source)$|@deepseek-ai\/dsh-session-reference\/grammar$|@deepseek-ai\/dsh-plugin-market-index\/source$|@deepseek-ai\/dsh-api-session-controller\/client\/directories$|@deepseek-ai\/dsh-agent-preset-registry\/display$|@deepseek-ai\/dsh-api-workspace-controller\/default-workspace$|@deepseek-ai\/dsh-spill-policy\/notice$)/
 
 /**
  * Vendored framework libraries: rescoped into @deepseek-ai, so the gate below
@@ -193,8 +191,12 @@ function sdkworkSourceAliases(): Record<string, string> {
   const aliases: Record<string, string> = {}
   for (const [specifier, targets] of Object.entries(baseConfig.compilerOptions?.paths ?? {})) {
     if (!specifier.startsWith('@sdkwork/') || specifier.endsWith('/*')) continue
-    const target = targets[0]
-    if (typeof target !== 'string') continue
+    // A specifier may list a local pinned copy before its ../sdkwork-* sibling
+    // fallback; pick the first path that actually exists so a fresh CI clone
+    // resolves the relative sibling while a local checkout can pin around
+    // sibling drift without editing any other checkout.
+    const target = targets.find(candidate => existsSync(resolvePath(REPOSITORY_ROOT, candidate)))
+    if (target === undefined) continue
     aliases[specifier] = resolvePath(REPOSITORY_ROOT, target)
   }
   // ui-sdkwork-token-plan imports three ui-pc-react subpaths whose package

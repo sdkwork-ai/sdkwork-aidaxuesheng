@@ -110,6 +110,7 @@ describe('ModelScope mirror', () => {
     const sync = job(workflow, 'sync')
     expect(sync.if).toContain("vars.MODELSCOPE_SYNC_ENABLED != 'false'")
     expect(sync.if).toContain("needs.credential.outputs.configured == 'true'")
+    expect(sync.environment).toBe('oem-${{ inputs.oem_domain }}')
     expect(sync['runs-on']).toContain('MODELSCOPE_SYNC_RUNNER')
     expect(sync['timeout-minutes']).toBe(120)
     const steps = sync.steps ?? []

@@ -20,13 +20,18 @@ on:
         description: Tag to publish for a repair dispatch from the default branch
         required: false
         type: string
-      # Repair path for a tag run where one or more packaging lanes failed:
-      # reuse every successful artifact from the base run and replace only the
-      # failed lanes' artifacts, so a green lane is never rebuilt. Base run and
-      # replacements must be supplied together; ordinary tag pushes leave them
-      # empty and package all lanes exactly as before. Upstream's
-      # `repair-desktop-run` form (one run supplying all six dsh-desktop-*
-      # lanes) is accepted and mapped onto those artifact/run pairs.
+      # Repair path for a tag run where some packaging lanes failed: reuse
+      # every successful artifact from one run and replace only the repaired
+      # lanes from another, so a green lane is never rebuilt. Two forms:
+      #   - repair-base-run + repair-mac-x64-run  (single-lane, legacy)
+      #   - repair-base-run + repair-desktop-run [+ repair-targets]
+      #     (replace only the listed desktop targets, or all six when
+      #     repair-targets is empty; every other green desktop lane and all
+      #     container + deployment artifacts come from repair-base-run)
+      #   - repair-base-run + repair-desktop-runs
+      #     (per-target replacement runs as runId:target+target,..., so a lane
+      #     whose runner was cancelled can still reuse its earlier green artifact)
+      # They are mapped onto this fork's artifact/run pair inputs below.
       repair-base-run:
         description: Run id whose successful artifacts are reused as the base
         required: false
@@ -58,8 +63,22 @@ on:
         required: false
         type: string
       repair-desktop-run:
-        description: Run id providing replacement dsh-desktop-* artifacts for all six desktop lanes
+        description: Run id providing replacement dsh-desktop-* artifacts for repaired desktop lanes
         required: false
+        type: string
+      repair-desktop-runs:
+        description: 'Per-target replacement runs as runId:target+target,... (overrides repair-desktop-run and repair-targets)'
+        required: false
+        type: string
+        default: ''
+      repair-targets:
+        description: Comma-separated desktop target ids to replace from repair-desktop-run (empty replaces all six for backward compatibility)
+        required: false
+        type: string
+        default: ''
+      oem_domain:
+        description: Explicit OEM domain selected for this release build (required; never a catalog default)
+        required: true
         type: string
 
 permissions:
@@ -85,6 +104,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
+      release-tag: ${{ steps.version.outputs.release-tag }}
+      oem-domain: ${{ steps.version.outputs.oem-domain }}
       tag: ${{ steps.version.outputs.tag }}
       prefix: ${{ steps.brand.outputs.prefix }}
       repair: ${{ steps.version.outputs.repair }}
@@ -104,6 +125,7 @@ jobs:
         env:
           DISPATCH_VERSION: ${{ inputs.version }}
           DISPATCH_RELEASE_TAG: ${{ inputs.release-tag }}
+          OEM_DOMAIN: ${{ inputs.oem_domain }}
           REPAIR_BASE_RUN: ${{ inputs.repair-base-run }}
           REPAIR_ARTIFACTS: ${{ inputs.repair-artifacts }}
           REPAIR_RUNS: ${{ inputs.repair-runs }}
@@ -111,8 +133,21 @@ jobs:
           REPAIR_REBUILD_DESKTOP: ${{ inputs.repair-rebuild-desktop }}
           REPAIR_REBUILD_CONTAINER_IMAGE: ${{ inputs.repair-rebuild-container-image }}
           REPAIR_DESKTOP_RUN: ${{ inputs.repair-desktop-run }}
+          REPAIR_DESKTOP_RUNS: ${{ inputs.repair-desktop-runs }}
+          REPAIR_TARGETS: ${{ inputs.repair-targets }}
         run: |
           set -euo pipefail
+          # A tag push carries no dispatch inputs, so the repository's own
+          # catalog default binding names the release domain; an explicit
+          # dispatch input must still be present for every other event.
+          if [[ -z "$OEM_DOMAIN" && "$GITHUB_EVENT_NAME" == push ]]; then
+            OEM_DOMAIN="$(node --input-type=module -e "import { readFileSync } from 'node:fs'; const catalog = JSON.parse(readFileSync('etc/oem/oem.catalog.json', 'utf8')); const binding = JSON.parse(readFileSync('etc/oem/' + catalog.oems[catalog.default].binding, 'utf8')); process.stdout.write(String(binding.brand?.primaryDomain ?? ''))")"
+          fi
+          if [[ -z "$OEM_DOMAIN" ]]; then
+            echo "oem_domain input is required for an OEM-hosting release lane; pass the selected OEM domain explicitly" >&2
+            exit 1
+          fi
+          echo "oem-domain=$OEM_DOMAIN" >> "$GITHUB_OUTPUT"
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             case "$GITHUB_REF_NAME" in
               sdkwork-aidaxuesheng-v*) version="${GITHUB_REF_NAME#sdkwork-aidaxuesheng-v}" ;;
@@ -145,6 +180,52 @@ jobs:
             exit 1
           }
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "release-tag=$tag" >> "$GITHUB_OUTPUT"
+          target_to_artifact() {
+            case "$1" in
+              mac-arm64) printf 'dsh-desktop-macos-arm64' ;;
+              mac-x64) printf 'dsh-desktop-macos-x64' ;;
+              win-x64) printf 'dsh-desktop-windows-x64' ;;
+              win-arm64) printf 'dsh-desktop-windows-arm64' ;;
+              linux-x64) printf 'dsh-desktop-linux-x64' ;;
+              linux-arm64) printf 'dsh-desktop-linux-arm64' ;;
+              *) echo "unknown desktop repair target $1" >&2; return 1 ;;
+            esac
+          }
+          # Upstream's per-run repair form maps directly onto artifact/run pairs.
+          if [[ -n "$REPAIR_DESKTOP_RUNS" ]]; then
+            test -z "$REPAIR_MAC_X64_RUN" || {
+              echo "repair-desktop-runs and repair-mac-x64-run are mutually exclusive" >&2
+              exit 1
+            }
+            test -z "$REPAIR_DESKTOP_RUN" || {
+              echo "repair-desktop-runs and repair-desktop-run are mutually exclusive" >&2
+              exit 1
+            }
+            IFS=',' read -ra run_items <<< "$REPAIR_DESKTOP_RUNS"
+            mapped_artifacts=''
+            mapped_runs=''
+            for item in "${run_items[@]}"; do
+              [[ "$item" =~ ^([0-9]+):(.+)$ ]] || {
+                echo "invalid repair-desktop-runs entry $item" >&2
+                exit 1
+              }
+              run_id="${BASH_REMATCH[1]}"
+              targets="${BASH_REMATCH[2]}"
+              IFS='+' read -ra target_items <<< "$targets"
+              for target in "${target_items[@]}"; do
+                artifact="$(target_to_artifact "$target")"
+                entry="${artifact}@${run_id}"
+                case ",$mapped_artifacts," in
+                  *",$entry,"*) ;;
+                  *) mapped_artifacts="${mapped_artifacts:+$mapped_artifacts,}$artifact"
+                     mapped_runs="${mapped_runs:+$mapped_runs,}$run_id" ;;
+                esac
+              done
+            done
+            REPAIR_ARTIFACTS="$mapped_artifacts"
+            REPAIR_RUNS="$mapped_runs"
+          fi
           # A repair only makes sense from a tag dispatch; a partial repair
           # would otherwise publish artifacts from unrelated runs. Each failed
           # lane is named by its artifact and the run that rebuilt it, so green
@@ -159,8 +240,15 @@ jobs:
               echo "repair-desktop-run and repair-mac-x64-run are mutually exclusive" >&2
               exit 1
             }
-            REPAIR_ARTIFACTS='dsh-desktop-macos-arm64,dsh-desktop-macos-x64,dsh-desktop-windows-arm64,dsh-desktop-windows-x64,dsh-desktop-linux-arm64,dsh-desktop-linux-x64'
-            REPAIR_RUNS="$REPAIR_DESKTOP_RUN,$REPAIR_DESKTOP_RUN,$REPAIR_DESKTOP_RUN,$REPAIR_DESKTOP_RUN,$REPAIR_DESKTOP_RUN,$REPAIR_DESKTOP_RUN"
+            requested_targets="${REPAIR_TARGETS:-mac-arm64,mac-x64,win-x64,win-arm64,linux-x64,linux-arm64}"
+            REPAIR_ARTIFACTS=''
+            REPAIR_RUNS=''
+            IFS=',' read -ra target_items <<< "$requested_targets"
+            for target in "${target_items[@]}"; do
+              artifact="$(target_to_artifact "$target")"
+              REPAIR_ARTIFACTS="${REPAIR_ARTIFACTS:+$REPAIR_ARTIFACTS,}$artifact"
+              REPAIR_RUNS="${REPAIR_RUNS:+$REPAIR_RUNS,}$REPAIR_DESKTOP_RUN"
+            done
           fi
           if [[ -n "$REPAIR_BASE_RUN" || -n "$REPAIR_ARTIFACTS" || -n "$REPAIR_RUNS" || -n "$REPAIR_MAC_X64_RUN" || -n "$REPAIR_DESKTOP_RUN" ]]; then
             test "$GITHUB_EVENT_NAME" = workflow_dispatch
@@ -632,7 +720,8 @@ jobs:
       (needs.resolve.outputs.rebuild-container-image != 'true' || needs.container-image.result == 'success') &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
       (startsWith(needs.resolve.outputs.tag, 'sdkwork-aidaxuesheng-v') ||
-       startsWith(needs.resolve.outputs.tag, 'birdcoder-v'))
+       startsWith(needs.resolve.outputs.tag, 'birdcoder-v') ||
+       needs.resolve.outputs.repair == 'true')
     needs: [resolve, desktop, container-bundle, container-image]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -672,13 +761,13 @@ jobs:
         with:
           pattern: dsh-desktop-*
           path: artifacts
-          run-id: ${{ needs.resolve.outputs.repair == 'true' && needs.resolve.outputs.rebuild-desktop != 'true' && inputs.repair-base-run || github.run_id }}
+          run-id: ${{ needs.resolve.outputs.repair == 'true' && inputs.repair-base-run || github.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       # Both upstream repair forms (legacy mac-x64 and whole-desktop) arrive here
       # as artifact/run pairs, so one loop swaps exactly the rebuilt lanes.
       - name: Replace only the repaired artifacts
-        if: needs.resolve.outputs.repair == 'true'
+        if: needs.resolve.outputs.repair == 'true' && needs.resolve.outputs.repair-artifacts != ''
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -712,7 +801,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.release-tag }}
         run: |
           set -euo pipefail
           existing="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
@@ -751,7 +840,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         if: steps.release-state.outputs.already-published != 'true'
         with:
-          tag_name: ${{ needs.resolve.outputs.tag }}
+          tag_name: ${{ needs.resolve.outputs.release-tag }}
           name: ${{ needs.resolve.outputs.tag }}
           files: release-assets/*
           body_path: release-notes.md
@@ -764,7 +853,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.release-tag }}
         run: |
           set -euo pipefail
           expected="$(mktemp)"
@@ -826,23 +915,25 @@ jobs:
             sleep 2
           done
 
-  # The mirror runs after the Release exists and never holds it up: a failure
-  # marks this job and the run red, and re-running this job alone repairs the
-  # dataset without repackaging anything. A missing MODELSCOPE_API_TOKEN is not a
-  # failure — modelscope-sync.yml resolves the credential and skips the upload
-  # with a notice — so only a real upload error reddens the run. A partial
-  # packaging dispatch publishes no Release, so the `release` job's success gate
-  # already excludes it.
+  # The mirror is opt-in: set MODELSCOPE_SYNC_ENABLED=true explicitly (or run
+  # modelscope-sync.yml by dispatch) only when the release owner asks for it.
+  # A normal tag release never mirrors automatically. When enabled, the mirror
+  # runs after the Release exists and never holds it up: a failure marks this job
+  # and the run red, and re-running this job alone repairs the dataset without
+  # repackaging anything. A partial packaging dispatch publishes no Release, so
+  # the `release` job's success gate already excludes it.
   modelscope:
     name: Mirror release to ModelScope
     needs: [resolve, release]
     if: >-
       always() && needs.release.result == 'success' &&
       (startsWith(github.ref, 'refs/tags/birdcoder-v') ||
-       startsWith(github.ref, 'refs/tags/sdkwork-aidaxuesheng-v'))
+       startsWith(github.ref, 'refs/tags/sdkwork-aidaxuesheng-v')) &&
+      vars.MODELSCOPE_SYNC_ENABLED == 'true'
     uses: ./.github/workflows/modelscope-sync.yml
     with:
       version: ${{ needs.resolve.outputs.version }}
+      oem_domain: ${{ needs.resolve.outputs.oem-domain }}
     # The mirror uploads with MODELSCOPE_API_TOKEN, a repository secret the called
     # workflow declares; a reusable workflow receives no secrets by default.
     secrets: inherit

@@ -7,12 +7,14 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   BRAND_DIRECTORY,
   BRAND_DISPLAY_LOCALES,
   brandManifestPath,
   brandPortCollisions,
+  EMBEDDED_SHIPPED_MANIFEST,
   parseBrandDisplayNames,
   parseBrandManifest,
   readBrandManifest,
@@ -58,6 +60,7 @@ function temporaryDirectory(): string {
 it('ships the aidaxuesheng brand this application builds today', () => {
   const brand = shippedBrand()
   expect(brand.key).toBe('aidaxuesheng')
+  expect(brand.releaseRepository).toBe('sdkwork-ai/sdkwork-aidaxuesheng')
   expect(brand.home).toEqual({ dirName: '.aidaxuesheng' })
   expect(brand.desktop).toEqual({
     appId: 'com.aidaxuesheng.app',
@@ -77,6 +80,34 @@ it('ships the aidaxuesheng brand this application builds today', () => {
     updateAllowedHosts: [],
   })
   expect(readBrandManifest(join(BRAND_DIRECTORY, 'aidaxuesheng.json'))).toEqual(brand)
+  // The embedded fallback packaged shells use without a checkout must track the file.
+  expect(parseBrandManifest(EMBEDDED_SHIPPED_MANIFEST, 'embedded')).toEqual(brand)
+})
+
+it('keeps the shipped brand readable without a checkout brands directory', async () => {
+  const root = temporaryDirectory()
+  const scripts = join(root, 'apps', 'desktop', 'scripts')
+  mkdirSync(scripts, { recursive: true })
+  const copy = join(scripts, 'brand-manifest.mjs')
+  copyFileSync(fileURLToPath(new URL('../scripts/brand-manifest.mjs', import.meta.url)), copy)
+  // Nothing exists at `<root>/brands/`, matching an installed application.
+  const isolated = await import(pathToFileURL(copy).href) as typeof import('../scripts/brand-manifest.mjs')
+  expect(isolated.shippedBrand().key).toBe('aidaxuesheng')
+  expect(isolated.shippedBrand().desktop).toEqual(shippedBrand().desktop)
+})
+
+it('writes the selected manifest where legacy packaged shells look for it', async () => {
+  const { writeLegacyBrandManifest } = await import('../scripts/electron-builder-config.mjs')
+  const root = temporaryDirectory()
+  const resources = join(root, 'resources')
+  mkdirSync(resources)
+  const manifest = join(root, 'acme.json')
+  writeFileSync(manifest, JSON.stringify(ACME))
+  writeLegacyBrandManifest(resources, manifest, 'acme')
+  const expected = JSON.stringify(ACME)
+  // Old shells default to the aidaxuesheng key; an OEM build also gets its own key file.
+  expect(readFileSync(join(root, 'brands', 'aidaxuesheng.json'), 'utf8')).toBe(expected)
+  expect(readFileSync(join(root, 'brands', 'acme.json'), 'utf8')).toBe(expected)
 })
 
 it('gives every shipped brand its own port block', () => {

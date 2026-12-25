@@ -1,6 +1,9 @@
 ﻿/** Validate packaged Desktop update artifacts before any network upload begins. */
 
+import type { DesktopPackageTargetName } from './package-target.ts'
+import { resolveBrand } from './brand-manifest.mjs'
 import type { DesktopUploadArtifact, DesktopUploadPlan } from '@deepseek-ai/dsh-desktop-publisher/desktop-upload-types.ts'
+import { desktopUpdatePayloadFilename } from '@deepseek-ai/dsh-desktop-publisher/desktop-publish-targets.ts'
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
@@ -14,27 +17,13 @@ import {
   resolveDesktopUploadConfig,
   type DesktopAutoUpdateTarget,
 } from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
-import { desktopUpdatePayloadFilename } from '@deepseek-ai/dsh-desktop-publisher/desktop-publish-targets.ts'
-import { desktopTargetBuildPaths } from './desktop-build-paths.mjs'
+import { desktopTargetBuildPaths, desktopTargetPlatform } from './desktop-build-paths.mjs'
 import { validateDesktopBuildVersion } from './desktop-build-version.mjs'
-import { resolveBrand } from './brand-manifest.mjs'
 
 export type { DesktopUploadArtifact, DesktopUploadPlan } from '@deepseek-ai/dsh-desktop-publisher/desktop-upload-types.ts'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
 const REPOSITORY_ROOT = resolve(APP_ROOT, '..', '..')
-/** Prefix `desktopUpdatePayloadFilename` and upstream's artifact stems carry, replaced by the selected brand's stem. */
-const UPSTREAM_ARTIFACT_PREFIX = 'deepseek-harness-'
-const TARGETS = {
-  'mac-arm64': { platform: 'darwin', arch: 'arm64', os: 'mac' },
-  'mac-x64': { platform: 'darwin', arch: 'x64', os: 'mac' },
-  'win-x64': { platform: 'win32', arch: 'x64', os: 'win' },
-  'linux-x64': { platform: 'linux', arch: 'x64', os: 'linux' },
-} as const satisfies Record<DesktopAutoUpdateTarget, {
-  readonly platform: NodeJS.Platform
-  readonly arch: string
-  readonly os: string
-}>
 
 /** Filesystem and environment inputs used to validate one upload. */
 export interface DesktopUploadPlanOptions {
@@ -158,19 +147,30 @@ function uploadArtifact(
 }
 
 /**
+ * Narrow a fork release target to the auto-update targets the publisher hosts.
+ * The fork's extra `linux-arm64` ships as a release asset only; it has no COS
+ * update deployment.
+ * @param targetName - Packaged platform and architecture.
+ * @returns The matching auto-update target.
+ */
+function desktopAutoUpdateTargetName(targetName: DesktopPackageTargetName): DesktopAutoUpdateTarget {
+  if (targetName === 'linux-arm64') {
+    throw new Error('desktop upload: linux-arm64 has no auto-update deployment')
+  }
+  return targetName
+}
+
+/**
  * Validate the completed package record, dsh version, update metadata, hashes, and target files.
  * @param targetName - Fixed platform and architecture selected by the upload command.
  * @param options - Optional filesystem roots and environment for tests or release automation.
  * @returns A fixed installer upload or an update plan with channel metadata ordered last.
  */
 export async function createDesktopUploadPlan(
-  targetName: DesktopAutoUpdateTarget,
+  targetName: DesktopPackageTargetName,
   options: DesktopUploadPlanOptions = {},
 ): Promise<DesktopUploadPlan> {
-  const target = TARGETS[targetName]
-  if (target === undefined) {
-    throw new Error(`desktop upload: unsupported target ${String(targetName)}`)
-  }
+  const target = desktopTargetPlatform(targetName)
   const update = resolveDesktopUploadConfig(options.environment ?? process.env, target.platform, target.arch)
   const release = await validateDesktopUploadFiles(targetName, options)
   return { ...release, bucket: update.bucket, secretIdEnvName: update.secretIdEnvName, secretKeyEnvName: update.secretKeyEnvName }
@@ -182,8 +182,9 @@ export async function createDesktopUploadPlan(
  * @param options - Artifact directory and original release settings.
  * @returns Verified artifacts and build identity.
  */
-export async function validateDesktopUploadFiles(targetName: DesktopAutoUpdateTarget, options: DesktopUploadPlanOptions) {
-  const target = TARGETS[targetName]
+export async function validateDesktopUploadFiles(targetName: DesktopPackageTargetName, options: DesktopUploadPlanOptions) {
+  const autoUpdateTarget = desktopAutoUpdateTargetName(targetName)
+  const target = desktopTargetPlatform(targetName)
   const environment = options.environment ?? process.env
   const repositoryRoot = options.repositoryRoot ?? REPOSITORY_ROOT
   const appRoot = options.appRoot ?? APP_ROOT
@@ -196,7 +197,7 @@ export async function validateDesktopUploadFiles(targetName: DesktopAutoUpdateTa
 
   const update = resolveDesktopAutoUpdateConfig(environment, target.platform, target.arch)
   const buildRecord = await jsonFile(
-    join(artifactsRoot, desktopBuildRecordFilename(targetName)),
+    join(artifactsRoot, desktopBuildRecordFilename(autoUpdateTarget)),
     `${targetName} package completion record`,
   )
   // Packaging wrote the version it published; reading it back keeps release settings out of shell variables.
@@ -247,13 +248,12 @@ export async function validateDesktopUploadFiles(targetName: DesktopAutoUpdateTa
 
   // FORK DIVERGENCE: the shipped brand's artifact stem replaces upstream's fixed
   // `deepseek-harness` prefix, so the payload name matches what electron-builder
-  // wrote for this brand while keeping upstream's per-target spelling (the Linux
-  // AppImage included).
+  // wrote for this brand while keeping upstream's per-target spelling.
   const artifactPrefix = resolveBrand(environment).desktop.artifactPrefix
   const brandedPayload = (name: string): string =>
-    name.startsWith(UPSTREAM_ARTIFACT_PREFIX) ? `${artifactPrefix}-${name.slice(UPSTREAM_ARTIFACT_PREFIX.length)}` : name
-  const base = brandedPayload(`${UPSTREAM_ARTIFACT_PREFIX}${buildVersion}-${targetName}`)
-  const updaterInfo = updateFileInfo(metadata.files[0], `${metadataFilename}.files[0]`, brandedPayload(desktopUpdatePayloadFilename(buildVersion, targetName)))
+    name.startsWith('deepseek-harness-') ? `${artifactPrefix}-${name.slice('deepseek-harness-'.length)}` : name
+  const base = brandedPayload(`deepseek-harness-${buildVersion}-${targetName}`)
+  const updaterInfo = updateFileInfo(metadata.files[0], `${metadataFilename}.files[0]`, brandedPayload(desktopUpdatePayloadFilename(buildVersion, autoUpdateTarget)))
   if (target.platform === 'linux' && (object(metadata.files[0], 'files[0]').url !== updaterInfo.filename
     || (metadata.path !== undefined && metadata.path !== updaterInfo.filename)
     || (metadata.sha512 !== undefined && metadata.sha512 !== updaterInfo.sha512))) {
@@ -306,11 +306,11 @@ export async function validateDesktopUploadFiles(targetName: DesktopAutoUpdateTa
     contents: dump(published),
   }
   artifacts.push(channelArtifact)
-  const latestFilename = options.latest ? desktopLatestInstallerFilename(targetName) : ''
+  const latestFilename = options.latest ? desktopLatestInstallerFilename(autoUpdateTarget) : ''
   const latestKey = `desktop/${latestFilename}`
   return {
     environment: update.environment,
-    target: targetName,
+    target: autoUpdateTarget,
     version: buildVersion,
     publicUrl: options.latest ? `${update.origin}/${latestKey}` : update.publicUrl,
     artifacts: options.latest ? [{ ...installerArtifact, filename: latestFilename, key: latestKey,

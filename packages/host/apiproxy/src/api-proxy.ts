@@ -20,6 +20,7 @@ import type { ContentBlock, MessageSource } from '@deepseek-ai/dsh-llm'
 import { isAppendSurfaceEvent, SessionLogOffset } from '@deepseek-ai/dsh-session'
 import { isJsonValue } from '@deepseek-ai/dsh-util-values'
 import type { Session, SessionEvent, SessionEventMap, SessionHeader, SessionId, SessionOrigin, UserMessage } from '@deepseek-ai/dsh-session'
+import type {} from '@deepseek-ai/dsh-session-data'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { SessionPersistence, SessionPersistenceSnapshot } from '@deepseek-ai/dsh-session-persistence'
 // Type-only: resolves the optional permission-default owner notified after
@@ -1102,11 +1103,16 @@ function workspaceNotFound<T>(request: RpcRequest<unknown>, workspaceId: string)
   })
 }
 
-/** Wire projection of one workspace entity (the workspace.* value row). */
-function workspaceView(workspace: Workspace): WorkspaceView {
+/**
+ * Wire projection of one workspace entity (the workspace.* value row).
+ * Since the workspace storage domain v3 a workspace owns an environment
+ * instead of a directory; the wire `path` is its default environment's main
+ * directory (v0.4.0-alpha.1 workspace-environment migration).
+ */
+function workspaceView(ctx: Context, workspace: Workspace): WorkspaceView {
   return {
     workspaceId: workspace.id,
-    path: workspace.path,
+    path: ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId),
     title: workspace.title,
     sessionIds: [...workspace.sessionIds],
     createdAt: workspace.createdAt,
@@ -1115,11 +1121,11 @@ function workspaceView(workspace: Workspace): WorkspaceView {
 }
 
 /** Wire projection of the durable record carried by `domain/changed`. */
-function changedWorkspaceView(workspaceId: string, value: unknown): WorkspaceView {
+function changedWorkspaceView(ctx: Context, workspaceId: string, value: unknown): WorkspaceView {
   const record: WorkspaceRecord = workspaceRecord.parse(value)
   return {
     workspaceId: workspaceId as WorkspaceId,
-    path: record.path,
+    path: ctx.workspaceRegistry.environments.mainDirectory(record.defaultEnvironmentId),
     title: record.title,
     sessionIds: [...record.sessionIds],
     createdAt: record.createdAt,
@@ -2185,7 +2191,10 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
             })
           }
         }
-        const cwd = workspace?.path ?? request.payload.cwd ?? defaults.cwd
+        const cwd = (workspace === undefined
+          ? undefined
+          : ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId))
+          ?? request.payload.cwd ?? defaults.cwd
         const requestedPreset = request.payload.agentPreset
         const refreshDefaultAfterReuse = request.payload.reuseWorkspaceBlank === true
           && workspace !== undefined
@@ -2440,18 +2449,22 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
         // plane, composing nothing would leave the child with no tools at all.
         const forkComposition = await composeAgent(resolveSessionPreset(source))
         try {
-          await ctx.agents.create({
-            sessionId: childId,
+          // Upstream moved seeded/forked history out of `ctx.agents.create()`:
+          // materialize the seeded SessionData with its parent lineage first,
+          // then publish an Agent over it via `createFromData`.
+          const childData = await ctx.sessionData.create(childId, {
+            ...source.header.cwd === undefined ? {} : { cwd: source.header.cwd },
+            parentSession: source.id,
+            isSeeded: true,
+            ...forkComposition.agentPreset === undefined
+              ? {}
+              : { agentPreset: forkComposition.agentPreset },
+          }, {
             seed: events.slice(0, cut),
             inheritedEventCount: SessionLogOffset(cut),
-            meta: {
-              ...source.header.cwd === undefined ? {} : { cwd: source.header.cwd },
-              parentSession: source.id,
-              isSeeded: true,
-              ...forkComposition.agentPreset === undefined
-                ? {}
-                : { agentPreset: forkComposition.agentPreset },
-            },
+            parentSource: { sessionId: source.id, endSeq: SessionLogOffset(cut) },
+          })
+          await ctx.agents.createFromData(childData, {
             agentOptions: agentOptions(),
             setup: forkComposition.setup,
           })
@@ -2845,7 +2858,7 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
     workspace: {
       list(request) {
         return Promise.resolve(ok(request, {
-          items: ctx.workspaceRegistry.list().map(workspaceView),
+          items: ctx.workspaceRegistry.list().map(workspace => workspaceView(ctx, workspace)),
           archivedSessionIds: [...ctx.workspaceRegistry.archivedSessionIds],
         }))
       },
@@ -2854,7 +2867,7 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
         const { path } = request.payload
         try {
           const { workspace, created } = await ensureWorkspace(path)
-          return ok(request, { workspace: workspaceView(workspace), created })
+          return ok(request, { workspace: workspaceView(ctx, workspace), created })
         } catch (error: unknown) {
           // The registry rejects a path that does not resolve to an existing
           // directory (realpath ENOENT / not-a-directory) — the business
@@ -2896,7 +2909,7 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
           }
           throw error
         }
-        return ok(request, { workspace: workspaceView(workspace) })
+        return ok(request, { workspace: workspaceView(ctx, workspace) })
       },
 
       async delete(request) {
@@ -2942,7 +2955,7 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
             },
           })
         }
-        return ok(request, { workspace: workspaceView(workspace) })
+        return ok(request, { workspace: workspaceView(ctx, workspace) })
       },
 
       async archiveSession(request) {
@@ -3574,7 +3587,7 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
                   throw new Error(`committed workspace registry references missing workspace "${workspaceId}"`)
                 }
                 committedWorkspaceIds.add(workspaceId)
-                queue.push(frame({ type: 'host/workspace-changed', workspace: workspaceView(workspace) }))
+                queue.push(frame({ type: 'host/workspace-changed', workspace: workspaceView(ctx, workspace) }))
               }
               committedWorkspaceOrder = [...state.workspaceIds]
               if (orderChanged) {
@@ -3607,7 +3620,7 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
             // A new entity's first put waits for the global registry write above.
             queue.push(frame({
               type: 'host/workspace-changed',
-              workspace: changedWorkspaceView(change.key, change.value),
+              workspace: changedWorkspaceView(ctx, change.key, change.value),
             }))
           }),
           // Allowlisted host events ride one verbatim wrapper frame each. The

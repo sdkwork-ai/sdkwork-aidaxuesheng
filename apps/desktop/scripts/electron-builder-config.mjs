@@ -40,6 +40,7 @@ import { resolveDesktopBuildVersion } from './desktop-build-version.mjs'
 import { resolveDesktopPolicyEnvironment } from './desktop-policy-environment.mjs'
 import { desktopArtifactOutput, desktopTargetBuildPaths, resolveDesktopBuildTarget } from './desktop-build-paths.mjs'
 import { installBrandCommandDefines, installWindowsDirectoryInstaller } from './windows-directory-installer.mjs'
+import { desktopTargetPlatform } from './desktop-build-paths.mjs'
 import { preserveWindowsRuntimeSignature, signWindowsCode } from './windows-runtime-signature.mjs'
 import { prepareWindowsAsarUnpack, verifyWindowsAsarUnpack } from './windows-asar-unpack.mjs'
 import { recordPackagingEvent } from './packaging-run.mjs'
@@ -53,6 +54,8 @@ import {
   brandManifestPath,
   resolveBrand,
   resolveBrandDisplayName,
+  releaseRepositoryFields,
+  validateBrandOemProfile,
 } from './brand-manifest.mjs'
 import {
   resolveMacOSAppUpdateFeed,
@@ -77,6 +80,22 @@ function updateEnvironmentForBrand(env, brand) {
   if (env[DESKTOP_AUTO_UPDATE_BRAND] !== undefined) return env
   if (brand.key === DEFAULT_BRAND_KEY) return env
   return { ...env, [DESKTOP_AUTO_UPDATE_BRAND]: brand.key }
+}
+
+/**
+ * Write the app-root `brands/` manifest that legacy packaged shells read.
+ * @param {string} resourcesDir - Packaged `resources/` directory.
+ * @param {string} brandManifest - Absolute path of the selected `brands/<key>.json`.
+ * @param {string} brandKey - Selected brand key.
+ * @returns {void}
+ */
+export function writeLegacyBrandManifest(resourcesDir, brandManifest, brandKey) {
+  const directory = join(resourcesDir, '..', 'brands')
+  mkdirSync(directory, { recursive: true })
+  const manifest = readFileSync(brandManifest)
+  // Old shells default to the `aidaxuesheng` key regardless of the packaged brand.
+  writeFileSync(join(directory, `${DEFAULT_BRAND_KEY}.json`), manifest)
+  if (brandKey !== DEFAULT_BRAND_KEY) writeFileSync(join(directory, `${brandKey}.json`), manifest)
 }
 
 /**

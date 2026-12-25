@@ -376,6 +376,9 @@
     - id: sdkwork-api-gateway
       name: '@deepseek-ai/dsh-sdkwork-api-gateway'
 
+    - id: sdkwork-capability-bridge
+      name: '@deepseek-ai/dsh-sdkwork-capability-bridge'
+
     - id: apiproxy
       name: '@deepseek-ai/dsh-host-apiproxy'
 
@@ -813,6 +816,11 @@
       name: '@deepseek-ai/dsh-skill-office'
       config:
         pythonEnvironment: !!js "ctx.get('profileContext')?.name === 'desktop' && process.env.DSH_PRIMARY_RUNTIME ? 'workspace-dependencies' : 'user'"
+
+    # Reusable read-only CodeMirror code viewer Factory (`code.viewer`), consumed
+    # by document previews and other surfaces.
+    - id: ui-code-viewer
+      name: '@deepseek-ai/dsh-client-ui-code-viewer'
 
     # The right Sidebar's document tab: bounded file reads with selectable
     # Markdown, code, HTML, PDF, Office, and plain-text renderers.

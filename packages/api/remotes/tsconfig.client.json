@@ -11,6 +11,7 @@
     "src/types.ts"
   ],
   "references": [
+    { "path": "../../llm/auxiliary-model" },
     { "path": "../../team/agent-team" },
     { "path": "../../client/product-analytics/tsconfig.client.json" },
     {
@@ -87,6 +88,9 @@
     },
     {
       "path": "../../interaction/tool-sdkwork-knowledge"
+    },
+    {
+      "path": "../../host/sdkwork-capability-bridge"
     },
     {
       "path": "../job-controller/tsconfig.client.json"

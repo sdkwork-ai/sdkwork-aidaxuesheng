@@ -32,6 +32,11 @@ import { withMacOSNotarizationProxy } from './macos-notarization-proxy.ts'
 import { resolveMacOSBundleDirectory } from './desktop-application-identity.mjs'
 import { resolveBrand } from './brand-manifest.mjs'
 import { resolveBrandApplicationId } from './brand-application-id.mjs'
+import {
+  oemHostingEnabled,
+  prepareOemBuildContext,
+  resolveOemPackagingSelection,
+} from './oem-packaging-context.mjs'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
 const REPOSITORY_ROOT = resolve(APP_ROOT, '..', '..')
