@@ -4,8 +4,8 @@
   "branch": "main",
   "lastSyncedSha": "b90faa71da5860bd884580bbea0f593ffc1fc793",
   "lastSyncedTag": "birdcoder-v0.4.0-alpha.1",
-  "lastMergeCommit": "0f9c6dce45",
-  "recordedAt": "2026-12-18T05:51:31Z",
+  "lastMergeCommit": "0f9c6dce45434b8fed68ab7ffd1fe6bb456d40cd",
+  "recordedAt": "2026-12-25T04:16:55Z",
   "keptByFork": [
     {
       "path": "packages/host/apiproxy/",
