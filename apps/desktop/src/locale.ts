@@ -167,6 +167,7 @@ export const en = {
   updateContinue: 'Continue update',
   updateLater: 'Update later',
   updateDownloadInProgress: 'Downloading update',
+  updateVerifying: 'Verifying update files…',
   updateBackgroundTasksDetail: 'Updating will stop background tasks and restart the app. Continue?',
   updateDownloadDetail: 'The update is downloading in the background. You can continue using the app.',
   updateDownloading: 'Downloading {percent}%…',
@@ -175,8 +176,6 @@ export const en = {
   updateActiveTasksDetail: 'Updating will interrupt ongoing sessions and restart the app. Continue?',
   updateStopTasks: 'Interrupt sessions and update',
   updateRetry: 'Retry update',
-  updateActiveTasksDetail: 'Updating will stop the tasks in progress and restart the app. Continue?',
-  updateStopTasks: 'Stop tasks and update',
   updateTasksUnavailable: 'Task status is unavailable. Try updating again when the workspace is ready.',
   updateFullscreenTimeout: 'Could not exit fullscreen. Exit fullscreen, then retry the update.',
   updateStopFailed: 'Could not safely stop the tasks. The update has not been installed. Please try again later.',
@@ -2068,4 +2067,17 @@ export function desktopUpdateReadyConfirmation(
     message: formatDesktopMessage(messages.updateDownloadedTitle, { version }),
     detail: platform === 'win32' ? messages.updateDownloadedDetailWindows : messages.updateDownloadedDetail,
   }
+}
+
+/**
+ * @param messages - Shell translations shared by both update prompts.
+ * @param work - Host inspection result, with sessions taking precedence.
+ * @returns The interruption warning, or undefined for the normal restart prompt.
+ */
+export function desktopUpdateWarning(messages: DesktopMessages, work: 'session' | 'background' | null) {
+  if (work === null) return undefined
+  if (work === 'background') {
+    return { message: messages.updateBackgroundTasks, detail: messages.updateBackgroundTasksDetail, primary: messages.updateContinue }
+  }
+  return { message: messages.updateActiveTasks, detail: messages.updateActiveTasksDetail, primary: messages.updateStopTasks }
 }
