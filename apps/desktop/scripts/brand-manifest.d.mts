@@ -113,6 +113,8 @@ export interface DesktopBrand {
   /** Installed application name per shipped locale, plus `default`. */
   readonly displayNames: BrandDisplayNames
   readonly companyName: string
+  /** Optional top-level release repository; `desktop.releaseRepository` is the canonical field. */
+  readonly releaseRepository?: string
   /** Product links; absent keeps the shipped brand's pages. */
   readonly links?: DesktopBrandLinks
   readonly home: DesktopBrandHome

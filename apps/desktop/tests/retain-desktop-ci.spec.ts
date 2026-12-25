@@ -14,6 +14,9 @@ import { desktopReleasesRoot, retainDesktopCi, resolveDesktopRetentionRunner } f
 import { verifyRetainedDesktopRelease } from '@deepseek-ai/dsh-desktop-publisher/desktop-release-store.ts'
 import { verifyDesktopArchive } from '../scripts/archive-desktop-ci.ts'
 import { prepareDesktopPublication } from '../scripts/publish-desktop-ci.ts'
+import { resolveBrand } from '../scripts/brand-manifest.mjs'
+
+const ARTIFACT_PREFIX = resolveBrand({}).desktop.artifactPrefix
 
 const roots: string[] = []
 afterEach(async () => { await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))) })

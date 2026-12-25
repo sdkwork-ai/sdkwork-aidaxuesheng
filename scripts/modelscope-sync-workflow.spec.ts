@@ -20,7 +20,7 @@ import {
   isDesktopReleaseAsset,
   parseReleaseAssetName,
   publishedPath,
-} from './release/stage-modelscope-mirror.ts'
+} from './release/stage-release-mirror.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const SYNC_WORKFLOW = '.github/workflows/modelscope-sync.yml'
@@ -38,6 +38,7 @@ interface Job {
   readonly name?: string
   readonly needs?: string | readonly string[]
   readonly if?: string
+  readonly environment?: string
   readonly uses?: string
   readonly with?: Record<string, unknown>
   readonly secrets?: unknown
@@ -124,9 +125,9 @@ describe('ModelScope mirror', () => {
     expect(upload?.run).toContain('--repo-type dataset')
     expect(upload?.run).toContain('"$MODELSCOPE_DATASET"')
     const verify = steps.find(step => step.name === 'Verify the published links')
-    expect(verify?.run).toContain('scripts/release/verify-modelscope-mirror.mjs')
+    expect(verify?.run).toContain('scripts/release/verify-release-mirror.mjs')
     const stage = steps.find(step => step.name === 'Stage the mirror tree')
-    expect(stage?.run).toContain('scripts/release/stage-modelscope-mirror.ts')
+    expect(stage?.run).toContain('scripts/release/stage-release-mirror.ts')
     // A partial selection stages for inspection; publishing it would refresh some
     // catalog names beside a checksum file listing others.
     const plan = steps.find(step => step.id === 'plan')

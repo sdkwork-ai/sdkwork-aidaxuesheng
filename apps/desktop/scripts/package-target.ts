@@ -32,11 +32,6 @@ import { withMacOSNotarizationProxy } from './macos-notarization-proxy.ts'
 import { resolveMacOSBundleDirectory } from './desktop-application-identity.mjs'
 import { resolveBrand } from './brand-manifest.mjs'
 import { resolveBrandApplicationId } from './brand-application-id.mjs'
-import {
-  oemHostingEnabled,
-  prepareOemBuildContext,
-  resolveOemPackagingSelection,
-} from './oem-packaging-context.mjs'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
 const REPOSITORY_ROOT = resolve(APP_ROOT, '..', '..')
@@ -265,6 +260,8 @@ interface DesktopPackageInvocation {
   readonly unsigned: boolean
   readonly skipNotarization: boolean
   readonly check: boolean
+  /** Explicit OEM domain selection for an OEM-hosting repository. */
+  readonly oemDomain: string | undefined
   /** Build identifier to publish under, when this build does not publish the product version. */
   readonly requestedBuildVersion: string | undefined
 }
@@ -298,6 +295,7 @@ export function parseDesktopPackageInvocation(
       unsigned: { type: 'boolean', default: false },
       'skip-notarization': { type: 'boolean', default: false },
       check: { type: 'boolean', default: false },
+      'oem-domain': { type: 'string' },
       'build-version': { type: 'string' },
     },
   })
@@ -314,6 +312,10 @@ export function parseDesktopPackageInvocation(
   if (values['build-version'] !== undefined && (requestedBuildVersion === undefined || requestedBuildVersion === '')) {
     throw new Error('desktop package: --build-version requires a value')
   }
+  const oemDomain = values['oem-domain']?.trim()
+  if (values['oem-domain'] !== undefined && (oemDomain === undefined || oemDomain === '')) {
+    throw new Error('desktop package: --oem-domain requires a value')
+  }
   return {
     target: resolveDesktopPackageTarget(name, hostPlatform, hostArch),
     directory: values.dir,
@@ -321,6 +323,7 @@ export function parseDesktopPackageInvocation(
     unsigned: values.unsigned,
     skipNotarization: values['skip-notarization'],
     check: values.check,
+    oemDomain,
     requestedBuildVersion,
   }
 }

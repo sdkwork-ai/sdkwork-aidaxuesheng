@@ -4,7 +4,7 @@
  * updater cache, artifact spelling and the block of loopback ports.
  */
 
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -60,7 +60,7 @@ function temporaryDirectory(): string {
 it('ships the aidaxuesheng brand this application builds today', () => {
   const brand = shippedBrand()
   expect(brand.key).toBe('aidaxuesheng')
-  expect(brand.releaseRepository).toBe('sdkwork-ai/sdkwork-aidaxuesheng')
+  expect(brand.desktop.releaseRepository).toBe('sdkwork-ai/sdkwork-aidaxuesheng')
   expect(brand.home).toEqual({ dirName: '.aidaxuesheng' })
   expect(brand.desktop).toEqual({
     appId: 'com.aidaxuesheng.app',
