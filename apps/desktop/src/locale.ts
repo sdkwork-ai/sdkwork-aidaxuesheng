@@ -171,6 +171,7 @@ export const en = {
   updateBackgroundTasksDetail: 'Updating will stop background tasks and restart the app. Continue?',
   updateDownloadDetail: 'The update is downloading in the background. You can continue using the app.',
   updateDownloading: 'Downloading {percent}%…',
+  updateInstalling: 'Preparing to restart…',
   updateBackgroundTasks: 'Background tasks still running',
   updateActiveTasks: 'Sessions in progress',
   updateActiveTasksDetail: 'Updating will interrupt ongoing sessions and restart the app. Continue?',
