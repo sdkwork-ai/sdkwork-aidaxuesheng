@@ -197,12 +197,12 @@ describe('capability rows', () => {
       'experts', 'skills', 'mcp', 'knowledge', 'file.drive', 'file.knowledge',
     ])
     expect(rows.map(row => row.label?.())).toEqual([
-      '专家', '技能', 'MCP', '知识库', '网盘文件', '知识库文件',
+      '专家', '技能', '连接器', '知识库', '网盘文件', '知识库文件',
     ])
     expect(rows.map(row => row.description?.())).toEqual([
       '添加一位专家，让它参与本轮任务',
       '选一条技能，把它的调用插入本轮输入',
-      '关联一个 MCP 服务器，让本轮使用它的工具',
+      '关联一个连接器，让本轮使用它的工具',
       '选择本会话用于 RAG 检索的知识库；可多选，也可选择全部知识',
       '从网盘选择一个文件加入当前会话',
       '从知识库选择一个文档，作为 Markdown 文件加入当前会话',
@@ -301,7 +301,7 @@ describe('skill row', () => {
 
   it('reports the retryable failure and drops a superseded opening', async () => {
     const failure = harness({ loadSkills: async () => { throw new Error('offline') } })
-    const failing = popupOf(createCapabilityRows(failure.deps)[0])
+    const failing = popupOf(createCapabilityRows(failure.deps)[1])
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     await expect(failing.options(session, signal())).rejects.toThrow('目录加载失败，请重试')
     expect(errorSpy).toHaveBeenCalled()
@@ -313,7 +313,7 @@ describe('skill row', () => {
         throw new Error('aborted')
       },
     })
-    const superseded = popupOf(createCapabilityRows(aborted.deps)[0])
+    const superseded = popupOf(createCapabilityRows(aborted.deps)[1])
     await expect(superseded.options(session, controller.signal)).resolves.toEqual([])
     errorSpy.mockRestore()
   })
@@ -335,15 +335,15 @@ describe('MCP row', () => {
       { id: 'github', label: 'github', detail: '已连接 · 3 个工具 · 工具前缀 mcp__github__' },
     ])
     expect(popup.searchLabels?.()).toEqual({
-      placeholder: '搜索MCP…',
-      empty: '还没有连接 MCP 服务器',
+      placeholder: '搜索连接器…',
+      empty: '还没有可用的连接器',
       noResults: '没有匹配项',
     })
 
     await popup.onSelect({ id: 'github', label: 'github' }, session)
     expect(appendDraft).toHaveBeenCalledWith(
       session.sessionId,
-      '请使用 MCP 服务器「github」的工具（mcp__github__）来完成这条输入。\n',
+      '请使用连接器「github」的工具（mcp__github__）来完成这条输入。\n',
     )
   })
 })
@@ -460,7 +460,7 @@ describe('knowledge row', () => {
     const popup = popupOf(createCapabilityRows({
       ...deps,
       knowledgeBases: () => old as KnowledgeBaseCatalog,
-    })[2])
+    })[3])
 
     await expect(popup.options(session, signal())).resolves.toContainEqual(allRow)
     await expect(popup.onSelect({ id: '11', label: 'Team Handbook' }, session))

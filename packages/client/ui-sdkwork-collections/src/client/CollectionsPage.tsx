@@ -10,7 +10,7 @@
  * Edit control, swaps in a form that saves through `actions.updateItem`. The
  * same header copies the open item's content and duplicates it as a new item.
  */
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { clsx } from 'clsx'
 import { useClipboardCopy } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
@@ -158,6 +158,27 @@ function CollectionDetail({
   // their body. Binary kinds carry neither, so they offer no copy control.
   const copyText = item.url ?? item.textContent ?? ''
   const { copied, onCopy } = useClipboardCopy(copyText)
+  const [duplicateBusy, setDuplicateBusy] = useState(false)
+  const [duplicateError, setDuplicateError] = useState<string | undefined>(undefined)
+
+  /**
+   * Duplicate the open item; the store opens the copy on success. A second
+   * click while the capture is in flight would store a second copy, so the
+   * busy guard owns the repeat. A failure keeps the original item on screen
+   * and reports beside the header.
+   */
+  const submitDuplicate = async (): Promise<void> => {
+    if (duplicateBusy) return
+    setDuplicateBusy(true)
+    setDuplicateError(undefined)
+    try {
+      await onDuplicate()
+    } catch (cause) {
+      setDuplicateError(cause instanceof Error && cause.message !== '' ? cause.message : t('duplicateFailed'))
+    } finally {
+      setDuplicateBusy(false)
+    }
+  }
   return (
     <div className={css.detail}>
       <div className={css.detailHead}>
@@ -338,7 +359,6 @@ export function CollectionsPage({ snapshot, actions, create, t }: CollectionsPag
     void actions.remove(openItem.id)
   }, [actions, openItem, t])
   const closeComposer = useCallback((): void => { setComposing(false) }, [])
-  const filtering = snapshot.query.trim() !== '' || snapshot.selectedTags.length > 0
   /**
    * Item whose detail pane is in edit mode. A row selection that lands on a
    * different item ends the session, so a draft never attaches to the wrong
