@@ -2,16 +2,12 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { prepareDevelopmentOpenMausBot } from '../scripts/prepare-development-openmausbot.ts'
 
-/**
- * The staging module resolves its build root at import time through
- * `desktop-build-paths`, so the root is set before it loads; a spec that let it
- * default would write into the checkout.
- */
-const BUILD_ROOT = mkdtempSync(join(tmpdir(), 'dsh-openmausbot-development-'))
-process.env.DSH_DESKTOP_BUILD_ROOT = BUILD_ROOT
-
-const { prepareDevelopmentOpenMausBot } = await import('../scripts/prepare-development-openmausbot.ts')
+/** Lane-owned runtime directory for one staging pass. */
+function laneRuntime(): string {
+  return mkdtempSync(join(tmpdir(), 'dsh-openmausbot-lane-'))
+}
 
 /**
  * Create one throwaway application checkout.
@@ -51,35 +47,41 @@ function environment(checkout: string | undefined): NodeJS.ProcessEnv {
 }
 
 describe('prepareDevelopmentOpenMausBot', () => {
-  it('stages the checkout build where the shell resolves a packaged payload', () => {
-    const staged = prepareDevelopmentOpenMausBot({ environment: environment(builtCheckout()) })
+  it('stages the checkout build inside the lane runtime directory', () => {
+    const runtimeRoot = laneRuntime()
+    const sharedBuildRoot = mkdtempSync(join(tmpdir(), 'dsh-openmausbot-shared-target-'))
+    const staged = prepareDevelopmentOpenMausBot({
+      environment: { ...environment(builtCheckout()), DSH_DESKTOP_BUILD_ROOT: sharedBuildRoot },
+      runtimeRoot,
+    })
     expect(staged.notice).toBeUndefined()
-    expect(staged.directory).toBeDefined()
+    expect(staged.directory).toBe(join(runtimeRoot, 'openmausbot'))
+    // A shared packaging build root must never receive a development lane's payload.
+    expect(existsSync(join(sharedBuildRoot, 'targets'))).toBe(false)
     const directory = staged.directory as string
-    // The shell joins `runtime/openmausbot` onto the same runtime root packaging uses.
-    expect(directory.startsWith(join(BUILD_ROOT, 'targets', 'win-x64', 'runtime'))).toBe(true)
-    expect(directory.endsWith('openmausbot')).toBe(true)
     expect(existsSync(join(directory, 'server', 'desktop-entry.mjs'))).toBe(true)
     expect(existsSync(join(directory, 'ui', 'index.html'))).toBe(true)
     expect(JSON.parse(readFileSync(join(directory, 'payload.json'), 'utf8'))).toMatchObject({ version: '0.1.193' })
   })
 
   it('replaces a payload a previous launch staged', () => {
-    const first = prepareDevelopmentOpenMausBot({ environment: environment(builtCheckout()) })
+    const runtimeRoot = laneRuntime()
+    const first = prepareDevelopmentOpenMausBot({ environment: environment(builtCheckout()), runtimeRoot })
     const directory = first.directory as string
     writeFileSync(join(directory, 'stale-marker'), 'from an earlier build')
-    const second = prepareDevelopmentOpenMausBot({ environment: environment(builtCheckout()) })
+    const second = prepareDevelopmentOpenMausBot({ environment: environment(builtCheckout()), runtimeRoot })
     expect(second.directory).toBe(directory)
     expect(existsSync(join(directory, 'stale-marker'))).toBe(false)
   })
 
   it('removes the previous payload when the checkout can no longer be staged', () => {
-    const staged = prepareDevelopmentOpenMausBot({ environment: environment(builtCheckout()) })
+    const runtimeRoot = laneRuntime()
+    const staged = prepareDevelopmentOpenMausBot({ environment: environment(builtCheckout()), runtimeRoot })
     const directory = staged.directory as string
     // A checkout that was never built ships no server, so Bot mode must not open the
     // payload the previous launch left behind.
     const unbuilt = checkoutRoot([], { name: 'openmausbot', version: '0.1.193' })
-    const absent = prepareDevelopmentOpenMausBot({ environment: environment(unbuilt) })
+    const absent = prepareDevelopmentOpenMausBot({ environment: environment(unbuilt), runtimeRoot })
     expect(absent.directory).toBeUndefined()
     expect(absent.notice).toMatch(/no built server or UI/u)
     expect(existsSync(directory)).toBe(false)
@@ -87,7 +89,7 @@ describe('prepareDevelopmentOpenMausBot', () => {
 
   it('names the submodule command when the application checkout is missing', () => {
     const missing = join(mkdtempSync(join(tmpdir(), 'dsh-openmausbot-absent-')), 'nowhere')
-    const staged = prepareDevelopmentOpenMausBot({ environment: environment(missing) })
+    const staged = prepareDevelopmentOpenMausBot({ environment: environment(missing), runtimeRoot: laneRuntime() })
     expect(staged.directory).toBeUndefined()
     expect(staged.notice).toMatch(/git submodule update --init/u)
   })
@@ -95,12 +97,14 @@ describe('prepareDevelopmentOpenMausBot', () => {
   it('steps aside for an explicit override and for a launch that turned Bot mode off', () => {
     const override = prepareDevelopmentOpenMausBot({
       environment: { ...environment(builtCheckout()), DSH_DESKTOP_OPENMAUSBOT_RESOURCES: '/tmp/payload' },
+      runtimeRoot: laneRuntime(),
     })
     // Staging a second copy the shell would never read is the outcome to avoid.
     expect(override.directory).toBeUndefined()
     expect(override.notice).toMatch(/DSH_DESKTOP_OPENMAUSBOT_RESOURCES/u)
     const off = prepareDevelopmentOpenMausBot({
       environment: { ...environment(builtCheckout()), DSH_DESKTOP_OPENMAUSBOT_BUILD: 'off' },
+      runtimeRoot: laneRuntime(),
     })
     expect(off.directory).toBeUndefined()
     expect(off.notice).toMatch(/Bot mode off/u)

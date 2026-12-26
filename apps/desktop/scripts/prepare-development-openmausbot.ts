@@ -9,10 +9,10 @@
  *   openmausbot: no OpenMausBot application found; install the application, or set
  *   DSH_DESKTOP_OPENMAUSBOT_RESOURCES to a built payload
  *
- * Staging the same tree under the target's `runtime` directory before every launch
- * closes that gap: the shell's own `resolveResources` finds it exactly where a
- * packaged build puts it, so the two lanes read one location and neither needs an
- * environment variable.
+ * Staging the same tree under the lane's own runtime directory before every
+ * launch closes that gap: the launcher passes the directory through
+ * `DSH_DESKTOP_OPENMAUSBOT_RESOURCES`, so each lane and each checkout stages its
+ * own payload and never replaces the shared packaging target's runtime.
  *
  * The payload is assembled from what the pinned checkout already built. Building
  * the application here would put a multi-minute Vite/tsc run in front of every
@@ -23,7 +23,6 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { assembleOpenMausBotPayload } from './build-openmausbot-payload.ts'
-import { resolveDesktopTargetBuildPaths } from './desktop-build-paths.mjs'
 
 /** Environment variable that points the development lane at another application checkout. */
 export const OPENMAUSBOT_DEVELOPMENT_CHECKOUT_ENV = 'DSH_DESKTOP_OPENMAUSBOT_CHECKOUT'
@@ -34,7 +33,7 @@ export const OPENMAUSBOT_DEVELOPMENT_ENV = 'DSH_DESKTOP_OPENMAUSBOT_BUILD'
 /** Checkout two directories up from this script: `<repository>/plugins/sdkwork-OpenMausBot`. */
 const DEFAULT_CHECKOUT = resolve(import.meta.dirname, '..', '..', '..', 'plugins', 'sdkwork-OpenMausBot')
 
-/** Directory inside the target's runtime tree that holds the payload, matching packaging. */
+/** Directory inside the lane's runtime directory that holds the payload. */
 const STAGED_DIRECTORY = 'openmausbot'
 
 /** Server entry the shell forks; staging is pointless without it. */
@@ -64,25 +63,38 @@ function disabled(environment: NodeJS.ProcessEnv): boolean {
   return value === '0' || value === 'false' || value === 'off'
 }
 
+/** Inputs of one development staging pass. */
+export interface DevelopmentOpenMausBotOptions {
+  /** Launch environment; defaults to `process.env`. */
+  readonly environment?: NodeJS.ProcessEnv
+  /** Lane-owned runtime directory that receives the staged payload. */
+  readonly runtimeRoot: string
+}
+
 /**
  * Stage the OpenMausBot payload a development shell runs.
  *
  * The previous launch's payload is removed first, so a checkout that stopped being
  * built cannot leave a stale application behind for the panel to open.
- * @param options - launch environment, and the build root whose target is staged.
+ * @param options - launch environment and the lane's runtime directory.
  * @returns the staged directory, or the reason this launch has none.
  * @throws Never: a lane that cannot stage a payload still launches the shell, which
  *   reports the absent application in Bot mode and keeps every other mode working.
  */
-export function prepareDevelopmentOpenMausBot(
-  options: { readonly environment?: NodeJS.ProcessEnv } = {},
-): DevelopmentOpenMausBotPayload {
+export function prepareDevelopmentOpenMausBot(options: DevelopmentOpenMausBotOptions): DevelopmentOpenMausBotPayload {
   const environment = options.environment ?? process.env
-  const buildPaths = resolveDesktopTargetBuildPaths(environment)
-  const destination = join(buildPaths.runtime, STAGED_DIRECTORY)
+  const destination = join(resolve(options.runtimeRoot), STAGED_DIRECTORY)
   // A rebuild must never keep the previous run's payload: the shell would open
   // whatever a stale directory still holds.
-  rmSync(destination, { recursive: true, force: true })
+  try {
+    rmSync(destination, { recursive: true, force: true })
+  } catch (error) {
+    return {
+      directory: undefined,
+      notice: `openmausbot: could not replace ${destination} (${error instanceof Error ? error.message : String(error)}); `
+        + 'Bot mode is off for this launch',
+    }
+  }
   if (disabled(environment)) {
     return { directory: undefined, notice: `openmausbot: Bot mode off for this launch (${OPENMAUSBOT_DEVELOPMENT_ENV})` }
   }
@@ -108,12 +120,20 @@ export function prepareDevelopmentOpenMausBot(
     }
   }
   const version = checkoutVersion(checkout)
-  assembleOpenMausBotPayload({ checkout, destination, version, commit: version })
-  // Verify the assembled tree rather than trusting the copy: these two files are the
-  // whole contract the shell reads, and staging is cheap enough to check them.
-  if (!existsSync(join(destination, SERVER_ENTRY)) || !existsSync(join(destination, UI_ENTRY))) {
-    rmSync(destination, { recursive: true, force: true })
-    return { directory: undefined, notice: `openmausbot: staging ${checkout} produced no ${SERVER_ENTRY} or ${UI_ENTRY}` }
+  try {
+    assembleOpenMausBotPayload({ checkout, destination, version, commit: version })
+    // Verify the assembled tree rather than trusting the copy: these two files are the
+    // whole contract the shell reads, and staging is cheap enough to check them.
+    if (!existsSync(join(destination, SERVER_ENTRY)) || !existsSync(join(destination, UI_ENTRY))) {
+      rmSync(destination, { recursive: true, force: true })
+      return { directory: undefined, notice: `openmausbot: staging ${checkout} produced no ${SERVER_ENTRY} or ${UI_ENTRY}` }
+    }
+  } catch (error) {
+    return {
+      directory: undefined,
+      notice: `openmausbot: staging ${checkout} failed (${error instanceof Error ? error.message : String(error)}); `
+        + 'Bot mode is off for this launch',
+    }
   }
   return { directory: destination, notice: undefined }
 }

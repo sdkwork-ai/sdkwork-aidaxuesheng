@@ -552,7 +552,7 @@ async function launchDevelopment(
     // `runtime/openmausbot`; packaging stages it, so this lane stages the same tree
     // here. Failure to stage never blocks the launch: Bot mode reports the absent
     // application and every other mode keeps working.
-    const openMausBot = prepareDevelopmentOpenMausBot({ environment: process.env })
+    const openMausBot = prepareDevelopmentOpenMausBot({ environment: process.env, runtimeRoot: directories.runtimeRoot })
     if (openMausBot.directory !== undefined) {
       console.log(`desktop development: staged OpenMausBot at ${openMausBot.directory}`)
     } else if (openMausBot.notice !== undefined) {
