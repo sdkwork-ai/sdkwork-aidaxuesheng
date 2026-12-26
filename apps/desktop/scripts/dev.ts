@@ -220,6 +220,7 @@ interface LaunchingLane {
  * @param insecureTls - whether to accept unverifiable certificates.
  * @param laneState - lane state this launch owns and records.
  * @param stagedOpenMausBot - application payload this launch staged, named for the shell.
+ * @param onStarted - called once the started shell is recorded under the lane state directory.
  */
 async function launchElectron(
   sdkworkEnvironment: NodeJS.ProcessEnv,
@@ -229,6 +230,7 @@ async function launchElectron(
   insecureTls: boolean,
   laneState: LaunchingLane,
   stagedOpenMausBot?: string,
+  onStarted?: () => void,
 ): Promise<void> {
   const require = createRequire(import.meta.url)
   const electron: unknown = require('electron')
@@ -316,6 +318,7 @@ async function launchElectron(
         launched = pid
         if (pid !== undefined) {
           writeLaneInstance(laneState.instancePath, { schemaVersion: 1, lane: laneState.lane, port: laneState.port, pid })
+          onStarted?.()
         }
       })
     } finally {
@@ -560,7 +563,7 @@ async function launchDevelopment(
     }
     await launchElectron(launchEnvironment, lane, directories, webDist, options.insecureTLS,
       { lane, port: lanePort, instancePath, userData, projectDir: directories.project },
-      openMausBot.directory)
+      openMausBot.directory, () => { launcherLock.release() })
   } finally {
     // The started shell has its own record, so the claim never outlives a failed
     // preparation or a launcher that stopped before spawning one.
