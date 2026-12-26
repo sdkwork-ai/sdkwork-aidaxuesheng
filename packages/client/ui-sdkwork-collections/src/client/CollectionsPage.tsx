@@ -8,7 +8,7 @@
  * Prompt and document items carry the user's own text, so the detail pane
  * doubles as an editor: double-clicking the title or the body, or pressing the
  * Edit control, swaps in a form that saves through `actions.updateItem`. The
- * same header copies the open item's content.
+ * same header copies the open item's content and duplicates it as a new item.
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { clsx } from 'clsx'
@@ -144,11 +144,13 @@ function CollectionDetail({
   t,
   onRemove,
   onEdit,
+  onDuplicate,
 }: {
   item: CollectionItemView
   t: (key: CollectionsKey) => string
   onRemove: () => void
   onEdit: () => void
+  onDuplicate: () => Promise<void>
 }): ReactNode {
   const kindCopy = KIND_LABEL[item.kind] ?? UNKNOWN_KIND_KEY
   const editable = isTextItem(item)
@@ -171,6 +173,14 @@ function CollectionDetail({
               {copied ? t('copied') : t('copy')}
             </button>
           )}
+          <button
+            type="button"
+            className={css.detailAction}
+            disabled={duplicateBusy}
+            onClick={() => { void submitDuplicate() }}
+          >
+            {duplicateBusy ? t('duplicating') : t('duplicate')}
+          </button>
           {editable && (
             <button type="button" className={css.detailAction} onClick={onEdit}>
               {t('edit')}
@@ -181,6 +191,7 @@ function CollectionDetail({
           </button>
         </div>
       </div>
+      {duplicateError !== undefined && <div className={css.editError} role="alert">{duplicateError}</div>}
       <div className={css.detailMeta}>
         <span>{t(kindCopy)}</span>
         <span>{formatCapturedAt(item.createdAt)}</span>
@@ -452,6 +463,10 @@ export function CollectionsPage({ snapshot, actions, create, t }: CollectionsPag
                 // oxlint-disable-next-line react-perf/jsx-no-new-function-as-prop -- the edit target is the open item.
                 onEdit={() => { setEditingId(openItem.id) }}
                 onRemove={removeOpenItem}
+                // oxlint-disable-next-line react-perf/jsx-no-new-function-as-prop -- the duplicate target is the open item.
+                onDuplicate={async () => {
+                  await actions.duplicateItem(openItem.id)
+                }}
               />
             )}
       </section>

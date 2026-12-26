@@ -30,6 +30,9 @@
       "path": "../locale/tsconfig.client.json"
     },
     {
+      "path": "../store"
+    },
+    {
       "path": "../ui-commands"
     },
     {
@@ -39,13 +42,22 @@
       "path": "../ui-input-trigger"
     },
     {
+      "path": "../ui-layout"
+    },
+    {
       "path": "../ui-primitives"
+    },
+    {
+      "path": "../ui-sdkwork-drive"
     },
     {
       "path": "../ui-sdkwork-knowledge"
     },
     {
       "path": "../ui-slots"
+    },
+    {
+      "path": "../../util/text-search"
     }
   ]
 }

@@ -8436,6 +8436,12 @@ importers:
       '@deepseek-ai/dsh-tool-schedule':
         specifier: workspace:*
         version: link:../../schedule/tool-schedule
+      '@deepseek-ai/dsh-tool-sdkwork-deploy':
+        specifier: workspace:*
+        version: link:../../interaction/tool-sdkwork-deploy
+      '@deepseek-ai/dsh-tool-sdkwork-knowledge':
+        specifier: workspace:*
+        version: link:../../interaction/tool-sdkwork-knowledge
       '@deepseek-ai/dsh-tool-skill':
         specifier: workspace:*
         version: link:../../skill/tool-skill
@@ -11276,6 +11282,9 @@ importers:
       react:
         specifier: 19.3.1
         version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
 
   packages/client/ui-jobs:
     devDependencies:
@@ -12752,6 +12761,9 @@ importers:
       '@deepseek-ai/dsh-client-locale':
         specifier: workspace:*
         version: link:../locale
+      '@deepseek-ai/dsh-client-store':
+        specifier: workspace:*
+        version: link:../store
       '@deepseek-ai/dsh-client-test-runtime':
         specifier: workspace:*
         version: link:../../test-support/client-runtime
@@ -12764,9 +12776,15 @@ importers:
       '@deepseek-ai/dsh-client-ui-input-trigger':
         specifier: workspace:*
         version: link:../ui-input-trigger
+      '@deepseek-ai/dsh-client-ui-layout':
+        specifier: workspace:*
+        version: link:../ui-layout
       '@deepseek-ai/dsh-client-ui-primitives':
         specifier: workspace:*
         version: link:../ui-primitives
+      '@deepseek-ai/dsh-client-ui-sdkwork-drive':
+        specifier: workspace:*
+        version: link:../ui-sdkwork-drive
       '@deepseek-ai/dsh-client-ui-sdkwork-knowledge':
         specifier: workspace:*
         version: link:../ui-sdkwork-knowledge
@@ -12776,6 +12794,15 @@ importers:
       '@deepseek-ai/dsh-session':
         specifier: workspace:*
         version: link:../../core/session
+      '@deepseek-ai/dsh-util-text-search':
+        specifier: workspace:*
+        version: link:../../util/text-search
+      clsx:
+        specifier: ^2.0.0
+        version: 2.1.1
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
 
   packages/client/ui-sdkwork-certificate:
     devDependencies:
@@ -14286,6 +14313,9 @@ importers:
       '@deepseek-ai/dsh-client-runtime':
         specifier: workspace:*
         version: link:../runtime
+      '@deepseek-ai/dsh-client-ui-conversation':
+        specifier: workspace:*
+        version: link:../ui-conversation
       '@deepseek-ai/dsh-client-ui-layout':
         specifier: workspace:*
         version: link:../ui-layout
@@ -14310,6 +14340,9 @@ importers:
       '@deepseek-ai/dsh-client-ui-theme':
         specifier: workspace:*
         version: link:../ui-theme
+      '@deepseek-ai/dsh-client-ui-tool':
+        specifier: workspace:*
+        version: link:../ui-tool
       '@deepseek-ai/dsh-tool-sdkwork-knowledge':
         specifier: workspace:*
         version: link:../../interaction/tool-sdkwork-knowledge
@@ -27199,6 +27232,10 @@ importers:
         version: link:../../core/tools
 
   packages/interaction/tool-sdkwork-knowledge:
+    dependencies:
+      '@deepseek-ai/dsh-util-values':
+        specifier: workspace:*
+        version: link:../../util/values
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~

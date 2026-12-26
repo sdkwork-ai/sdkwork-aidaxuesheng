@@ -4,7 +4,7 @@
 
 ## 0.4.0-alpha.1（2026-12-24）
 
-本版把上游 `deepseek-ai/deepseek-harness` 从 `0.3.0-rc.4`（`9e7a095561`）同步到 `0.4.0-alpha.1`（`e018ed8b99`，`dsh-v0.4.0-alpha.1`），并在此之上继续合入 `sdkwork-ai/sdkwork-birdcoder2` 至 `b90faa71da`（`birdcoder-v0.4.0-alpha.1`，累计 656 个上游提交），完整保留上游提交历史、提交消息与源码注释；本仓库全部 SDKWork / AI学伴 扩展能力不受合并影响：`ui-sdkwork-*` 客户端组件、`sdkwork-*` Host/Bundle 包、内置插件、IAM/OEM 品牌清单、AI学伴 图标与标语、桌面端打包与发布车道均完整保留。全部 release 成员版本统一为 `0.4.0-alpha.1`。
+本版把上游 `deepseek-ai/deepseek-harness` 从 `0.3.0-rc.4`（`9e7a095561`）同步到 `0.4.0-alpha.1`（`e018ed8b99`，`dsh-v0.4.0-alpha.1`），并继续合入 `sdkwork-ai/sdkwork-birdcoder2` 至 `08428799e9`（累计 662 个上游提交），完整保留上游提交历史、提交消息与源码注释；本仓库全部 SDKWork / AI学伴 扩展能力不受合并影响：`ui-sdkwork-*` 客户端组件、`sdkwork-*` Host/Bundle 包、内置插件、IAM/OEM 品牌清单、AI学伴 图标与标语、桌面端打包与发布车道均完整保留。全部 release 成员版本统一为 `0.4.0-alpha.1`。
 
 ### 上游同步要点
 
@@ -18,7 +18,7 @@
 * **Review Workbench**：新增独立的 PR/Stack 评审生成、文件夹树、按评审人过滤、连续文件视图与 review-workbench 工作流。
 * **凭据与启动**：`app-boot` 启动要求凭据入口存在；凭据文档拒绝信息不再泄露文档文本；覆盖全部文档恢复分支；fatal recovery 支持凭据文件定位、备份与重置重启。
 * **破坏性变更**：移除子代理结构化输出协议（`subagent`）；移除 `agent-tool-presentation` 包。
-* **CI 与发布**：`master` 校验与定时 standby 演练拆分（新增 `ci-standby.yml`）；桌面发布修复通道支持按目标替换（`repair-targets` / `repair-desktop-runs`）、失败作业重试与绿色通道复用；`oem_domain` 成为显式发布输入；ModelScope 镜像改为显式 opt-in。
+* **CI 与发布**：`master` 校验与定时 standby 演练拆分（新增 `ci-standby.yml`）；桌面发布修复通道支持按目标替换（`repair-targets` / `repair-desktop-runs`）、失败作业重试与绿色通道复用；`oem_domain` 成为显式发布输入；ModelScope 镜像改为显式 opt-in；支持从 main 分派 `publish=true` 重打包已发布 release 而不移动 tag。
 
 ### 上游增量同步（`c8ab552f55` → `b90faa71da`，656 个提交）
 
@@ -31,15 +31,22 @@
 * **持久化与文档**：新增 `environment/change`、`max-tokens-lowered-cap` 持久化变更记录与快照，刷新 Session 格式参考类型计数；新增 `v0.4.0-alpha.1` 升级指南与 Web Agent GUI 反馈回路复盘。
 * **Vendor 发布**：cordis 4.2.2-alpha.3、cosmokit 1.10.2-alpha.3 等 19 个 vendored 包发布到 `alpha.3`。
 
-### 本仓库（sdkwork-aidaxuesheng）本次同步更新
+### 本轮上游增量（`b90faa71da` → `08428799e9`，6 个提交、122 个变更路径）
 
-* **同步范围**：以真实 merge commit（非 squash/rebase，双父为本仓库 `bc1e431769` 与上游 `b90faa71da`）合入 `sdkwork-ai/sdkwork-birdcoder2` 的 `c8ab552f55` → `b90faa71da` 全部 **656 个提交**、**3915 个变更路径**；上游全部提交消息与源码注释原样进入历史。
+* **文件选择器与远程文件来源**：`ui-sdkwork-capabilities` 新增 `FilePickerDialog`、`filePickerStore`、`fileSources` 与相关本地化及测试，在输入框「文件」子菜单提供网盘文件与知识库文件两行，通过共享 `shell.overlay` 弹窗浏览、多选并批量加入当前会话。
+* **知识库 RAG 范围选择**：知识库行由编写时检索片段改为切换会话级 RAG 范围（`catalog.rag.toggleAll` / `toggleSpace`），支持「全部知识」、多库组合与会话隔离，输入框胶囊展示与清除，供 `sdkwork_knowledge_search` 读取。
+* **Collections 页面动作与 Store 增强**：`ui-sdkwork-collections` 新增条目复制（`duplicateItem`、忙碌防重与失败提示）与页面动作/store 增强。
+* **知识 RAG、网盘文件与 MCP 连接器**：`ui-sdkwork-knowledge`、`tool-sdkwork-knowledge`、`ui-sdkwork-drive`、`sdkwork-mcp-connector` 等同步上游最新能力；`plugins/sdkwork-OpenMausBot` 子模块跟随上游合并分支。
+* **发布脚本**：`scripts/workflow_release_packages.mjs` 与 `container-release.yml` 支持从 main 分派 `publish=true` 重打包已发布版本而不移动 tag；上游 `CHANGELOG.md` 同步了当前版本发布说明与锚点修正。
+
+### 本仓库（sdkwork-aidaxuesheng）同步更新
+
+* **同步范围**：以真实 merge commit（非 squash/rebase，双父为本仓库 `8d2a6e2fc8` 与上游 `08428799e9`）合入 `sdkwork-ai/sdkwork-birdcoder2` 的 `b90faa71da` → `08428799e9` 全部 **6 个提交**、**122 个变更路径**；上游全部提交消息与源码注释原样进入历史。连同前一轮 `c8ab552f55` → `b90faa71da` 的 656 个提交，本版本共同步 662 个上游提交。
 * **品牌与 SDKWork 组件完整保留**：产品名 **AI学伴**（英文 **AIXueban**）、品牌 key `aidaxuesheng`、桌面 ASCII 身份 `aidaxuesheng` / `com.aidaxuesheng.app`、`BirdLogo` / `BirdWordmark` / `LoginPanel` / `favicon.png` 派生图标、欢迎页与应用内品牌资产、`api.aidaxuesheng.com` 反馈域名、`aidaxuesheng.com` 域名族全部保持；`ui-sdkwork-*`、`host/sdkwork-*`、`bundle/sdkwork-*` 等 fork 组件零删除；`keptByFork` / `deletedByFork` / `modifiedByFork` 裁决清单随合并结果更新。
-* **55 处冲突逐文件双向合并**：
-  - 桌面品牌与 OEM 面（`src/main.ts`、`src/locale.ts`、`src/brand.ts`、`electron-builder-config.mjs`、`brand-manifest.mjs/.d.mts`、`generate-installer-brand.mjs`、`package-target.ts`、`desktop-upload-plan.ts`、`desktop-build-version-discovery.ts`、`desktop-package-environment.mjs`、`prepare-runtime-patches.ts`、`retain-desktop-ci.ts`）：保留 AI学伴 品牌、本地化应用名、端口块、发布包前缀与 OEM 上下文，同时吸收上游凭据文档恢复、默认更新通道、`desktopUpdateWarning`、`desktopTargetPlatform`、嵌入式品牌清单回退、OEM profile 校验与旧版 `brands/` 清单兼容能力。
-  - 发布与 CI（`.github/workflows/container-release.yml`、`desktop-package-target.yml`、`scripts/release/verify-container.ts`、`scripts/desktop-release-workflow.spec.ts`、`scripts/modelscope-sync-workflow.spec.ts`、`Dockerfile`、`Dockerfile.debug`）：保留本仓库的 `release-tag` 与绿色通道复用修复逻辑，同时吸收上游 `oem_domain`、`repair-targets`、`repair-desktop-runs`、按目标替换与 ModelScope opt-in；保留 pnpm 12 安装期配置与动态 `packageManager` 校验。
-  - fork 组件与配置（`CollectionsPage.tsx`、`ui-sdkwork-feedback/package.json`、`team-subscription-port.ts`、`client-ui-connectors/mount.ts`、`client-ui-forge/package.json`、`tool-schedule/package.json`、`tsconfig.client.tests.json`、`ui-conversation/locales.ts`）：保留 fork 行为与品牌文案，同时吸收上游 `filtering`/`availableTags`、新版 seat policy 错误提示、目标类型与依赖增量。
-  - 依赖与 pin（`agent.workflow.json`、`scripts/sdkwork-sources.manifest.json`、`pnpm-lock.yaml`、`plugins/dsh-better-sidebar`）：采用上游最新 SDKWork 依赖 pin 与子模块指针 `aab98218`，保留本仓库 `app.name` / `repository` / `artifactPrefix`；以合并后的 workspace 重新生成 `pnpm-lock.yaml`。
-  - 文档与双语配对：保留本仓库品牌描述与域名，吸收上游 OEM 域选择与 Windows ARM64 说明，按合并后正文重录 4 组 `.i18n.yaml` 配对记录。
-* **同步锚点**：上游同步锚点推进到 `b90faa71da`（最新上游 tag `birdcoder-v0.4.0-alpha.1`）；本 CHANGELOG 仅保留当前版本 `0.4.0-alpha.1` 一节，不叠加历史版本。
+* **11 处冲突逐文件双向合并**：
+  - `ui-sdkwork-capabilities`（`index.ts`、`rows.ts`、`insertion.ts`、`locales.ts`、`options.ts`、`README.md`、`README.zh.md`、`README.i18n.yaml`、`tests/rows.client.spec.ts`）：以上游文件选择器、远程文件来源与 RAG 范围切换结构为基线，完整移植 fork 的「专家」行（`expertRow` / `expertOptions` / `ExpertsEntry` / `ctx.marketsExperts` 惰性解析、固定三条入口与本地化提示），并保留双语配对记录与专家测试。
+  - `ui-sdkwork-collections/CollectionsPage.tsx`：保留 fork 精简后的无标签 UI 与 `removeOpenItem`，同时吸收上游 `duplicateItem` 复制动作、忙碌防重与失败提示。
+  - `.github/workflows/container-release.yml`：保留本仓库 `sdkwork-aidaxuesheng-v` / `birdcoder-v` 双 tag 与 `repair` 条件，同时吸收上游 `inputs.publish == 'true'` 从 main 重打包条件。
+  - `CHANGELOG.md`：仅保留当前版本 `0.4.0-alpha.1` 一节，汇总上游当前版本同步要点与本轮 fork 更新，不叠加历史版本。
+* **同步锚点**：上游同步锚点推进到 `08428799e9`（最新上游 tag `birdcoder-v0.4.0-alpha.1`）；本 CHANGELOG 仅保留当前版本 `0.4.0-alpha.1`，不叠加历史版本条目。
 * **校验说明**：优先保证上游代码与 fork 功能完整合入，编译与测试差异在合并完成后按既有迭代流程收敛。

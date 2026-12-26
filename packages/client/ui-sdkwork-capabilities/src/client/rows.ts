@@ -1,13 +1,12 @@
 /**
- * The composer capability contributions.
+ * Composer capability contributions: four top-level rows plus the Drive and
+ * Knowledge Base rows nested under the composer's File submenu.
  *
- * Each row is one `ctx.commandUi` contribution in the composer's Add section:
- * it loads its own catalog when the popup opens, maps it to popupSelect rows
- * (options.ts), and settles the pick into the draft (insertion.ts). The expert
- * row is the exception: it opens a fixed roster of adding entries and hands the
- * pick to the Experts center instead of writing draft text. The contribution
- * shell owns the picker search, keyboard, and focus behavior; this module owns
- * only what the row means.
+ * The expert row opens a fixed roster of adding entries and hands the pick to
+ * the Experts center instead of writing draft text. Skills, MCP, and knowledge
+ * rows load their catalog when the popup opens and settle the pick into the
+ * draft or RAG scope. The two remote file rows open the shared picker modal,
+ * which owns browsing, multi-select, and batch intake.
  */
 
 import type { McpManagedServerView, SkillEntry } from '@deepseek-ai/dsh-api-remotes/client'
@@ -16,14 +15,15 @@ import type {
 } from '@deepseek-ai/dsh-client-ui-commands/client'
 import type { ClientSessionContext } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-locale/client'
-import type { KnowledgeBaseCatalog, KnowledgeExcerpt } from '@deepseek-ai/dsh-client-ui-sdkwork-knowledge/client'
+import type { KnowledgeBaseCatalog, KnowledgeRagSelection } from '@deepseek-ai/dsh-client-ui-sdkwork-knowledge/client'
 import {
   IconAgentPresetOutlineRegular, IconCordisPluginOutlineRegular,
-  IconDatabaseOutlineRegular, IconSkillOutlineRegular,
+  IconDatabaseOutlineRegular, IconFolderOpenOutlineRegular, IconSkillOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { knowledgeInsertion, mcpInsertion, skillInsertion } from './insertion.ts'
-import { expertOptions, knowledgeOptions, mcpOptions, skillOptions } from './options.ts'
+import { knowledgeDocumentCatalog, type FileSourceDeps, type RemoteFileSource } from './fileSources.ts'
+import { mcpInsertion, skillInsertion } from './insertion.ts'
+import { ALL_KNOWLEDGE_ID, expertOptions, knowledgeOptions, mcpOptions, skillOptions } from './options.ts'
 
 /**
  * The Experts center's entry points, published as the optional
@@ -40,9 +40,6 @@ export interface ExpertsEntry {
   openMine(): void
 }
 
-/** Retrieval budget for one knowledge base pick, in milliseconds. */
-export const RETRIEVAL_TIMEOUT_MS = 6000
-
 /**
  * Capabilities the rows reach.
  *
@@ -50,7 +47,7 @@ export const RETRIEVAL_TIMEOUT_MS = 6000
  * stay a pure translation of catalog → popup → draft and tests drive them with
  * fakes.
  */
-export interface CapabilityRowDeps {
+export interface CapabilityRowDeps extends FileSourceDeps {
   /** Translator of this plugin's dictionary namespace. */
   readonly t: TranslateNS<'composerCapabilities'>
   /**
@@ -73,8 +70,12 @@ export interface CapabilityRowDeps {
   loadSkills(sessionId: SessionId, signal: AbortSignal): Promise<readonly SkillEntry[]>
   /** Read the managed MCP servers. @param signal - cancels the stream. @returns one view per server. */
   loadMcpServers(signal: AbortSignal): Promise<readonly McpManagedServerView[]>
-  /** @returns the knowledge base catalog, or undefined when the deployment has no Knowledge Base. */
-  knowledgeBases(): KnowledgeBaseCatalog | undefined
+  /**
+   * Open the shared remote file picker modal for one source.
+   * @param source - Drive or Knowledge Base file source.
+   * @param sessionId - conversation that receives the selected files.
+   */
+  openFilePicker(source: RemoteFileSource, sessionId: SessionId): void
   /** @param sessionId - session whose draft is read. @returns the current draft text. */
   readDraft(sessionId: SessionId): string
   /**
@@ -83,12 +84,6 @@ export interface CapabilityRowDeps {
    * @param text - plain text to append.
    */
   appendDraft(sessionId: SessionId, text: string): void
-  /**
-   * Surface a non-blocking notice on the session's composer.
-   * @param sessionId - target session.
-   * @param text - localized notice body.
-   */
-  notify(sessionId: SessionId, text: string): void
 }
 
 /**
@@ -114,6 +109,8 @@ function searchLabels(topic: string, empty: string, t: TranslateNS<'composerCapa
  * @param map - row projection.
  * @param signal - the opening's cancellation signal.
  * @param t - namespace translator.
+ * @param describeFailure - optional localized cause-specific message; the
+ *   generic retry copy is used when it returns undefined.
  * @returns the rows, or an empty list for an aborted opening.
  */
 async function loadRows<Value>(
@@ -121,6 +118,7 @@ async function loadRows<Value>(
   map: (value: Value) => readonly SelectOption[],
   signal: AbortSignal,
   t: TranslateNS<'composerCapabilities'>,
+  describeFailure?: (error: unknown) => string | undefined,
 ): Promise<readonly SelectOption[]> {
   try {
     const value = await load(signal)
@@ -129,8 +127,85 @@ async function loadRows<Value>(
   } catch (error) {
     if (signal.aborted) return []
     console.error('[composer-capabilities] catalog load failed:', error)
-    throw new Error(t('search.loadFailed'))
+    throw new Error(describeFailure?.(error) ?? t('search.loadFailed'), { cause: error })
   }
+}
+
+/** One error's classification fields, read structurally from the SDKWork error shapes. */
+interface CatalogFailureSignal {
+  readonly code?: string
+  readonly status?: number
+}
+
+/**
+ * Find the knowledge-base failure code or HTTP status inside an error and its
+ * wrappers. KnowledgebaseAppError exposes `code` and `httpStatus` directly;
+ * generated-SDK problem details can sit under `problem`, `body`, `data`,
+ * `error`, or `response.data` with a numeric `status`.
+ * @param error - the value a catalog read rejected with.
+ * @returns the first code/status pair found, or an empty object.
+ */
+function catalogFailureSignal(error: unknown): CatalogFailureSignal {
+  const pending: unknown[] = [error]
+  const seen = new Set<unknown>()
+  while (pending.length > 0 && seen.size < 8) {
+    const value = pending.shift()
+    if (typeof value !== 'object' || value === null || seen.has(value)) continue
+    seen.add(value)
+    const record = value as Record<string, unknown>
+    const rawCode = record.code
+    const code = typeof rawCode === 'string' ? rawCode : typeof rawCode === 'number' ? String(rawCode) : undefined
+    const rawStatus = record.httpStatus ?? record.status
+    const status = typeof rawStatus === 'number'
+      ? rawStatus
+      : typeof rawStatus === 'string' && /^\d{3}$/u.test(rawStatus) ? Number(rawStatus) : undefined
+    if (code !== undefined || status !== undefined) {
+      return {
+        ...(code === undefined ? {} : { code }),
+        ...(status === undefined ? {} : { status }),
+      }
+    }
+    for (const key of ['cause', 'problem', 'body', 'data', 'error', 'response']) {
+      const nested = record[key]
+      if (typeof nested === 'object' && nested !== null) pending.push(nested)
+    }
+  }
+  return {}
+}
+
+/**
+ * Localized message for a failed knowledge-base catalog load, classified from
+ * the SDKWork error code the deployment reported.
+ * @param error - the failure thrown by the catalog read.
+ * @param t - namespace translator.
+ * @returns a specific message, or undefined for the generic retry copy.
+ */
+function knowledgeFailureMessage(error: unknown, t: TranslateNS<'composerCapabilities'>): string | undefined {
+  const { code, status } = catalogFailureSignal(error)
+  if (code === 'runtime.tenantMissing') return t('knowledge.error.signedOut')
+  if (code === 'http.unauthorized' || status === 401) return t('knowledge.error.unauthorized')
+  if (code === 'network.offline') return t('knowledge.error.networkOffline')
+  if (code?.startsWith('api.unavailable') === true || (status !== undefined && status >= 500)) {
+    return t('knowledge.error.serviceUnavailable')
+  }
+  return undefined
+}
+
+/**
+ * Read the conversation's knowledge scope from a catalog that may predate the
+ * RAG selection store (a Knowledge client built before this one). A missing
+ * store reads as "no selection" instead of failing the whole catalog listing.
+ * @param catalog - the Knowledge Base catalog service.
+ * @param sessionId - conversation id whose scope is read.
+ * @returns the selected scope, or undefined when the store is unavailable.
+ */
+export function readKnowledgeSelection(
+  catalog: KnowledgeBaseCatalog,
+  sessionId: string,
+): KnowledgeRagSelection | undefined {
+  const rag: Partial<KnowledgeBaseCatalog['rag']> | undefined = catalog.rag
+  if (rag === undefined || typeof rag.get !== 'function') return undefined
+  return rag.get(sessionId)
 }
 
 /**
@@ -196,9 +271,8 @@ function skillRow(deps: CapabilityRowDeps): CommandContribution {
 }
 
 /**
- * Build the connector row: pick a managed MCP server and state which server's
- * tools this message is meant to use. The face says 连接器 / Connector while
- * the `mcp` command name and `mcp__server__` prefix stay protocol identifiers.
+ * Build the MCP row: pick a managed server and state which server's tools this
+ * message is meant to use.
  * @param deps - row capabilities.
  * @returns the `mcp` contribution.
  */
@@ -225,10 +299,10 @@ function mcpRow(deps: CapabilityRowDeps): CommandContribution {
 }
 
 /**
- * Build the knowledge base row: pick one of the signed-in user's knowledge
- * bases, retrieve passages for the message being composed, and insert both the
- * link and the retrieved passages. A failed or empty retrieval keeps the link
- * and reports the degradation instead of blocking the pick.
+ * Build the knowledge base row: choose the knowledge bases the conversation
+ * uses for RAG retrieval. Picking a row toggles it in the Session's scope;
+ * picking 全部知识 selects every accessible base instead. The agent's
+ * `sdkwork_knowledge_search` tool searches exactly this scope.
  * @param deps - row capabilities.
  * @returns the `knowledge` contribution.
  */
@@ -243,50 +317,73 @@ function knowledgeRow(deps: CapabilityRowDeps): CommandContribution {
     ui: {
       kind: 'popupSelect',
       searchLabels: () => searchLabels(t('label.knowledge'), t('search.empty.knowledge'), t),
-      options: (_session, signal) => loadRows(
-        async (catalogSignal) => {
-          const catalog = deps.knowledgeBases()
-          if (catalog === undefined) throw new Error(t('notice.knowledgeUnavailable'))
-          return catalog.list(catalogSignal)
-        },
-        bases => knowledgeOptions(bases, t),
-        signal,
-        t,
-      ),
+      options: (session, signal) => {
+        const catalog = deps.knowledgeBases()
+        if (catalog === undefined) return Promise.reject(new Error(t('notice.knowledgeUnavailable')))
+        return loadRows(
+          catalogSignal => catalog.list(catalogSignal),
+          bases => knowledgeOptions(bases, readKnowledgeSelection(catalog, session.sessionId), t),
+          signal,
+          t,
+          error => knowledgeFailureMessage(error, t),
+        )
+      },
       onSelect: async (option, session) => {
         const catalog = deps.knowledgeBases()
         if (catalog === undefined) throw new Error(t('notice.knowledgeUnavailable'))
-        const excerpts = await retrieve(deps, catalog, session.sessionId, option.id)
-        deps.appendDraft(session.sessionId, knowledgeInsertion(option.label, excerpts, t))
+        const rag: Partial<KnowledgeBaseCatalog['rag']> | undefined = catalog.rag
+        if (rag === undefined || typeof rag.toggleAll !== 'function' || typeof rag.toggleSpace !== 'function') {
+          throw new Error(t('notice.knowledgeUnavailable'))
+        }
+        if (option.id === ALL_KNOWLEDGE_ID) rag.toggleAll(session.sessionId)
+        else rag.toggleSpace(session.sessionId, { id: option.id, name: option.label })
       },
     },
   }
 }
 
 /**
- * Retrieve passages for the current draft from one knowledge space.
+ * Build the Drive file row: open the shared picker modal on the Drive source.
  * @param deps - row capabilities.
- * @param catalog - knowledge base catalog.
- * @param sessionId - session whose draft supplies the query.
- * @param spaceId - selected knowledge space id.
- * @returns retrieved passages, or an empty list when the draft is blank or retrieval failed.
+ * @returns the `file.drive` contribution.
  */
-async function retrieve(
-  deps: CapabilityRowDeps,
-  catalog: KnowledgeBaseCatalog,
-  sessionId: SessionId,
-  spaceId: string,
-): Promise<readonly KnowledgeExcerpt[]> {
-  const draft = deps.readDraft(sessionId)
-  if (draft.trim() === '') return []
-  try {
-    const excerpts = await catalog.retrieve(draft, [spaceId], AbortSignal.timeout(RETRIEVAL_TIMEOUT_MS))
-    if (excerpts.length === 0) deps.notify(sessionId, deps.t('notice.retrievalUnavailable'))
-    return excerpts
-  } catch (error) {
-    console.warn('[composer-capabilities] knowledge retrieval failed:', error)
-    deps.notify(sessionId, deps.t('notice.retrievalUnavailable'))
-    return []
+function fileDriveRow(deps: CapabilityRowDeps): CommandContribution {
+  const { t } = deps
+  return {
+    name: 'file.drive',
+    parent: 'file',
+    parentOrder: 1,
+    label: () => t('label.file.drive'),
+    description: () => t('description.file.drive'),
+    icon: IconFolderOpenOutlineRegular,
+    available: session => deps.available(session) && deps.driveFiles() !== undefined,
+    ui: {
+      kind: 'action',
+      run: (session) => { deps.openFilePicker('drive', session.sessionId) },
+    },
+  }
+}
+
+/**
+ * Build the knowledge-file row: open the shared picker modal on the Knowledge
+ * Base source.
+ * @param deps - row capabilities.
+ * @returns the `file.knowledge` contribution.
+ */
+function fileKnowledgeRow(deps: CapabilityRowDeps): CommandContribution {
+  const { t } = deps
+  return {
+    name: 'file.knowledge',
+    parent: 'file',
+    parentOrder: 2,
+    label: () => t('label.file.knowledge'),
+    description: () => t('description.file.knowledge'),
+    icon: IconDatabaseOutlineRegular,
+    available: session => deps.available(session) && knowledgeDocumentCatalog(deps) !== undefined,
+    ui: {
+      kind: 'action',
+      run: (session) => { deps.openFilePicker('knowledge', session.sessionId) },
+    },
   }
 }
 
@@ -294,8 +391,8 @@ async function retrieve(
  * Build the capability rows in composer menu order: Experts leads the fork's
  * rows, ahead of Skill.
  * @param deps - row capabilities.
- * @returns the `experts`, `skills`, `mcp`, and `knowledge` contributions.
+ * @returns the four top-level rows and the two File submenu rows.
  */
 export function createCapabilityRows(deps: CapabilityRowDeps): readonly CommandContribution[] {
-  return [expertRow(deps), skillRow(deps), mcpRow(deps), knowledgeRow(deps)]
+  return [expertRow(deps), skillRow(deps), mcpRow(deps), knowledgeRow(deps), fileDriveRow(deps), fileKnowledgeRow(deps)]
 }
