@@ -34806,7 +34806,7 @@ importers:
         specifier: '*'
         version: link:../../packages/client/ui-layout
       '@deepseek-ai/dsh-mcp-client':
-        specifier: ^0.1.1-rc.2 || >=0.2.0-rc.1 <0.4.0-0
+        specifier: ^0.1.1-rc.2 || >=0.2.0-rc.1 <0.5.0-0
         version: 0.2.0-rc.2(4e2c7b3a516d47f06980309c5cd73e4b)
       '@deepseek-ai/dsh-storage-domain':
         specifier: '*'
