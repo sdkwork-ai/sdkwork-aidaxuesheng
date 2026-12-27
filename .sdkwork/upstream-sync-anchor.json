@@ -2,10 +2,10 @@
   "$comment": "Upstream sync anchor. Written by scripts/sync-upstream.sh anchor; commit it with the merge so the next incremental sync starts here. The two lists below are curated decisions, not generated output: read them before adjudicating any conflict (a path entry ending in / covers its whole subtree).",
   "upstream": "https://github.com/sdkwork-ai/sdkwork-birdcoder2.git",
   "branch": "main",
-  "lastSyncedSha": "0ad79cf9d622aae62074703873bfac676e3d73d5",
+  "lastSyncedSha": "4b261521341389432e679b7db7aea3fb026b6bda",
   "lastSyncedTag": "birdcoder-v0.4.0-rc.1",
   "lastMergeCommit": "4dd497cd2e5fa305b76e7f14a5867fee6e241063",
-  "recordedAt": "2026-12-27T07:46:46Z",
+  "recordedAt": "2026-12-27T09:52:18Z",
   "keptByFork": [
     {
       "path": "packages/host/apiproxy/",
@@ -358,6 +358,34 @@
     {
       "path": "scripts/release/stage-release-mirror.ts",
       "reason": "Fork release mirror classifies container archives by the -container- stem so brand-renamed aidaxuesheng-container-* bundles are not mistaken for Desktop installers."
+    },
+    {
+      "path": "packages/client/commands/src/types.ts",
+      "reason": "Fork nested hover-submenu command contributions (parent / parentOrder) kept through the 0.4.0-rc.1 sync; upstream does not ship this surface yet."
+    },
+    {
+      "path": "packages/client/input-trigger/src/types.ts",
+      "reason": "Fork nested submenu candidate field (submenu) kept for hover-submenu command rows."
+    },
+    {
+      "path": "packages/client/input-trigger/src/client/controller.ts",
+      "reason": "Fork submenuIndex pick parameter kept so pointer picks route into nested submenu candidates."
+    },
+    {
+      "path": "packages/client/input-trigger/tests/core-detect.client.spec.ts",
+      "reason": "Fork WORKSPACE-PATH fixture-compliance comment kept for the trigger guard test."
+    },
+    {
+      "path": "packages/client/input-trigger/tests/core-menu.client.spec.ts",
+      "reason": "Fork test asset: asserts the sibling group remains pending on source-settled."
+    },
+    {
+      "path": "packages/client/input-trigger/tests/service.client.spec.ts",
+      "reason": "Fork test asset: covers picking a nested submenu candidate by its submenu index."
+    },
+    {
+      "path": "scripts/client-build-environment.host.spec.ts",
+      "reason": "Fork test asset: covers assertClientBuildEnvironmentIgnoringGitDirty for local packs and omits the fork-deleted release-publish.yml workflow."
     }
   ]
 }

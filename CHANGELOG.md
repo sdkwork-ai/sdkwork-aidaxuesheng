@@ -4,7 +4,7 @@
 
 ## 0.4.0-rc.1（2026-12-27）
 
-本版把上游 `deepseek-ai/deepseek-harness` 从 `0.4.0-alpha.1`（`e018ed8b99`）同步到 `0.4.0-rc.1`（`a27af8b272`，`dsh-v0.4.0-rc.1`，累计 281 个上游提交，完整保留上游提交历史、提交消息与源码注释），并继续合入 `sdkwork-ai/sdkwork-birdcoder2` 至 `0ad79cf9d6`（本轮 `08428799e9` → `0ad79cf9d6` 新增 296 个提交），在其上保留全部 AI学伴 / SDKWork 扩展能力：`ui-sdkwork-*` 客户端组件、`sdkwork-*` Host/Bundle 包、内置插件、IAM/OEM 品牌清单、AI学伴 图标与标语、桌面端打包与发布车道均不受合并影响。全部 release 成员版本统一为 `0.4.0-rc.1`。
+本版把上游 `deepseek-ai/deepseek-harness` 从 `0.4.0-alpha.1`（`e018ed8b99`）同步到 `0.4.0-rc.1`（`a27af8b272`，`dsh-v0.4.0-rc.1`，累计 281 个上游提交，完整保留上游提交历史、提交消息与源码注释），并继续合入 `sdkwork-ai/sdkwork-birdcoder2` 至 `4b26152134`（本轮 `08428799e9` → `4b26152134` 新增 298 个提交），在其上保留全部 AI学伴 / SDKWork 扩展能力：`ui-sdkwork-*` 客户端组件、`sdkwork-*` Host/Bundle 包、内置插件、IAM/OEM 品牌清单、AI学伴 图标与标语、桌面端打包与发布车道均不受合并影响。全部 release 成员版本统一为 `0.4.0-rc.1`。
 
 ### 上游同步要点（`e018ed8b99` → `a27af8b272`，281 个提交）
 
@@ -26,21 +26,16 @@
 * **PTC 与插件固定**：`ptc-runtime-node` 构建入口对齐上游 `build` 配置；`pnpm-lock.yaml` 与 `plugins/ds-harness-remote`、`plugins/dsh-better-sidebar`、`plugins/sdkwork-OpenMausBot` 子模块指针同步到上游最新 heads。
 * **类型与门禁**：合并后 TypeScript 错误修复与 `client` 测试程序、Cordis Context 声明门禁保持一致；欢迎通知、changelog 与同步锚点对齐上游 `v0.4.0-rc.1` release notes。
 
+### 最终同步收敛（`0ad79cf9d6` → `4b26152134`，2 个提交）
+
+* `release(dsh): align fork release members to 0.4.0-rc.1`：将仍停留在 `0.4.0-alpha.1` 的 86 个 fork 自有 dsh 家族 manifest 对齐到 `0.4.0-rc.1`，使全部 535 个发布成员共享同一版本。
+* `chore(sync): finish dsh-v0.4.0-rc.1 sync bookkeeping and version alignment`：按 fork 删除决策移除合并带回的 `ci-python.yml`、`ci-windows.yml`、`release-publish.yml`、`release-vendor-publish.yml`；将全部 546 个 released manifest（含 6 个此前停留在 `0.3.0-alpha.1`/`0.1.0` 的 fork 自有应用与技能包）统一为 `0.4.0-rc.1`；`plugins/dsh-better-sidebar` gitlink 前移至远端 `main` 最新 `3ac8ed81`；上游 `deepseek-harness` 同步锚点推进至 `a27af8b272` / `dsh-v0.4.0-rc.1` 并登记 7 处 `modifiedByFork`；同步当前版本 changelog 的核验结论。
+
 ### 本仓库（sdkwork-aidaxuesheng）同步更新
 
-* **同步范围**：以真实双父 merge commit（非 squash/rebase，先 `1d9e873389` 合入 `5b768e7104`，再 `4dd497cd2e` 合入 `0ad79cf9d6`）合入 `sdkwork-ai/sdkwork-birdcoder2` 本轮全部 **296 个提交**、**2766 个变更路径**；上游全部提交消息、注释与上游 `CHANGELOG.md` 当前版本内容同步进入本版本。连同此前 `e018ed8b99` → `08428799e9` 的同步，本版本共覆盖上游 281 + 296 个提交的历史增量。
+* **同步范围**：以真实双父 merge commit（非 squash/rebase，先 `1d9e873389` 合入 `5b768e7104`，再 `4dd497cd2e` 合入 `0ad79cf9d6`，最后合入 `4b26152134`）合入 `sdkwork-ai/sdkwork-birdcoder2` 本轮全部 **298 个提交**、**2766 个变更路径**；上游全部提交消息、注释与上游 `CHANGELOG.md` 当前版本内容同步进入本版本。连同此前 `e018ed8b99` → `08428799e9` 的同步，本版本共覆盖上游 281 + 298 个提交的历史增量。
 * **品牌与自有组件完整保留**：产品名 **AI学伴**、品牌 key `aidaxuesheng`、桌面 ASCII 身份 `aidaxuesheng` / `com.aidaxuesheng.app`、`BirdLogo` / `BirdWordmark` / `LoginPanel` / `favicon.png` 派生图标、欢迎页与应用内品牌资产、`api.aidaxuesheng.com` 反馈域名、`aidaxuesheng.com` 域名族全部保持；`ui-sdkwork-*`、`host/sdkwork-*`、`bundle/sdkwork-*` 等 fork 组件零删除；AI学伴 欢迎通知同步上游「移除写死 0.2 版本号」的文案改动，仍保留 AI学伴 / AIXueban 品牌名；`keptByFork` / `deletedByFork` / `modifiedByFork` 裁决清单随合并结果保持有效。
-* **13 处冲突逐文件双向合并**：
-  - `.github/workflows/container-release.yml`：保留 fork 的 `SDKWORK_DEPLOY_APPLICATION_ID` 字面量、`sdkwork-aidaxuesheng-v` / `birdcoder-v` 双 tag、`release-tag` 与全部修复车道，吸收上游 `DSH_LEGACY_TYPESCRIPT_COMPILER`、`only-container-image` 与 `repair-container-run`，并将容器修复产物名对齐本仓库 brand prefix。
-  - `.github/workflows/release.yml`：保留 fork 的 deploy id 与注释，吸收上游 legacy TypeScript 编译器开关。
-  - `packages/client/ui-sdkwork-collections/src/client/CollectionsPage.tsx`：取上游包含标签过滤、自动加载、Send 会话选择与删除确认的完整实现，完整保留 fork 的 `deleteConfirm` 行为。
-  - `packages/client/ui-conversation/src/client/locales.ts`：仅替换 4 处俄语冲突段为上游译文，保留 AI学伴 品牌标语与全部 8 语言键。
-  - `packages/client/ui-settings-models` 与 `apps/web/tests` 欢迎文案：保留 AI学伴 / AIXueban 品牌，吸收上游移除 `0.2` 写死版本号的改动；`ui-theme/README.i18n.yaml` 按当前双语正文重算配对哈希。
-  - `packages/computer-use/cua-windows/src/native-build.ts`：采用上游构建时选择 helper 的新实现与 `appCastExecutablePath`，保留 fork 的 `DSH_DESKTOP_DOTNET_PATH` / `resolveDotnetHost` 桌面工具链辅助。
-  - `packages/ptc-runtime/ptc-runtime-node/tsdown.config.ts`：保留 fork 的 host-only 构建注释，采用上游精简后的 `lib/types/index.js` 入口。
-  - `pnpm-lock.yaml`：以 fork workspace 为基线按合并后的全部 package.json 重新生成一致 lockfile，保留全部 sdkwork 兄弟包链接。
-  - `CHANGELOG.md`：仅保留当前版本 `0.4.0-rc.1` 一节，同步上游当前版本要点并汇总本仓库更新，不叠加历史版本。
-* **本地功能完整保留**：本轮同步前已推送的本地提交全部保留，包括 `fix(desktop): release launcher lock after Electron instance is recorded`、`fix(sync): preserve fork connector copy and restore duplicate state after merge`、`fix(desktop): satisfy exactOptionalPropertyTypes in update config backend spec`，以及文件选择器、知识库 RAG、网盘文件与 MCP 连接器等扩展能力。
-* **版本一致性与子模块**：将 86 个停留在 `0.4.0-alpha.1` 的 SDKWork 发布成员、5 个 `0.3.0-alpha.1` 私有应用、1 个 `0.1.0` 私有 CLI 与一方自定义插件 `@sdkwork/dsh-mcp-connector` 共 **93 个 manifest** 统一到 `0.4.0-rc.1`；`release:verify --family dsh` 现以 **535 个发布成员同版本 `0.4.0-rc.1`** 通过（`dsh release members must share one version`），工作区版本违规为 0。四个子模块 `ds-harness-remote` (`d85af372a`)、`dsh-better-sidebar` (`bbed3824c`)、`dsh-ui-usage-billing` (`8ca26b1b7`)、`sdkwork-OpenMausBot` (`295f1efa6`) 与上游 gitlink 逐字节一致，SDKWork 自有子模块与各自远端 `origin/main` 一致且无未推送提交。
-* **同步锚点**：上游同步锚点推进到 `0ad79cf9d6`（`birdcoder-v0.4.0-rc.1`）；本 CHANGELOG 仅保留当前版本 `0.4.0-rc.1`，不叠加历史版本条目。
+* **冲突解决与本地功能保留**：前两轮共 69 个冲突文件逐项双向合并——按 anchor 的 fork 删除决策移除上游带回的 `ci-windows.yml`、`ci-python.yml`、`release-publish.yml`、`release-vendor-publish.yml`（fork 不发布 npm 包且沿用单一 `ci.yml`），保留 fork 的 `SDKWORK_DEPLOY_APPLICATION_ID`、`DSH_SKIP_CUA_HELPER_BUILD`、`rowMenus`、`retainedBy`、`conversation/input-accepted` 与 `sdkwork-capability/*` 事件，同时吸收上游 `session/searchStream`、`useContextMenuOpener`、`CommandPopup`、`util-text-secrets` 与 `util-text-*` 路径映射；本轮 3 处冲突逐项处理：同步锚点合并双方裁决清单并把上游指针推进到 `4b26152134`，`ui-sdkwork-feedback/package.json` 保留本仓库 `api.aidaxuesheng.com` 描述并采用 `0.4.0-rc.1`，`CHANGELOG.md` 仅保留当前版本 `0.4.0-rc.1` 一节并同步上游要点。本轮同步前已推送的本地提交全部保留，包括 `chore(gitignore): ignore leaked windows-signing-stage test scratch dirs`、`fix(desktop): release launcher lock after Electron instance is recorded`、`fix(sync): preserve fork connector copy and restore duplicate state after merge`、`fix(desktop): satisfy exactOptionalPropertyTypes in update config backend spec`，以及文件选择器、知识库 RAG、网盘文件与 MCP 连接器等扩展能力。
+* **版本一致性与子模块**：将 86 个停留在 `0.4.0-alpha.1` 的 SDKWork 发布成员、5 个 `0.3.0-alpha.1` 私有应用、1 个 `0.1.0` 私有 CLI 与一方自定义插件 `@sdkwork/dsh-mcp-connector` 共 **93 个 manifest** 统一到 `0.4.0-rc.1`；上游最终收敛后全部 **546 个 released manifest** 统一为 `0.4.0-rc.1`，`verify-version-sync` 全绿（`dsh release members must share one version`），工作区版本违规为 0。四个子模块 `ds-harness-remote` (`d85af372a`)、`dsh-better-sidebar` (`3ac8ed81`)、`dsh-ui-usage-billing` (`8ca26b1b7`)、`sdkwork-OpenMausBot` (`295f1efa6`) 与上游 gitlink 逐字节一致，SDKWork 自有子模块与各自远端 `origin/main` 一致且无未推送提交。
+* **同步锚点**：`sdkwork-ai/sdkwork-birdcoder2` 同步锚点推进到 `4b26152134`（`birdcoder-v0.4.0-rc.1`）；上游 `deepseek-ai/deepseek-harness` 锚点 `a27af8b272` / `dsh-v0.4.0-rc.1`（合并提交 `9d731e77cc`）及 7 处 `modifiedByFork` 差异已随上游同步登记，`sync-upstream.sh verify` 全 PASS；本 CHANGELOG 仅保留当前版本 `0.4.0-rc.1`，不叠加历史版本条目。
 * **校验说明**：优先保证上游代码与 fork 功能完整合入，编译与测试差异在合并完成后按既有迭代流程收敛。
