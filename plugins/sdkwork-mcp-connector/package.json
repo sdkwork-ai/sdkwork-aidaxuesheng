@@ -1,6 +1,6 @@
 {
   "name": "@sdkwork/dsh-mcp-connector",
-  "version": "0.1.0",
+  "version": "0.4.0-rc.1",
   "description": "SDKWork MCP connector: the connector marketplace served by the sdkwork-mcp application, plus local connections, OAuth/API-key authorization, the cross-connection tool workbench and connection diagnostics.",
   "type": "module",
   "main": "lib/index.js",
