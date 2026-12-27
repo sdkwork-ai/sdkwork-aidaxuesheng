@@ -32,7 +32,19 @@
     "INSTALLER_EXTRACT_COLLAPSE": "Ocultar detalhes",
     "INSTALLER_EXTRACT_SAVED": "O relatório completo foi salvo em %s",
     "INSTALLER_EXTRACT_UNSAVED": "Não foi possível salvar o relatório completo. Use Copiar detalhes do erro para mantê-lo.",
-    "INSTALLER_EXTRACT_COPIED": "Os detalhes do erro foram copiados para a área de transferência."
+    "INSTALLER_EXTRACT_COPIED": "Os detalhes do erro foram copiados para a área de transferência.",
+    "INSTALLER_UNINSTALL_OWNER": "{brand} está instalado em vários locais",
+    "INSTALLER_UNINSTALL_REGISTRATION": "Alguns itens não puderam ser removidos. Salve o relatório para revisar os detalhes.",
+    "INSTALLER_UNINSTALL_REGISTERED": "Local de instalação registrado:",
+    "INSTALLER_UNINSTALL_SCOPE": "Se continuar, esta pasta e os comandos, atalhos e entradas do registro que apontam para ela serão removidos:",
+    "INSTALLER_UNINSTALL_CONTINUE": "Continuar a limpeza da pasta de instalação",
+    "INSTALLER_UNINSTALL_SAVE": "Salvar relatório de limpeza…",
+    "INSTALLER_UNINSTALL_SAVE_FAILED": "Não foi possível salvar o relatório. Escolha outro local.",
+    "INSTALLER_UNINSTALL_INCOMPLETE": "A desinstalação não foi concluída",
+    "INSTALLER_UNINSTALL_UNSAFE": "Não foi possível verificar o escopo da remoção. A desinstalação não foi iniciada.",
+    "INSTALLER_UNINSTALL_UNKNOWN": "A operação de limpeza não retornou um resultado completo. A limpeza adicional foi interrompida.",
+    "INSTALLER_UNINSTALL_BLOCKED": "Este arquivo não pôde ser removido. Feche os programas que possam estar usando-o, verifique as permissões e tente novamente.",
+    "INSTALLER_UNINSTALL_COMPLETE": "Desinstalação concluída"
   },
   "uninstaller": {
     "welcome": "Bem-vindo",

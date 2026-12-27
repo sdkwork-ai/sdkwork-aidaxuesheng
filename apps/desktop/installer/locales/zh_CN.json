@@ -32,7 +32,19 @@
     "INSTALLER_EXTRACT_COLLAPSE": "隐藏详情",
     "INSTALLER_EXTRACT_SAVED": "完整错误报告已保存到 %s",
     "INSTALLER_EXTRACT_UNSAVED": "无法保存完整错误报告，请使用“复制错误信息”保留。",
-    "INSTALLER_EXTRACT_COPIED": "错误信息已复制到剪贴板。"
+    "INSTALLER_EXTRACT_COPIED": "错误信息已复制到剪贴板。",
+    "INSTALLER_UNINSTALL_OWNER": "{brand} 安装在多个位置",
+    "INSTALLER_UNINSTALL_REGISTRATION": "部分项目未能移除。请保存报告以查看详情。",
+    "INSTALLER_UNINSTALL_REGISTERED": "已登记的安装位置：",
+    "INSTALLER_UNINSTALL_SCOPE": "继续操作将删除此目录以及指向它的命令、快捷方式和注册表项：",
+    "INSTALLER_UNINSTALL_CONTINUE": "继续清理安装目录",
+    "INSTALLER_UNINSTALL_SAVE": "保存清理报告…",
+    "INSTALLER_UNINSTALL_SAVE_FAILED": "无法保存报告，请选择其他位置。",
+    "INSTALLER_UNINSTALL_INCOMPLETE": "卸载未完成",
+    "INSTALLER_UNINSTALL_UNSAFE": "无法验证删除范围，卸载未开始。",
+    "INSTALLER_UNINSTALL_UNKNOWN": "清理操作未返回完整结果，已停止后续清理。",
+    "INSTALLER_UNINSTALL_BLOCKED": "无法删除此文件。请关闭可能正在使用它的程序，检查权限后重试。",
+    "INSTALLER_UNINSTALL_COMPLETE": "卸载完成"
   },
   "uninstaller": {
     "welcome": "欢迎",

@@ -32,7 +32,19 @@
     "INSTALLER_EXTRACT_COLLAPSE": "Masquer les détails",
     "INSTALLER_EXTRACT_SAVED": "Le rapport complet a été enregistré dans %s",
     "INSTALLER_EXTRACT_UNSAVED": "Le rapport complet n'a pas pu être enregistré. Utilisez Copier les détails de l'erreur pour le conserver.",
-    "INSTALLER_EXTRACT_COPIED": "Les détails de l'erreur ont été copiés dans le presse-papiers."
+    "INSTALLER_EXTRACT_COPIED": "Les détails de l'erreur ont été copiés dans le presse-papiers.",
+    "INSTALLER_UNINSTALL_OWNER": "{brand} est installé à plusieurs emplacements",
+    "INSTALLER_UNINSTALL_REGISTRATION": "Certains éléments n'ont pas pu être supprimés. Enregistrez le rapport pour consulter les détails.",
+    "INSTALLER_UNINSTALL_REGISTERED": "Emplacement d'installation enregistré :",
+    "INSTALLER_UNINSTALL_SCOPE": "Si vous continuez, ce dossier ainsi que les commandes, raccourcis et entrées de registre qui y pointent seront supprimés :",
+    "INSTALLER_UNINSTALL_CONTINUE": "Continuer le nettoyage du dossier d'installation",
+    "INSTALLER_UNINSTALL_SAVE": "Enregistrer le rapport de nettoyage…",
+    "INSTALLER_UNINSTALL_SAVE_FAILED": "Impossible d'enregistrer le rapport. Choisissez un autre emplacement.",
+    "INSTALLER_UNINSTALL_INCOMPLETE": "La désinstallation n'est pas terminée",
+    "INSTALLER_UNINSTALL_UNSAFE": "Impossible de vérifier la portée de la suppression. La désinstallation n'a pas démarré.",
+    "INSTALLER_UNINSTALL_UNKNOWN": "L'opération de nettoyage n'a pas renvoyé de résultat complet. Le nettoyage supplémentaire a été arrêté.",
+    "INSTALLER_UNINSTALL_BLOCKED": "Impossible de supprimer ce fichier. Fermez les programmes susceptibles de l'utiliser, vérifiez les autorisations et réessayez.",
+    "INSTALLER_UNINSTALL_COMPLETE": "Désinstallation terminée"
   },
   "uninstaller": {
     "welcome": "Bienvenue",

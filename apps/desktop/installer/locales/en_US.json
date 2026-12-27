@@ -32,7 +32,19 @@
     "INSTALLER_EXTRACT_COLLAPSE": "Hide details",
     "INSTALLER_EXTRACT_SAVED": "The full report was saved to %s",
     "INSTALLER_EXTRACT_UNSAVED": "The full report could not be saved. Use Copy error details to keep it.",
-    "INSTALLER_EXTRACT_COPIED": "Error details were copied to the clipboard."
+    "INSTALLER_EXTRACT_COPIED": "Error details were copied to the clipboard.",
+    "INSTALLER_UNINSTALL_OWNER": "{brand} is installed in multiple locations",
+    "INSTALLER_UNINSTALL_REGISTRATION": "Some items could not be removed. Save the report to review the details.",
+    "INSTALLER_UNINSTALL_REGISTERED": "Registered installation location:",
+    "INSTALLER_UNINSTALL_SCOPE": "If you continue, this folder and the commands, shortcuts and registry entries pointing to it will be removed:",
+    "INSTALLER_UNINSTALL_CONTINUE": "Continue cleaning up the installation folder",
+    "INSTALLER_UNINSTALL_SAVE": "Save cleanup report…",
+    "INSTALLER_UNINSTALL_SAVE_FAILED": "The report could not be saved. Choose another location.",
+    "INSTALLER_UNINSTALL_INCOMPLETE": "Uninstall did not finish",
+    "INSTALLER_UNINSTALL_UNSAFE": "The removal scope could not be verified. Uninstall did not start.",
+    "INSTALLER_UNINSTALL_UNKNOWN": "The cleanup operation did not return a complete result. Further cleanup was stopped.",
+    "INSTALLER_UNINSTALL_BLOCKED": "This file could not be removed. Close programs that may be using it, check permissions, and try again.",
+    "INSTALLER_UNINSTALL_COMPLETE": "Uninstall complete"
   },
   "uninstaller": {
     "welcome": "Welcome",

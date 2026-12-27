@@ -32,7 +32,19 @@
     "INSTALLER_EXTRACT_COLLAPSE": "Ocultar detalles",
     "INSTALLER_EXTRACT_SAVED": "El informe completo se guardó en %s.",
     "INSTALLER_EXTRACT_UNSAVED": "No se pudo guardar el informe completo. Utilice Copiar detalles del error para conservarlo.",
-    "INSTALLER_EXTRACT_COPIED": "Los detalles del error se copiaron al portapapeles."
+    "INSTALLER_EXTRACT_COPIED": "Los detalles del error se copiaron al portapapeles.",
+    "INSTALLER_UNINSTALL_OWNER": "{brand} está instalado en varias ubicaciones",
+    "INSTALLER_UNINSTALL_REGISTRATION": "No se pudieron quitar algunos elementos. Guarde el informe para revisar los detalles.",
+    "INSTALLER_UNINSTALL_REGISTERED": "Ubicación de instalación registrada:",
+    "INSTALLER_UNINSTALL_SCOPE": "Si continúa, se eliminarán esta carpeta y los comandos, accesos directos y entradas del registro que apuntan a ella:",
+    "INSTALLER_UNINSTALL_CONTINUE": "Continuar limpiando la carpeta de instalación",
+    "INSTALLER_UNINSTALL_SAVE": "Guardar informe de limpieza…",
+    "INSTALLER_UNINSTALL_SAVE_FAILED": "No se pudo guardar el informe. Elija otra ubicación.",
+    "INSTALLER_UNINSTALL_INCOMPLETE": "La desinstalación no finalizó",
+    "INSTALLER_UNINSTALL_UNSAFE": "No se pudo verificar el ámbito de eliminación. La desinstalación no se inició.",
+    "INSTALLER_UNINSTALL_UNKNOWN": "La operación de limpieza no devolvió un resultado completo. Se detuvo la limpieza adicional.",
+    "INSTALLER_UNINSTALL_BLOCKED": "No se pudo eliminar este archivo. Cierre los programas que puedan usarlo, compruebe los permisos y vuelva a intentarlo.",
+    "INSTALLER_UNINSTALL_COMPLETE": "Desinstalación completada"
   },
   "uninstaller": {
     "welcome": "Bienvenido",
