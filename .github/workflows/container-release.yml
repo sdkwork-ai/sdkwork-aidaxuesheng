@@ -22,57 +22,31 @@ on:
         type: string
       # Repair path for a tag run where some packaging lanes failed: reuse
       # every successful artifact from one run and replace only the repaired
-      # lanes from another, so a green lane is never rebuilt. Two forms:
-      #   - repair-base-run + repair-mac-x64-run  (single-lane, legacy)
+      # lanes from another, so a green lane is never rebuilt.
       #   - repair-base-run + repair-desktop-run [+ repair-targets]
       #     (replace only the listed desktop targets, or all six when
       #     repair-targets is empty; every other green desktop lane and all
       #     container + deployment artifacts come from repair-base-run)
-      #   - repair-base-run + repair-desktop-runs
-      #     (per-target replacement runs as runId:target+target,..., so a lane
-      #     whose runner was cancelled can still reuse its earlier green artifact)
-      # They are mapped onto this fork's artifact/run pair inputs below.
+      #   - repair-base-run + repair-container-run
+      #     (replace only the two native container images, keeping every green
+      #     desktop lane and bundle from repair-base-run)
+      # GitHub Actions allows at most 10 workflow_dispatch inputs; redundant
+      # upstream artifact/run pair forms are mapped internally from these.
       repair-base-run:
         description: Run id whose successful artifacts are reused as the base
         required: false
         type: string
-      repair-artifacts:
-        description: Comma-separated artifact names to replace, e.g. dsh-desktop-win-x64
-        required: false
-        type: string
-      repair-runs:
-        description: Comma-separated run ids matching repair-artifacts one by one
-        required: false
-        type: string
-      # A repair can also rebuild whole job families in the repair run instead
-      # of only swapping finished artifacts. Only families named here repeat;
-      # everything else comes from the base run.
       repair-rebuild-desktop:
         description: Rebuild all Desktop targets in this repair run
         required: false
         type: boolean
         default: false
-      repair-rebuild-container-image:
-        description: Rebuild both container image lanes in this repair run
-        required: false
-        type: boolean
-        default: false
-      # Legacy single-lane input kept for compatibility with earlier repair runs.
-      repair-mac-x64-run:
-        description: Run id providing a replacement dsh-desktop-macos-x64 artifact (single-lane legacy form)
-        required: false
-        type: string
       repair-desktop-run:
         description: Run id providing replacement dsh-desktop-* artifacts for repaired desktop lanes
         required: false
         type: string
-      repair-desktop-runs:
-        description: 'Per-target replacement runs as runId:target+target,... (overrides repair-desktop-run and repair-targets)'
-        required: false
-        type: string
-        default: ''
       repair-targets:
-        description: Comma-separated desktop target ids to replace from repair-desktop-run (empty replaces all six for backward compatibility)
+        description: Comma-separated desktop target ids to replace from repair-desktop-run (empty replaces all six)
         required: false
         type: string
         default: ''
@@ -144,13 +118,8 @@ jobs:
           DISPATCH_RELEASE_TAG: ${{ inputs.release-tag }}
           OEM_DOMAIN: ${{ inputs.oem_domain }}
           REPAIR_BASE_RUN: ${{ inputs.repair-base-run }}
-          REPAIR_ARTIFACTS: ${{ inputs.repair-artifacts }}
-          REPAIR_RUNS: ${{ inputs.repair-runs }}
-          REPAIR_MAC_X64_RUN: ${{ inputs.repair-mac-x64-run }}
           REPAIR_REBUILD_DESKTOP: ${{ inputs.repair-rebuild-desktop }}
-          REPAIR_REBUILD_CONTAINER_IMAGE: ${{ inputs.repair-rebuild-container-image }}
           REPAIR_DESKTOP_RUN: ${{ inputs.repair-desktop-run }}
-          REPAIR_DESKTOP_RUNS: ${{ inputs.repair-desktop-runs }}
           REPAIR_TARGETS: ${{ inputs.repair-targets }}
           REPAIR_CONTAINER_RUN: ${{ inputs.repair-container-run }}
           ONLY_CONTAINER_IMAGE: ${{ inputs.only-container-image }}
@@ -217,48 +186,18 @@ jobs:
               *) echo "unknown desktop repair target $1" >&2; return 1 ;;
             esac
           }
-          # Upstream's per-run repair form maps directly onto artifact/run pairs.
-          if [[ -n "$REPAIR_DESKTOP_RUNS" ]]; then
-            test -z "$REPAIR_MAC_X64_RUN" || {
-              echo "repair-desktop-runs and repair-mac-x64-run are mutually exclusive" >&2
-              exit 1
-            }
-            test -z "$REPAIR_DESKTOP_RUN" || {
-              echo "repair-desktop-runs and repair-desktop-run are mutually exclusive" >&2
-              exit 1
-            }
-            IFS=',' read -ra run_items <<< "$REPAIR_DESKTOP_RUNS"
-            mapped_artifacts=''
-            mapped_runs=''
-            for item in "${run_items[@]}"; do
-              [[ "$item" =~ ^([0-9]+):(.+)$ ]] || {
-                echo "invalid repair-desktop-runs entry $item" >&2
-                exit 1
-              }
-              run_id="${BASH_REMATCH[1]}"
-              targets="${BASH_REMATCH[2]}"
-              IFS='+' read -ra target_items <<< "$targets"
-              for target in "${target_items[@]}"; do
-                artifact="$(target_to_artifact "$target")"
-                entry="${artifact}@${run_id}"
-                case ",$mapped_artifacts," in
-                  *",$entry,"*) ;;
-                  *) mapped_artifacts="${mapped_artifacts:+$mapped_artifacts,}$artifact"
-                     mapped_runs="${mapped_runs:+$mapped_runs,}$run_id" ;;
-                esac
-              done
-            done
-            REPAIR_ARTIFACTS="$mapped_artifacts"
-            REPAIR_RUNS="$mapped_runs"
-          fi
-          # Upstream's container-only repair form replaces the container image
-          # lanes from a named run, without any desktop artifact swap.
+          # A repair only makes sense from a tag dispatch; a partial repair
+          # would otherwise publish artifacts from unrelated runs. Each failed
+          # lane is named by its artifact and the run that rebuilt it, so green
+          # lanes stay untouched.
+          REPAIR_ARTIFACTS=''
+          REPAIR_RUNS=''
           if [[ -n "$REPAIR_CONTAINER_RUN" ]]; then
             test -n "$REPAIR_BASE_RUN" || {
               echo "repair-container-run requires repair-base-run (desktop source)" >&2
               exit 1
             }
-            test -z "$REPAIR_MAC_X64_RUN$REPAIR_DESKTOP_RUN$REPAIR_DESKTOP_RUNS$REPAIR_ARTIFACTS$REPAIR_RUNS" || {
+            test -z "$REPAIR_DESKTOP_RUN" || {
               echo "repair-container-run cannot be combined with desktop repair inputs" >&2
               exit 1
             }
@@ -268,23 +207,12 @@ jobs:
             }
             test "$REPAIR_BASE_RUN" != "$REPAIR_CONTAINER_RUN"
           fi
-          # A repair only makes sense from a tag dispatch; a partial repair
-          # would otherwise publish artifacts from unrelated runs. Each failed
-          # lane is named by its artifact and the run that rebuilt it, so green
-          # lanes stay untouched. The legacy mac-x64 input maps onto that pair,
-          # and upstream's whole-desktop input maps onto all six desktop lanes.
-          if [[ -n "$REPAIR_MAC_X64_RUN" && -z "$REPAIR_ARTIFACTS" && -z "$REPAIR_RUNS" ]]; then
-            REPAIR_ARTIFACTS='dsh-desktop-macos-x64'
-            REPAIR_RUNS="$REPAIR_MAC_X64_RUN"
-          fi
-          if [[ -n "$REPAIR_DESKTOP_RUN" && -z "$REPAIR_ARTIFACTS" && -z "$REPAIR_RUNS" ]]; then
-            test -z "$REPAIR_MAC_X64_RUN" || {
-              echo "repair-desktop-run and repair-mac-x64-run are mutually exclusive" >&2
+          if [[ -n "$REPAIR_DESKTOP_RUN" ]]; then
+            test -z "$REPAIR_CONTAINER_RUN" || {
+              echo "repair-desktop-run and repair-container-run are mutually exclusive" >&2
               exit 1
             }
             requested_targets="${REPAIR_TARGETS:-mac-arm64,mac-x64,win-x64,win-arm64,linux-x64,linux-arm64}"
-            REPAIR_ARTIFACTS=''
-            REPAIR_RUNS=''
             IFS=',' read -ra target_items <<< "$requested_targets"
             for target in "${target_items[@]}"; do
               artifact="$(target_to_artifact "$target")"
@@ -292,24 +220,15 @@ jobs:
               REPAIR_RUNS="${REPAIR_RUNS:+$REPAIR_RUNS,}$REPAIR_DESKTOP_RUN"
             done
           fi
-          if [[ -n "$REPAIR_BASE_RUN" || -n "$REPAIR_ARTIFACTS" || -n "$REPAIR_RUNS" || -n "$REPAIR_MAC_X64_RUN" || -n "$REPAIR_DESKTOP_RUN" || -n "$REPAIR_CONTAINER_RUN" ]]; then
+          if [[ -n "$REPAIR_BASE_RUN" || -n "$REPAIR_DESKTOP_RUN" || -n "$REPAIR_CONTAINER_RUN" ]]; then
             test "$GITHUB_EVENT_NAME" = workflow_dispatch
             test -n "$REPAIR_BASE_RUN" || {
               echo "repair needs repair-base-run" >&2
               exit 1
             }
-            # A family rebuild needs no replacement artifact pairs; a swap-only
-            # repair still needs both lists.
-            if [[ -z "$REPAIR_ARTIFACTS" && -z "$REPAIR_RUNS" ]]; then
-              if [[ "$REPAIR_REBUILD_DESKTOP" != true && "$REPAIR_REBUILD_CONTAINER_IMAGE" != true && "$REPAIR_CONTAINER_RUN" == '' ]]; then
-                echo "repair needs either artifact replacements or a family rebuild" >&2
-                exit 1
-              fi
-            else
-              test -n "$REPAIR_ARTIFACTS" && test -n "$REPAIR_RUNS" || {
-                echo "repair needs matching repair-artifacts and repair-runs" >&2
-                exit 1
-              }
+            if [[ -z "$REPAIR_ARTIFACTS" && "$REPAIR_REBUILD_DESKTOP" != true && "$REPAIR_CONTAINER_RUN" == '' ]]; then
+              echo "repair needs either artifact replacements, a desktop rebuild, or a container replacement" >&2
+              exit 1
             fi
             [[ "$REPAIR_BASE_RUN" =~ ^[0-9]+$ ]] || {
               echo "repair base run id must be numeric" >&2
@@ -350,7 +269,7 @@ jobs:
           else
             echo 'rebuild-desktop=false' >> "$GITHUB_OUTPUT"
           fi
-          if [[ "$REPAIR_REBUILD_CONTAINER_IMAGE" == true ]]; then
+          if [[ -n "$REPAIR_CONTAINER_RUN" ]]; then
             echo 'rebuild-container-image=true' >> "$GITHUB_OUTPUT"
           else
             echo 'rebuild-container-image=false' >> "$GITHUB_OUTPUT"
