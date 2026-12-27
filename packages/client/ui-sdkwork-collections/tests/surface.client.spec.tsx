@@ -12,7 +12,7 @@ import { useSyncExternalStore } from 'react'
 afterEach(() => { cleanup() })
 
 import { ComposerEntry } from '../src/client/ComposerEntry.tsx'
-import { CollectionsPage } from '../src/client/CollectionsPage.tsx'
+import { CollectionsPage, type CollectionsPageProps } from '../src/client/CollectionsPage.tsx'
 import { SaveMessageAction } from '../src/client/SaveMessageAction.tsx'
 import type { CollectionsSnapshot, CollectionsStore } from '../src/client/store.ts'
 import { en } from '../src/client/locales.ts'
@@ -23,9 +23,23 @@ import type {
   CreateCollectionItemInput,
   ListCollectionItemsQuery,
 } from '../src/client/collectionsPort.ts'
+import type { RenderFactorySlot, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { WorkspaceSessionPickerInput } from '@deepseek-ai/dsh-client-ui-workspace/client'
+import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import type { SessionId } from '@deepseek-ai/dsh-client-runtime/client'
 
 /** Creation action stub for the dialog the page owns. */
 const create = async (): Promise<void> => {}
+
+/** New-task stub for mounts that do not exercise the header action. */
+const noopNewTask = (): void => {}
+
+/** Existing-session hand-off stub for mounts that do not exercise the dialog. */
+const noopOpenSessionWithPrompt = (): void => {}
+
+/** Factory renderer stub for mounts that do not open the send dialog. */
+const noopRenderFactorySlot: RenderFactorySlot = () => null
 
 /**
  * Read one dictionary entry.
@@ -33,6 +47,78 @@ const create = async (): Promise<void> => {}
  * @returns the English copy.
  */
 const t = (key: keyof typeof en): string => en[key]
+
+/**
+ * Selector hook that always reads one fixed snapshot.
+ * @param value - snapshot handed to the selector.
+ * @returns a selector hook over that snapshot.
+ */
+function selectorHook<T>(value: T): SnapshotSelectorHook<T> {
+  return <S,>(selector: (state: T) => S): S => selector(value)
+}
+
+/** Empty Session list snapshot. */
+function emptySessionState(): SessionListState {
+  return {
+    ids: [],
+    byId: {},
+    phase: 'ready',
+    projectionsBySession: {},
+  }
+}
+
+/** Empty Workspace list snapshot. */
+function emptyWorkspaceState(): WorkspaceSnapshot {
+  return {
+    items: [],
+    archivedSessionIds: [],
+    pinnedSessionIds: [],
+    state: 'idle',
+    phase: 'ready',
+    error: null,
+  }
+}
+
+/** Default Session hook for page mounts without Session data. */
+const useEmptySessions = selectorHook(emptySessionState())
+
+/** Default Workspace hook for page mounts without Workspace data. */
+const useEmptyWorkspaces = selectorHook(emptyWorkspaceState())
+
+/** Props shared by every page mount that does not exercise a header action. */
+const basePageProps: Pick<
+  CollectionsPageProps,
+  'startNewTask' | 'openSessionWithPrompt' | 'useSessions' | 'useWorkspaces' | 'renderFactorySlot'
+> = {
+  startNewTask: noopNewTask,
+  openSessionWithPrompt: noopOpenSessionWithPrompt,
+  useSessions: useEmptySessions,
+  useWorkspaces: useEmptyWorkspaces,
+  renderFactorySlot: noopRenderFactorySlot,
+}
+
+/**
+ * Build one Session list row.
+ * @param id - Session id.
+ * @param displayTitle - visible title.
+ * @param overrides - fields to replace.
+ * @returns the summary row.
+ */
+function sessionSummary(
+  id: string,
+  displayTitle: string,
+  overrides: Partial<SessionSummary> = {},
+): SessionSummary {
+  return {
+    id: id as SessionId,
+    displayTitle,
+    running: false,
+    blank: false,
+    updatedAt: 1_700_000_000_000,
+    retainedBy: {},
+    ...overrides,
+  }
+}
 
 /**
  * Build a snapshot with the given overrides.
@@ -64,7 +150,7 @@ describe('collections page', () => {
   it('shows the empty state when nothing is collected', () => {
     const actions = createCollectionsStore({ port: fakePort() }).actions
     const view = render(
-      <CollectionsPage snapshot={snapshot()} actions={actions} create={create} t={t} />,
+      <CollectionsPage snapshot={snapshot()} actions={actions} create={create} {...basePageProps} t={t} />,
     )
 
     expect(view.getByText(en.empty)).toBeTruthy()
@@ -74,7 +160,9 @@ describe('collections page', () => {
 
   it('renders the category rail with every kind', () => {
     const actions = createCollectionsStore({ port: fakePort() }).actions
-    const view = render(<CollectionsPage snapshot={snapshot()} actions={actions} create={create} t={t} />)
+    const view = render(
+      <CollectionsPage snapshot={snapshot()} actions={actions} create={create} {...basePageProps} t={t} />,
+    )
 
     const rail = view.getByRole('navigation', { name: en.kinds })
     // The rail's own title used to repeat the leading facet, so "All" appeared
@@ -106,6 +194,7 @@ describe('collections page', () => {
         })}
         actions={actions}
         create={create}
+        {...basePageProps}
         t={t}
       />,
     )
@@ -120,7 +209,7 @@ describe('collections page', () => {
   it('shows the retry action when a load failed', () => {
     const actions = createCollectionsStore({ port: fakePort() }).actions
     const view = render(
-      <CollectionsPage snapshot={snapshot({ page: 1, error: 'boom' })} actions={actions} create={create} t={t} />,
+      <CollectionsPage snapshot={snapshot({ page: 1, error: 'boom' })} actions={actions} create={create} {...basePageProps} t={t} />,
     )
 
     expect(view.getByRole('button', { name: en.retry })).toBeTruthy()
@@ -453,11 +542,226 @@ describe('detail header', () => {
   })
 })
 
+describe('prompt task actions', () => {
+  /**
+   * Build Session and Workspace snapshots for the send-to-session dialog.
+   * @param current - current Session id, or undefined when none is selected.
+   * @returns a list whose current Session is a real, unarchived conversation.
+   */
+  function sendFixture(selected?: SessionId): { sessions: SessionListState; workspaces: WorkspaceSnapshot } {
+    const sid = (id: string): SessionId => id as SessionId
+    const archived = sid('s-archived')
+    const other = sid('s-other')
+    const selectedId = selected ?? sid('s-b1')
+    return {
+      sessions: {
+        ids: [selectedId, other, archived],
+        byId: {
+          [selectedId]: sessionSummary(selectedId, 'Current task', { retainedBy: { mainView: 1 } }),
+          [other]: sessionSummary('s-other', 'Other task'),
+          [archived]: sessionSummary('s-archived', 'Archived task'),
+        },
+        phase: 'ready',
+        projectionsBySession: {},
+      },
+      workspaces: {
+        items: [],
+        archivedSessionIds: [archived],
+        pinnedSessionIds: [],
+        state: 'idle',
+        phase: 'ready',
+        error: null,
+      },
+    }
+  }
+
+  it('offers new task and send to session only for prompts', async () => {
+    const link = await mountOpenItem([item({
+      id: 'clc_link',
+      kind: 'link',
+      title: 'A link',
+      textContent: undefined,
+      url: 'https://example.com',
+    })])
+    expect(link.view.queryByRole('button', { name: en.actionNewTask })).toBeNull()
+    expect(link.view.queryByRole('button', { name: en.actionSendToSession })).toBeNull()
+    link.view.unmount()
+
+    const prompt = await mountOpenItem([item()])
+    expect(prompt.view.getByRole('button', { name: en.actionNewTask })).toBeTruthy()
+    expect(prompt.view.getByRole('button', { name: en.actionSendToSession })).toBeTruthy()
+  })
+
+  it('starts a new task with the open prompt', async () => {
+    const startNewTask = vi.fn()
+    const store = createCollectionsStore({ port: itemPort([item()]) })
+    await store.actions.reload()
+    store.actions.open('clc_1')
+    const view = render(
+      <CollectionsPage
+        snapshot={store.getSnapshot()}
+        actions={store.actions}
+        create={create}
+        startNewTask={startNewTask}
+        openSessionWithPrompt={noopOpenSessionWithPrompt}
+        useSessions={useEmptySessions}
+        useWorkspaces={useEmptyWorkspaces}
+        renderFactorySlot={noopRenderFactorySlot}
+        t={t}
+      />,
+    )
+
+    fireEvent.click(view.getByRole('button', { name: en.actionNewTask }))
+
+    expect(startNewTask).toHaveBeenCalledWith('the captured body')
+  })
+
+  it('hands the current selection to the reusable workspace picker and opens that Session', async () => {
+    const { sessions, workspaces } = sendFixture()
+    const openSessionWithPrompt = vi.fn()
+    const renderFactorySlot = vi.fn(() => <div data-testid="workspace-picker" />)
+    const store = createCollectionsStore({ port: itemPort([item()]) })
+    await store.actions.reload()
+    store.actions.open('clc_1')
+    const view = render(
+      <CollectionsPage
+        snapshot={store.getSnapshot()}
+        actions={store.actions}
+        create={create}
+        startNewTask={noopNewTask}
+        openSessionWithPrompt={openSessionWithPrompt}
+        useSessions={selectorHook(sessions)}
+        useWorkspaces={selectorHook(workspaces)}
+        renderFactorySlot={renderFactorySlot}
+        t={t}
+      />,
+    )
+
+    fireEvent.click(view.getByRole('button', { name: en.actionSendToSession }))
+    const dialog = view.getByRole('dialog', { name: en.sendToSessionTitle })
+
+    expect(within(dialog).getByTestId('workspace-picker')).toBeTruthy()
+    expect(renderFactorySlot).toHaveBeenCalledWith(
+      'workspace.sessionPicker',
+      expect.objectContaining({
+        selectedSessionId: 's-b1',
+      }),
+      expect.anything(),
+    )
+    fireEvent.click(within(dialog).getByRole('button', { name: en.sendToSessionConfirm }))
+
+    expect(openSessionWithPrompt).toHaveBeenCalledWith('s-b1', 'the captured body')
+    expect(view.queryByRole('dialog', { name: en.sendToSessionTitle })).toBeNull()
+  })
+
+  it('waits for the dialog Send control after picking another Session', async () => {
+    const { sessions, workspaces } = sendFixture()
+    const openSessionWithPrompt = vi.fn()
+    const renderFactorySlot: RenderFactorySlot = (_name, input) => {
+      const picker = input as WorkspaceSessionPickerInput
+      return (
+        <button type="button" onClick={() => { picker.onPickSession('s-other' as SessionId) }}>
+          Pick other
+        </button>
+      )
+    }
+    const store = createCollectionsStore({ port: itemPort([item()]) })
+    await store.actions.reload()
+    store.actions.open('clc_1')
+    const view = render(
+      <CollectionsPage
+        snapshot={store.getSnapshot()}
+        actions={store.actions}
+        create={create}
+        startNewTask={noopNewTask}
+        openSessionWithPrompt={openSessionWithPrompt}
+        useSessions={selectorHook(sessions)}
+        useWorkspaces={selectorHook(workspaces)}
+        renderFactorySlot={renderFactorySlot}
+        t={t}
+      />,
+    )
+
+    fireEvent.click(view.getByRole('button', { name: en.actionSendToSession }))
+    const dialog = view.getByRole('dialog', { name: en.sendToSessionTitle })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Pick other' }))
+
+    expect(openSessionWithPrompt).not.toHaveBeenCalled()
+    expect(view.getByRole('dialog', { name: en.sendToSessionTitle })).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: en.sendToSessionConfirm }))
+
+    expect(openSessionWithPrompt).toHaveBeenCalledWith('s-other', 'the captured body')
+    expect(view.queryByRole('dialog', { name: en.sendToSessionTitle })).toBeNull()
+  })
+
+  it('disables Send until a session is chosen', async () => {
+    const { sessions, workspaces } = sendFixture()
+    const openSessionWithPrompt = vi.fn()
+    const withoutCurrent: SessionListState = {
+      ...sessions,
+      byId: Object.fromEntries(
+        Object.entries(sessions.byId).map(([id, row]) => [id, { ...row, retainedBy: {} }]),
+      ) as SessionListState['byId'],
+    }
+    const store = createCollectionsStore({ port: itemPort([item()]) })
+    await store.actions.reload()
+    store.actions.open('clc_1')
+    const view = render(
+      <CollectionsPage
+        snapshot={store.getSnapshot()}
+        actions={store.actions}
+        create={create}
+        startNewTask={noopNewTask}
+        openSessionWithPrompt={openSessionWithPrompt}
+        useSessions={selectorHook(withoutCurrent)}
+        useWorkspaces={selectorHook(workspaces)}
+        renderFactorySlot={vi.fn(() => null)}
+        t={t}
+      />,
+    )
+
+    fireEvent.click(view.getByRole('button', { name: en.actionSendToSession }))
+    const dialog = view.getByRole('dialog', { name: en.sendToSessionTitle })
+    const open = within(dialog).getByRole('button', { name: en.sendToSessionConfirm }) as HTMLButtonElement
+    expect(open.disabled).toBe(true)
+    expect(openSessionWithPrompt).not.toHaveBeenCalled()
+  })
+
+  it('keeps the dialog open and reports a failed hand-off', async () => {
+    const { sessions, workspaces } = sendFixture()
+    const openSessionWithPrompt = vi.fn(() => { throw new Error('composer is busy') })
+    const store = createCollectionsStore({ port: itemPort([item()]) })
+    await store.actions.reload()
+    store.actions.open('clc_1')
+    const view = render(
+      <CollectionsPage
+        snapshot={store.getSnapshot()}
+        actions={store.actions}
+        create={create}
+        startNewTask={noopNewTask}
+        openSessionWithPrompt={openSessionWithPrompt}
+        useSessions={selectorHook(sessions)}
+        useWorkspaces={selectorHook(workspaces)}
+        renderFactorySlot={vi.fn(() => null)}
+        t={t}
+      />,
+    )
+
+    fireEvent.click(view.getByRole('button', { name: en.actionSendToSession }))
+    const dialog = view.getByRole('dialog', { name: en.sendToSessionTitle })
+    fireEvent.click(within(dialog).getByRole('button', { name: en.sendToSessionConfirm }))
+
+    const alert = await waitFor(() => within(dialog).getByRole('alert'))
+    expect(alert.textContent).toBe('composer is busy')
+    expect(view.getByRole('dialog', { name: en.sendToSessionTitle })).toBeTruthy()
+  })
+})
+
 describe('new collection dialog', () => {
   it('spans the list column instead of sitting in a corner', () => {
     const actions = createCollectionsStore({ port: fakePort() }).actions
     const view = render(
-      <CollectionsPage snapshot={snapshot()} actions={actions} create={create} t={t} />,
+      <CollectionsPage snapshot={snapshot()} actions={actions} create={create} {...basePageProps} t={t} />,
     )
 
     // The entry is the first control of the header, ahead of the search field,
@@ -485,7 +789,7 @@ describe('new collection dialog', () => {
     const createItem = async (input: unknown): Promise<void> => { calls.push(input) }
     const actions = createCollectionsStore({ port: fakePort() }).actions
     const view = render(
-      <CollectionsPage snapshot={snapshot()} actions={actions} create={createItem} t={t} />,
+      <CollectionsPage snapshot={snapshot()} actions={actions} create={createItem} {...basePageProps} t={t} />,
     )
 
     fireEvent.click(view.getByRole('button', { name: en.addEntry }))
@@ -802,12 +1106,47 @@ function pagedPort(pages: readonly (readonly CollectionItemView[])[]): {
  * @param props - the store and copy seat.
  * @returns the rendered page.
  */
-function LivePage({ store, t }: { store: CollectionsStore; t: (key: keyof typeof en) => string }) {
+interface LivePageProps {
+  store: CollectionsStore
+  t: (key: keyof typeof en) => string
+  startNewTask?: (prompt: string) => void
+  openSessionWithPrompt?: (sessionId: SessionId, prompt: string) => void
+  useSessions?: SnapshotSelectorHook<SessionListState>
+  useWorkspaces?: SnapshotSelectorHook<WorkspaceSnapshot>
+  renderFactorySlot?: RenderFactorySlot
+}
+
+/**
+ * Render the page against a live store, as the mode page does in the app.
+ * @param props - the store, copy seat and optional action overrides.
+ * @returns the rendered page.
+ */
+function LivePage({
+  store,
+  t: translate,
+  startNewTask = noopNewTask,
+  openSessionWithPrompt = noopOpenSessionWithPrompt,
+  useSessions = useEmptySessions,
+  useWorkspaces = useEmptyWorkspaces,
+  renderFactorySlot = noopRenderFactorySlot,
+}: LivePageProps) {
   const live = useSyncExternalStore(
     listener => store.subscribe(listener),
     () => store.getSnapshot(),
   )
-  return <CollectionsPage snapshot={live} actions={store.actions} create={create} t={t} />
+  return (
+    <CollectionsPage
+      snapshot={live}
+      actions={store.actions}
+      create={create}
+      startNewTask={startNewTask}
+      openSessionWithPrompt={openSessionWithPrompt}
+      useSessions={useSessions}
+      useWorkspaces={useWorkspaces}
+      renderFactorySlot={renderFactorySlot}
+      t={translate}
+    />
+  )
 }
 
 /**

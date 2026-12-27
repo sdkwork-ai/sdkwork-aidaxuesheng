@@ -41,7 +41,7 @@ const DRAG_PREVIEW_PROPERTIES = [
 const SESSION_DRAG_TYPE: SessionDragType = 'application/x-dsh-session'
 
 /** The standard locale seat, prop-passed from the browser root. */
-type RowTranslate = WorkspaceBrowserProps['t']
+export type RowTranslate = WorkspaceBrowserProps['t']
 
 /**
  * Plugin menu seam shapes. Structural twins of the sdkwork plugin's
@@ -511,7 +511,7 @@ interface SessionStatus {
  * Session status presentation; pending interaction is primary and live activity
  * outranks completion reminders.
  */
-function sessionStatuses(
+export function sessionStatuses(
   node: Pick<SessionNode, 'pendingInteraction' | 'running' | 'runningSubagentCount' | 'completed' | 'failed'>,
   t: RowTranslate,
 ): readonly [SessionStatus, ...SessionStatus[]] {
@@ -568,7 +568,7 @@ function sessionStatuses(
 }
 
 /** Primary status dot plus every status's screen-reader label, shared by the search and session rows. */
-function SessionStatusDots({ statuses }: { statuses: readonly [SessionStatus, ...SessionStatus[]] }) {
+export function SessionStatusDots({ statuses }: { statuses: readonly [SessionStatus, ...SessionStatus[]] }) {
   return (
     <>
       <StateDot state={statuses[0].state} />
@@ -594,7 +594,7 @@ function PinnedIndicator({ t }: { t: RowTranslate }) {
  * section, and every relevant live status. The task section sits above the
  * status lines so they stay the card's trailing status line.
  */
-function SessionHoverContent({ node, cwd, now, renderSlot, t }: {
+export function SessionHoverContent({ node, cwd, now, renderSlot, t }: {
   node: SessionNode
   /** Display working directory; absent omits the line. */
   cwd: string | undefined
@@ -624,6 +624,123 @@ function SessionHoverContent({ node, cwd, now, renderSlot, t }: {
           <IconArchiveOutlineRegular size={14} />
           <span>{t('row.archived')}</span>
         </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * One Workspace header row of the reusable Session picker: the browser's
+ * folder, hover chevron and label, toggling its Session group on click.
+ * @param props.group - derived group facts.
+ * @param props.containsCurrentDescendant - highlight the owning project of the chosen Session.
+ * @param props.onToggle - expand or fold the group.
+ * @param props.t - Workspace translate seat.
+ * @returns the project row.
+ */
+export function SessionPickerProjectRow({
+  group,
+  containsCurrentDescendant = false,
+  onToggle,
+  t,
+}: {
+  group: GroupNode
+  containsCurrentDescendant?: boolean
+  onToggle: () => void
+  t: RowTranslate
+}) {
+  const label = group.workspaceId === undefined ? t('group.ungrouped') : group.label
+  const active = containsCurrentDescendant || (group.expanded && group.containsCurrent)
+  return (
+    <div
+      className={css.projectRow}
+      data-row-key={`workspace:${group.key}`}
+      role="treeitem"
+      aria-expanded={group.expanded}
+      tabIndex={0}
+      onClick={onToggle}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
+        event.preventDefault()
+        onToggle()
+      }}
+    >
+      <span className={clsx(css.slot, css.folder, active && css.folderActive)}>
+        {group.expanded ? <IconFolderOpenRegular /> : <IconFolderCloseRegular />}
+      </span>
+      <span className={clsx(css.slot, css.chevron)}>
+        <IconTriangleRightFillRegular className={clsx(css.arrow, group.expanded && css.arrowOpen)} />
+      </span>
+      <span className={css.projectText}>
+        <span className={css.title}>{label}</span>
+      </span>
+    </div>
+  )
+}
+
+/**
+ * One Session row of the reusable Session picker: the browser's leading
+ * status cell, marquee title, and relative time; click selects the row
+ * instead of opening it.
+ * @param props.node - derived Session node.
+ * @param props.selected - whether this Session is the chosen target.
+ * @param props.now - epoch milliseconds for the relative time.
+ * @param props.onPick - report the clicked Session.
+ * @param props.t - Workspace translate seat.
+ * @returns the session row.
+ */
+export function SessionPickerSessionRow({
+  node,
+  selected,
+  now,
+  onPick,
+  t,
+}: {
+  node: SessionNode
+  selected: boolean
+  now: number
+  onPick: (id: SessionNode['id']) => void
+  t: RowTranslate
+}) {
+  const row = node
+  const title = displayTitle(node, t)
+  const statuses = sessionStatuses(node, t)
+  const primaryStatus = statuses[0]
+  const showStatus = primaryStatus.state !== 'idle'
+  const titleRef = useRef<HTMLSpanElement>(null)
+  const marquee = useTitleMarquee(titleRef)
+  return (
+    <div
+      data-row-key={`session:${node.id}`}
+      className={clsx(css.sessionRow, selected && css.selected)}
+      role="treeitem"
+      aria-selected={selected}
+      tabIndex={0}
+      onClick={() => { onPick(node.id) }}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
+        event.preventDefault()
+        onPick(node.id)
+      }}
+      onPointerEnter={marquee.enter}
+      onPointerLeave={marquee.leave}
+    >
+      <span className={css.slot}>
+        {!row.blank && (showStatus ? <SessionStatusDots statuses={statuses} /> : null)}
+      </span>
+      <span ref={titleRef} className={css.title}>
+        {title}
+      </span>
+      {!row.blank && (
+        <span className={css.pickerResting}>
+          <span
+            className={clsx(css.time, primaryStatus.trailingLabel === undefined && css.timestamp)}
+            aria-hidden={primaryStatus.trailingLabel === undefined ? undefined : true}
+          >
+            {primaryStatus.trailingLabel ?? timeLabel(row.updatedAt, now, t)}
+          </span>
+          {row.pinned && !row.archived && <PinnedIndicator t={t} />}
+        </span>
       )}
     </div>
   )

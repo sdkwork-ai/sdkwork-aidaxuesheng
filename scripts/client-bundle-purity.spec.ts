@@ -230,7 +230,7 @@ describe('static Client dependency delivery', () => {
     try {
       const chunks = builds.flatMap(bundle => bundle.chunks).filter(chunk => chunk.type === 'chunk')
       expect(chunks.map(chunk => chunk.fileName)).toEqual(['index.js'])
-      const output = chunks[0].code
+      const output = chunks[0]!.code
       expect(output).toMatch(/import\s[^;]*from\s*["']ordinary-library["']/)
       expect(output).toMatch(/import\(["']ordinary-library\/lazy["']\)/)
       expect(output).not.toMatch(/require(?:\.async)?\(["']ordinary-library/)
@@ -474,6 +474,7 @@ describe('client bundle purity gate', () => {
     expect(resolveId('@deepseek-ai/dsh-util-time')).toBeNull()
     expect(resolveId('@deepseek-ai/dsh-util-values')).toBeNull()
     expect(resolveId('@deepseek-ai/dsh-util-code-language')).toBeNull()
+    expect(resolveId('@deepseek-ai/dsh-util-text-secrets')).toBeNull()
     expect(resolveId('@deepseek-ai/dsh-token-meter/client')).toBeNull()
     expect(() => resolveId('@deepseek-ai/dsh-token-meter')).toThrow(/purity/)
     expect(() => resolveId('@deepseek-ai/dsh-token-meter/client/internal')).toThrow(/purity/)

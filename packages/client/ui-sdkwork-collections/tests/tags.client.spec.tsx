@@ -9,6 +9,52 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 
 import { CollectionsPage } from '../src/client/CollectionsPage.tsx'
 import { TagEditor } from '../src/client/TagEditor.tsx'
+import type { RenderFactorySlot, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
+
+/** New-task stub for mounts that do not exercise the header action. */
+const noopNewTask = (): void => {}
+
+/** Existing-session hand-off stub for mounts that do not exercise the dialog. */
+const noopOpenSessionWithPrompt = (): void => {}
+
+/**
+ * Selector hook that always reads one fixed snapshot.
+ * @param value - snapshot handed to the selector.
+ * @returns a selector hook over that snapshot.
+ */
+function selectorHook<T>(value: T): SnapshotSelectorHook<T> {
+  return <S,>(selector: (state: T) => S): S => selector(value)
+}
+
+const emptySessions: SessionListState = {
+  ids: [],
+  byId: {},
+  phase: 'ready',
+  projectionsBySession: {},
+}
+
+const emptyWorkspaces: WorkspaceSnapshot = {
+  items: [],
+  archivedSessionIds: [],
+  pinnedSessionIds: [],
+  state: 'idle',
+  phase: 'ready',
+  error: null,
+}
+
+/** Factory renderer stub for mounts that never open the send dialog. */
+const noopRenderFactorySlot: RenderFactorySlot = () => null
+
+/** Props shared by tag page mounts that do not exercise the header actions. */
+const basePageProps = {
+  startNewTask: noopNewTask,
+  openSessionWithPrompt: noopOpenSessionWithPrompt,
+  useSessions: selectorHook(emptySessions),
+  useWorkspaces: selectorHook(emptyWorkspaces),
+  renderFactorySlot: noopRenderFactorySlot,
+}
 import { createCollectionsStore, type CollectionsStore } from '../src/client/store.ts'
 import { en } from '../src/client/locales.ts'
 import type { CreateItemInput } from '../src/client/store.ts'
@@ -113,6 +159,7 @@ function LivePage({ store }: { store: CollectionsStore }) {
       snapshot={snapshot}
       actions={store.actions}
       create={async () => {}}
+      {...basePageProps}
       t={t}
     />
   )
@@ -188,6 +235,7 @@ describe('tag filter popover', () => {
         }}
         actions={actions}
         create={async () => {}}
+        {...basePageProps}
         t={t}
       />,
     )
@@ -236,6 +284,7 @@ describe('tag filter popover', () => {
         }}
         actions={actions}
         create={async () => {}}
+        {...basePageProps}
         t={t}
       />,
     )
@@ -270,6 +319,7 @@ describe('tag filter popover', () => {
         }}
         actions={actions}
         create={async () => {}}
+        {...basePageProps}
         t={t}
       />,
     )
@@ -304,6 +354,7 @@ describe('tag filter popover', () => {
         }}
         actions={actions}
         create={async () => {}}
+        {...basePageProps}
         t={t}
       />,
     )
@@ -431,6 +482,7 @@ describe('tag assignment on collections', () => {
         }}
         actions={actions}
         create={create}
+        {...basePageProps}
         t={t}
       />,
     )
