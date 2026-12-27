@@ -341,3 +341,7 @@ build/
 
 # Throwaway narrow tsconfig authored for a single local typecheck run.
 /tsconfig.tmp-*.json
+
+# Leftover mkdtemp fixtures from apps/desktop/tests/windows-signing-stage.spec.ts
+# when the spec aborts before cleanup. Runtime scratch, never committed.
+/apps/desktop/tests/stage-test-*/
