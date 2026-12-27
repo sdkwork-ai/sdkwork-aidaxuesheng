@@ -83,6 +83,10 @@ afterEach(async () => {
   }
 })
 
+function zipResponse(archive: Uint8Array): Response {
+  return new Response(new Uint8Array(archive), { status: 200 })
+}
+
 function descriptor(version: string, archiveUrl: string, archiveChecksum: string): LocalExpertPackageDescriptor {
   return {
     agentId: 'agent.expert.local-reviewer',
@@ -103,7 +107,7 @@ describe('local expert package host service', () => {
       'openclaw/manifest.json': JSON.stringify({ version: '1.2.0', systemPrompt: 'You review contracts.' }),
       'openclaw/notes.txt': 'supporting material',
     }, true)
-    const fetchImpl = (async () => new Response(archive, { status: 200 })) as typeof fetch
+    const fetchImpl = (async () => zipResponse(archive)) as typeof fetch
     const service = createLocalExpertPackageService(root, { fetchImpl })
 
     const installed = await service.install(descriptor('1.2.0', 'https://drive.example/archive.zip', checksum(archive)))
@@ -137,7 +141,7 @@ describe('local expert package host service', () => {
       else url = input.url
       const archive = archives.get(url)
       if (archive === undefined) return new Response(null, { status: 404 })
-      return new Response(archive, { status: 200 })
+      return zipResponse(archive)
     }) as typeof fetch
     const service = createLocalExpertPackageService(root, { fetchImpl })
 
@@ -162,7 +166,7 @@ describe('local expert package host service', () => {
     const root = await tempRoot()
     const archive = buildZip({ 'openclaw/manifest.json': '{}' })
     const service = createLocalExpertPackageService(root, {
-      fetchImpl: (async () => new Response(archive, { status: 200 })) as typeof fetch,
+      fetchImpl: (async () => zipResponse(archive)) as typeof fetch,
     })
     await expect(
       service.install(descriptor('1.0.0', 'https://drive.example/v1.zip', '0'.repeat(64))),
@@ -170,7 +174,7 @@ describe('local expert package host service', () => {
 
     const missingEntrypoint = buildZip({ 'other/manifest.json': '{}' })
     const serviceMissing = createLocalExpertPackageService(root, {
-      fetchImpl: (async () => new Response(missingEntrypoint, { status: 200 })) as typeof fetch,
+      fetchImpl: (async () => zipResponse(missingEntrypoint)) as typeof fetch,
     })
     await expect(
       serviceMissing.install(descriptor('1.0.0', 'https://drive.example/v1.zip', checksum(missingEntrypoint))),
@@ -178,7 +182,7 @@ describe('local expert package host service', () => {
 
     const traversal = buildZip({ '../escape.txt': 'x', 'openclaw/manifest.json': '{}' })
     const serviceTraversal = createLocalExpertPackageService(root, {
-      fetchImpl: (async () => new Response(traversal, { status: 200 })) as typeof fetch,
+      fetchImpl: (async () => zipResponse(traversal)) as typeof fetch,
     })
     await expect(
       serviceTraversal.install(descriptor('1.0.0', 'https://drive.example/v1.zip', checksum(traversal))),

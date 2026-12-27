@@ -121,15 +121,16 @@ describe('workflow_release_packages', () => {
 
   it('builds container-only repair inputs without touching green desktop lanes', () => {
     assert.deepEqual(
-      containerRepairInputs('0.4.0-rc.1', 'birdcoder.com', 100, 200, false),
+      containerRepairInputs('0.4.0-rc.1', 'aidaxuesheng.com', 100, 200, false, 'sdkwork-aidaxuesheng-v0.4.0-rc.1'),
       {
         version: '0.4.0-rc.1',
-        oem_domain: 'birdcoder.com',
+        'release-tag': 'sdkwork-aidaxuesheng-v0.4.0-rc.1',
+        oem_domain: 'aidaxuesheng.com',
         'repair-base-run': '100',
         'repair-container-run': '200',
       },
     )
-    assert.equal(containerRepairInputs('0.4.0-rc.1', 'birdcoder.com', 100, 200, true).publish, 'true')
+    assert.equal(containerRepairInputs('0.4.0-rc.1', 'aidaxuesheng.com', 100, 200, true, 'sdkwork-aidaxuesheng-v0.4.0-rc.1').publish, 'true')
   })
 
   it('names local-only audit backups for same-version tag moves', () => {

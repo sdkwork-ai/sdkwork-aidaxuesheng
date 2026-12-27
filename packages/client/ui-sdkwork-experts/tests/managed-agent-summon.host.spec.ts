@@ -162,7 +162,7 @@ describe('managed agents synced from sdkwork-agents', () => {
     })
     // The synced persona is attached to the child registry entry.
     const childId = (host.startActivation.mock.calls[0]![0] as ActivationSpec & { childId?: string }).childId
-    expect(getSubagentConfig(childId)).toMatchObject({ persona: '你是一位严谨的研究分析师。' })
+    expect(getSubagentConfig(childId!)).toMatchObject({ persona: '你是一位严谨的研究分析师。' })
   })
 
   it('routes a local-execution agent through its Harness engine provider when registered', async () => {
@@ -212,7 +212,7 @@ describe('managed agents synced from sdkwork-agents', () => {
     expect(result).toEqual({ expert: '人类学家', answer: 'answer from 人类学家' })
     expect(host.activations).toHaveLength(1)
     const childId = (host.startActivation.mock.calls[0]![0] as ActivationSpec & { childId?: string }).childId
-    expect(getSubagentConfig(childId)?.persona).toBe('受管智能体已配置人设')
+    expect(getSubagentConfig(childId!)?.persona).toBe('受管智能体已配置人设')
   })
 
   it('renders the local expert prompt template when no persona is synced', async () => {
@@ -230,7 +230,7 @@ describe('managed agents synced from sdkwork-agents', () => {
     const result = await summon.execute({ expert: '研究分析师', task: '给出结论' }, exec())
     expect(result).toEqual({ expert: '研究分析师', answer: 'answer from 研究分析师' })
     const childId = (host.startActivation.mock.calls[0]![0] as ActivationSpec & { childId?: string }).childId
-    expect(getSubagentConfig(childId)?.persona).toContain('研究分析师')
+    expect(getSubagentConfig(childId!)?.persona).toContain('研究分析师')
   })
 
   it('rejects a managed agent row without a local engine at ingest', () => {

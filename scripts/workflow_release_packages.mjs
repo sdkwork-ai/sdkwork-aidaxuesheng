@@ -419,9 +419,10 @@ function assertSubmodulesClean() {
  * @param {boolean} keepTag - Whether the repair dispatch publishes to the tag release.
  * @returns {Record<string, string>} `container-release.yml` dispatch inputs.
  */
-export function containerRepairInputs(version, oemDomain, baseRunId, containerRunId, keepTag) {
+export function containerRepairInputs(version, oemDomain, baseRunId, containerRunId, keepTag, tag) {
   return {
     version,
+    ...(tag === undefined ? {} : { 'release-tag': tag }),
     oem_domain: oemDomain,
     'repair-base-run': String(baseRunId),
     'repair-container-run': String(containerRunId),
@@ -872,17 +873,18 @@ async function main() {
   const refreshTag = values['refresh-tag'] === true
   const keepTag = values['keep-tag'] === true
   if (refreshTag && keepTag) fail('--refresh-tag and --keep-tag are mutually exclusive')
-  const dispatchRef = keepTag ? sourceRef : tag
-  const isOurRun = run => keepTag
-    ? run.head_branch === sourceRef && run.head_sha === sourceSha
-    : run.head_branch === tag && (!refreshTag || run.head_sha === sourceSha)
+  // Repair dispatches always check out pushed `main` (so committed fixes enter
+  // the build) while `release-tag` keeps the target versioned release pinned.
+  const dispatchRef = sourceRef
+  const isDispatchRun = run => run.head_branch === sourceRef && run.head_sha === sourceSha
+  const isTagRun = run => run.head_branch === tag && (!refreshTag || run.head_sha === sourceSha)
   log(`repository=${repo} tag=${tag} version=${version} oem=${oemKey} (${oemDomain}) refreshTag=${String(refreshTag)} keepTag=${String(keepTag)}`)
 
   if (values.status === true) {
     const release = getRelease(repo, tag)
     const latestTag = getLatestReleaseTag(repo)
     const runs = listWorkflowRuns(repo, RELEASE_WORKFLOW)
-      .filter(run => run.head_branch === tag && run.event === 'push')
+      .filter(run => isTagRun(run) && run.event === 'push')
       .sort((left, right) => right.id - left.id)
     log(`release=${release === undefined ? 'missing' : `${release.draft ? 'draft' : 'published'} assets=${Array.isArray(release.assets) ? release.assets.length : 0}`} latest=${latestTag ?? 'unavailable'}`)
     for (const run of runs.slice(0, 5)) {
@@ -925,7 +927,7 @@ async function main() {
   log(`sourceRef=${sourceRef} sourceSha=${sourceSha.slice(0, 12)}`)
 
   const allTagRuns = () => listWorkflowRuns(repo, RELEASE_WORKFLOW)
-    .filter(isOurRun)
+    .filter(isTagRun)
     .sort((left, right) => right.id - left.id)
 
   let tagRuns = allTagRuns()
@@ -944,15 +946,18 @@ async function main() {
     if (pushedRun !== undefined) {
       baseRun = await watchRun(repo, pushedRun.id, pollSeconds, timeoutMinutes, 'release')
     } else {
-      const inputs = keepTag
-        ? { version, oem_domain: oemDomain, publish: 'true' }
-        : { version, oem_domain: oemDomain }
+      const inputs = {
+        version,
+        'release-tag': tag,
+        oem_domain: oemDomain,
+        ...(keepTag ? { publish: 'true' } : {}),
+      }
       dispatchWorkflow(repo, RELEASE_WORKFLOW, dispatchRef, inputs, values['dry-run'])
       if (values['dry-run'] === true) return
       const created = await waitForNewRun(
         repo,
         RELEASE_WORKFLOW,
-        isOurRun,
+        isDispatchRun,
         beforeIds,
         'release packaging',
       )
@@ -1049,13 +1054,14 @@ async function main() {
       const beforeContainerIds = new Set(listWorkflowRuns(repo, RELEASE_WORKFLOW).map(run => run.id))
       dispatchWorkflow(repo, RELEASE_WORKFLOW, dispatchRef, {
         version,
+        'release-tag': tag,
         oem_domain: oemDomain,
         'only-container-image': 'true',
       }, values['dry-run'])
       if (values['dry-run'] === true) return
       let activeContainer = await watchRun(
         repo,
-        (await waitForNewRun(repo, RELEASE_WORKFLOW, isOurRun, beforeContainerIds, 'container replacement')).id,
+        (await waitForNewRun(repo, RELEASE_WORKFLOW, isDispatchRun, beforeContainerIds, 'container replacement')).id,
         pollSeconds,
         timeoutMinutes,
         'container replacement',
@@ -1075,10 +1081,10 @@ async function main() {
         repo,
         RELEASE_WORKFLOW,
         dispatchRef,
-        containerRepairInputs(version, oemDomain, baseRun.id, activeContainer.id, keepTag),
+        containerRepairInputs(version, oemDomain, baseRun.id, activeContainer.id, keepTag, tag),
         values['dry-run'],
       )
-      const containerRepairRun = await waitForNewRun(repo, RELEASE_WORKFLOW, isOurRun, beforeContainerRepairIds, 'container repair release')
+      const containerRepairRun = await waitForNewRun(repo, RELEASE_WORKFLOW, isDispatchRun, beforeContainerRepairIds, 'container repair release')
       const completedContainerRepair = await watchRun(repo, containerRepairRun.id, pollSeconds, timeoutMinutes, 'container repair release')
       if (completedContainerRepair.conclusion !== 'success') {
         const publishedAfterContainerRepair = releaseIsComplete(repo, tag, expectedSection)
@@ -1122,6 +1128,7 @@ async function main() {
   }
   const repairInputs = {
     version,
+    'release-tag': tag,
     oem_domain: oemDomain,
     'repair-base-run': String(baseRun.id),
     'repair-desktop-run': String(activeReplacement?.id ?? '<new-desktop-run>'),
@@ -1134,7 +1141,7 @@ async function main() {
   const repairRun = await waitForNewRun(
     repo,
     RELEASE_WORKFLOW,
-    isOurRun,
+    isDispatchRun,
     beforeRepairIds,
     'repair release',
   )
