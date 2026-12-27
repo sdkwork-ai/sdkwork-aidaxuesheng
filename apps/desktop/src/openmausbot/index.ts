@@ -316,10 +316,12 @@ export class OpenMausBotRuntime {
       if (server === undefined) throw new Error(this.absenceReason())
       // Before the child starts: the application reads its providers at boot.
       if (this.dataDirectory !== undefined) {
-        // A lane that keeps its own workspace starts before the directory exists,
-        // and every writer below names a file inside it — `config.json.tmp` and
-        // `bots.json.tmp` open with ENOENT otherwise. The server would create it on
-        // start, but that happens after these writes.
+        // The embedded server creates its data directory only after boot, while
+        // seeding writes config.json before that child starts. A lane that keeps
+        // its own workspace starts before the directory exists and every writer
+        // below names a file inside it — `config.json.tmp` and `bots.json.tmp`
+        // open with ENOENT otherwise. Create it here rather than failing on the
+        // first run, before the child starts.
         mkdirSync(this.dataDirectory, { recursive: true })
         // Keep every bot where it can actually work in this shell, then mirror
         // this product's own routes beside the brand provider.

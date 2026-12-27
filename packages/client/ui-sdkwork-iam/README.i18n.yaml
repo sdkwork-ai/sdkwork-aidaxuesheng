@@ -13,28 +13,28 @@
   zh: 43f2e54232302819
 /deepseek-ai-dsh-client-ui-sdkwork-iam/table-of-contents:
   en: 6a1de48f1e252a2d
-  zh: f2e6459db8b28c42
+  zh: 5729db5b41100d94
 /deepseek-ai-dsh-client-ui-sdkwork-iam/surface:
-  en: b031053903ec5a12
-  zh: 15b742c24a5de811
+  en: eb0e29f6562d6491
+  zh: 4ffb9d2a1a344de4
 /deepseek-ai-dsh-client-ui-sdkwork-iam/configuration:
-  en: 036e21cdd2ca41d3
-  zh: 7088f5a44c78f676
+  en: 946be2d07c31017a
+  zh: f4a741167b0b6d17
 /deepseek-ai-dsh-client-ui-sdkwork-iam/implementation-notes:
-  en: 58b53dce2b77e3c5
-  zh: bdf5af2d8b29ed35
+  en: 78cf332c4137e295
+  zh: c9cfd527ff4fc6d8
+/deepseek-ai-dsh-client-ui-sdkwork-iam/runtime-invariants:
+  en: ed386d960c36ebe5
+  zh: 70f7c6247714751d
 /deepseek-ai-dsh-client-ui-sdkwork-iam/model-experience:
-  en: 29eccbed2025e781
-  zh: f198035f30808aa1
+  en: 25aa02bbaaccbc9b
+  zh: 75ea6ab17db9d2a1
 /deepseek-ai-dsh-client-ui-sdkwork-iam/model-experience/kv-cache-effect:
   en: 6250c7744b2590b1
-  zh: bacec35330ccc487
+  zh: 5871c52019cbc7a8
 /deepseek-ai-dsh-client-ui-sdkwork-iam/known-limitations-and-deferred-work:
-  en: fb4831c57c6ecb35
-  zh: ceab94a1231cfccd
+  en: 0c7014662b3b0eaa
+  zh: dfcdab7d08998e93
 /deepseek-ai-dsh-client-ui-sdkwork-iam/known-limitations-and-deferred-work/dev-note:
   en: 2196c915e3231652
   zh: 99fc536bccfcef41
-/deepseek-ai-dsh-client-ui-sdkwork-iam/runtime-invariants:
-  en: ed386d960c36ebe5
-  zh: 2398bfff8c723c44

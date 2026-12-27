@@ -318,3 +318,10 @@ build/
 # Leftover mkdtemp fixtures from apps/desktop/tests/windows-signing-stage.spec.ts
 # when the spec aborts before cleanup. Runtime scratch, never committed.
 /apps/desktop/tests/stage-test-*/
+
+# WorkBuddy agent memory notes: per-session local scratch state, not repo content.
+/.workbuddy-ai/memory/
+
+# Local Windows installer packaging helpers (machine-specific toolchain discovery and
+# machine overrides belong in .workbuddy/local/package-windows.env.json). Never commit.
+/scripts/local/
