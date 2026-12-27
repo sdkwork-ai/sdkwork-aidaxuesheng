@@ -220,7 +220,8 @@ jobs:
           # Upstream's per-run repair form maps directly onto artifact/run pairs.
           if [[ -n "$REPAIR_DESKTOP_RUNS" ]]; then
             test -z "$REPAIR_MAC_X64_RUN" || {
-              echo "repair-desktop-runs and repair-mac-x64-run are mutually exclusive" >&2              exit 1
+              echo "repair-desktop-runs and repair-mac-x64-run are mutually exclusive" >&2
+              exit 1
             }
             test -z "$REPAIR_DESKTOP_RUN" || {
               echo "repair-desktop-runs and repair-desktop-run are mutually exclusive" >&2

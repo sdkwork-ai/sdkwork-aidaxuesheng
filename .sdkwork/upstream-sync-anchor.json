@@ -386,6 +386,26 @@
     {
       "path": "scripts/client-build-environment.host.spec.ts",
       "reason": "Fork test asset: covers assertClientBuildEnvironmentIgnoringGitDirty for local packs and omits the fork-deleted release-publish.yml workflow."
+    },
+    {
+      "path": "scripts/workflow_release_packages.mjs",
+      "reason": "Fork OEM release driver: canonical tag prefix sdkwork-aidaxuesheng-v (legacy birdcoder-v parseable), catalog-default OEM domain, and AI学伴 tag messages so one command submits the fork release."
+    },
+    {
+      "path": "scripts/workflow_release_packages.test.mjs",
+      "reason": "Fork OEM release driver tests aligned with sdkwork-aidaxuesheng-v tags, aidaxuesheng.com default domain, and legacy tag compatibility."
+    },
+    {
+      "path": ".github/workflows/container-release.yml",
+      "reason": "Fork fix: newline before exit 1 in the repair-desktop-runs / repair-mac-x64-run mutual-exclusion guard (upstream merged the two statements onto one line)."
+    },
+    {
+      "path": "agent.workflow.json",
+      "reason": "Fork release authority: dependency refs advanced to each sdkwork-* repository main head and defaultVersion aligned with package.json 0.4.0-rc.1."
+    },
+    {
+      "path": "scripts/sdkwork-sources.manifest.json",
+      "reason": "Fork source pins advanced to each sdkwork-* repository main head per DEPENDENCY_MANAGEMENT_SPEC.md §5.2."
     }
   ]
 }

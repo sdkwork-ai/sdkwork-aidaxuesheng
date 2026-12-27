@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
- * Submit and track the BirdCoder GitHub release packaging workflows.
+ * Submit and track the AI学伴 (SDKWork fork) GitHub release packaging workflows.
  *
  * The script resolves the release tag from `package.json` version
- * (`birdcoder-v<version>` by default), validates the explicit OEM domain against
+ * (`sdkwork-aidaxuesheng-v<version>` by default, matching the shipped brand's
+ * release tag scheme and previous releases in this repository; legacy
+ * `birdcoder-v<version>` tags remain parseable), validates the OEM domain against
  * `etc/oem/oem.catalog.json`, and drives the GitHub Actions release path:
  *
  *   1. create and push the immutable tag at the pushed `main` commit if missing
@@ -23,12 +25,12 @@
  * operation and is never dispatched unless `--sync-modelscope` is passed.
  *
  * Usage:
- *   node scripts/workflow_release_packages.mjs --oem-domain birdcoder.com --verify-local
- *   pnpm run release:workflow -- --oem-domain birdcoder.com --verify-local
+ *   node scripts/workflow_release_packages.mjs --verify-local
+ *   pnpm run release:workflow -- --verify-local
  *
  * Options:
- *   --oem-domain <domain>   Explicit OEM primary domain (required; never inferred)
- *   --tag <tag>             Release tag; defaults to birdcoder-v<package.json version>
+ *   --oem-domain <domain>   OEM primary domain; defaults to the catalog's default binding
+ *   --tag <tag>             Release tag; defaults to sdkwork-aidaxuesheng-v<package.json version>
  *   --repo <owner/name>     GitHub repository; defaults to origin
  *   --source-ref <ref>      Ref providing replacement desktop lanes (default main)
  *   --poll-seconds <n>      Poll interval while watching runs (default 30)
@@ -57,7 +59,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 export const RELEASE_WORKFLOW = 'container-release.yml'
 export const DESKTOP_WORKFLOW = 'desktop-release.yml'
-export const RELEASE_TAG_PREFIX = 'birdcoder-v'
+export const RELEASE_TAG_PREFIX = 'sdkwork-aidaxuesheng-v'
+export const LEGACY_RELEASE_TAG_PREFIX = 'birdcoder-v'
 export const DESKTOP_TARGETS = ['mac-arm64', 'mac-x64', 'win-x64', 'win-arm64', 'linux-x64', 'linux-arm64']
 export const EXPECTED_RELEASE_ASSET_COUNT = 31
 export const RELEASE_RETENTION_LIMIT = 10
@@ -81,11 +84,11 @@ function sleep(milliseconds) {
 
 /**
  * Resolve the release tag for the current package version. Never silently
- * falls back to an older published `birdcoder-v*` tag whose version differs
- * from the checkout.
+ * falls back to an older published `sdkwork-aidaxuesheng-v*` tag whose version
+ * differs from the checkout.
  * @param {string} packageVersion - Root package.json version.
  * @param {string | undefined} explicitTag - Optional explicit tag override.
- * @returns {string} Canonical `birdcoder-v<version>` tag.
+ * @returns {string} Canonical `sdkwork-aidaxuesheng-v<version>` tag.
  */
 export function resolveReleaseTag(packageVersion, explicitTag) {
   if (typeof packageVersion !== 'string' || !VERSION_PATTERN.test(packageVersion)) {
@@ -132,15 +135,21 @@ function fail(message) {
 }
 
 /**
- * Extract the release version from a canonical BirdCoder tag.
- * @param {string} tag - Tag such as `birdcoder-v0.3.0-rc.6`.
+ * Extract the release version from a canonical AI学伴 tag (or its documented
+ * legacy BirdCoder prefix).
+ * @param {string} tag - Tag such as `sdkwork-aidaxuesheng-v0.4.0-rc.1`.
  * @returns {string} The version without the tag prefix.
  */
 export function parseReleaseTag(tag) {
-  if (typeof tag !== 'string' || !tag.startsWith(RELEASE_TAG_PREFIX)) {
-    fail(`release tag ${JSON.stringify(tag)} must start with ${RELEASE_TAG_PREFIX}`)
+  if (typeof tag !== 'string') {
+    fail(`release tag ${JSON.stringify(tag)} must start with ${RELEASE_TAG_PREFIX} or ${LEGACY_RELEASE_TAG_PREFIX}`)
   }
-  const version = tag.slice(RELEASE_TAG_PREFIX.length)
+  const prefix = [RELEASE_TAG_PREFIX, LEGACY_RELEASE_TAG_PREFIX]
+    .find(candidate => tag.startsWith(candidate))
+  if (prefix === undefined) {
+    fail(`release tag ${JSON.stringify(tag)} must start with ${RELEASE_TAG_PREFIX} or ${LEGACY_RELEASE_TAG_PREFIX}`)
+  }
+  const version = tag.slice(prefix.length)
   if (!VERSION_PATTERN.test(version)) {
     fail(`release tag ${JSON.stringify(tag)} does not carry a valid version`)
   }
@@ -179,6 +188,27 @@ export function resolveOemBinding(root, domain) {
     if (binding?.brand?.primaryDomain === domain) return key
   }
   fail(`OEM domain ${domain} is not declared by any binding in etc/oem/oem.catalog.json`)
+}
+
+/**
+ * Read the primary domain of the catalog's default OEM binding. Tag pushes use
+ * this same binding in `container-release.yml`, so a one-command release needs
+ * no repeated `--oem-domain` argument; an explicit value still takes priority.
+ * @param {string} root - Repository root containing `etc/oem`.
+ * @returns {string} Lowercase DNS hostname.
+ */
+export function defaultOemDomain(root) {
+  const catalog = JSON.parse(readFileSync(join(root, 'etc/oem/oem.catalog.json'), 'utf8'))
+  const key = catalog?.default
+  const bindingPath = typeof key === 'string' ? catalog?.oems?.[key]?.binding : undefined
+  if (typeof bindingPath !== 'string' || bindingPath === '') {
+    fail('etc/oem/oem.catalog.json has no default OEM binding')
+  }
+  const binding = JSON.parse(readFileSync(join(root, 'etc/oem', bindingPath), 'utf8'))
+  if (typeof binding?.brand?.primaryDomain !== 'string') {
+    fail(`default OEM binding ${key} has no brand.primaryDomain`)
+  }
+  return normalizeOemDomain(binding.brand.primaryDomain)
 }
 
 /**
@@ -430,7 +460,7 @@ function ensureTagOnOrigin(tag, version, sourceSha, dryRun, refreshTag) {
       log(`kept local-only audit backup ${backup} at ${previousSha.slice(0, 12)}`)
     }
     if (!dryRun) {
-      runGit(['tag', '-f', '-a', tag, '-m', `BirdCoder release ${version}`, sourceSha])
+      runGit(['tag', '-f', '-a', tag, '-m', `AI学伴 release ${version}`, sourceSha])
       log(`moved tag ${tag} to ${sourceSha.slice(0, 12)}`)
       const push = spawn('git', ['push', 'origin', `+refs/tags/${tag}:refs/tags/${tag}`], {
         env: { ...process.env, LEFTHOOK_EXCLUDE: `${process.env.LEFTHOOK_EXCLUDE ?? ''},typecheck`.replace(/^,/u, '') },
@@ -443,7 +473,7 @@ function ensureTagOnOrigin(tag, version, sourceSha, dryRun, refreshTag) {
     if (dryRun) return
   } else {
     if (localCheck.status !== 0 && !dryRun) {
-      runGit(['tag', '-a', tag, '-m', `BirdCoder release ${version}`, sourceSha])
+      runGit(['tag', '-a', tag, '-m', `AI学伴 release ${version}`, sourceSha])
       log(`created annotated tag ${tag} at ${sourceSha.slice(0, 12)}`)
     }
     if (remoteBefore === '' && !dryRun) {
@@ -764,8 +794,8 @@ function printHelp() {
   console.log(`Usage: node scripts/workflow_release_packages.mjs --oem-domain <domain> [options]
 
 Options:
-  --oem-domain <domain>   Explicit OEM primary domain (required; never inferred)
-  --tag <tag>             Release tag; defaults to birdcoder-v<package.json version>
+  --oem-domain <domain>   OEM primary domain (defaults to catalog default binding)
+  --tag <tag>             Release tag; defaults to sdkwork-aidaxuesheng-v<package.json version>
   --repo <owner/name>     GitHub repository; defaults to origin
   --source-ref <ref>      Ref providing replacement desktop lanes (default main)
   --poll-seconds <n>      Poll interval while watching runs (default 30)
@@ -824,10 +854,7 @@ async function main() {
   assertChangelogHasVersion(version)
   const expectedSection = currentVersionChangelogSection(readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8'), version)
 
-  const rawDomain = values['oem-domain'] ?? process.env.SDKWORK_OEM_DOMAIN
-  if (typeof rawDomain !== 'string' || rawDomain.trim() === '') {
-    fail('--oem-domain is required; pass the explicit OEM primary domain for this release')
-  }
+  const rawDomain = values['oem-domain'] ?? process.env.SDKWORK_OEM_DOMAIN ?? defaultOemDomain(ROOT)
   const oemDomain = normalizeOemDomain(rawDomain)
   const oemKey = resolveOemBinding(ROOT, oemDomain)
   const pollSeconds = Number.parseInt(values['poll-seconds'], 10)

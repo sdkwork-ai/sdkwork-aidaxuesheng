@@ -7,6 +7,7 @@ import {
   currentVersionChangelogSection,
   classifyReleaseJobs,
   containerRepairInputs,
+  defaultOemDomain,
   desktopRunCovers,
   failedJobNames,
   normalizeOemDomain,
@@ -21,14 +22,15 @@ import {
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
 describe('workflow_release_packages', () => {
-  it('parses canonical BirdCoder release tags', () => {
+  it('parses canonical AI学伴 release tags and documented legacy tags', () => {
+    assert.equal(parseReleaseTag('sdkwork-aidaxuesheng-v0.4.0-rc.1'), '0.4.0-rc.1')
+    assert.equal(parseReleaseTag('sdkwork-aidaxuesheng-v1.2.3'), '1.2.3')
     assert.equal(parseReleaseTag('birdcoder-v0.3.0-rc.6'), '0.3.0-rc.6')
-    assert.equal(parseReleaseTag('birdcoder-v1.2.3'), '1.2.3')
   })
 
   it('defaults the release tag to the package.json version, never an older tag', () => {
-    assert.equal(resolveReleaseTag('0.4.0-alpha.1', undefined), 'birdcoder-v0.4.0-alpha.1')
-    assert.throws(() => resolveReleaseTag('0.4.0-alpha.1', 'birdcoder-v0.3.0-rc.6'), /package\.json/u)
+    assert.equal(resolveReleaseTag('0.4.0-rc.1', undefined), 'sdkwork-aidaxuesheng-v0.4.0-rc.1')
+    assert.throws(() => resolveReleaseTag('0.4.0-rc.1', 'sdkwork-aidaxuesheng-v0.3.0-rc.6'), /package\.json/u)
   })
 
   it('rejects changelogs or notes that accumulate historical version headings', () => {
@@ -49,19 +51,20 @@ describe('workflow_release_packages', () => {
     assert.equal(pickPackagingBaseRun([repairRun, fullRun])?.id, 1)
   })
 
-  it('rejects legacy or malformed tags', () => {
-    assert.throws(() => parseReleaseTag('dsh-v0.3.0-rc.6'), /birdcoder-v/u)
-    assert.throws(() => parseReleaseTag('birdcoder-vlatest'), /valid version/u)
+  it('rejects foreign or malformed tags', () => {
+    assert.throws(() => parseReleaseTag('dsh-v0.3.0-rc.6'), /sdkwork-aidaxuesheng-v/u)
+    assert.throws(() => parseReleaseTag('sdkwork-aidaxuesheng-vlatest'), /valid version/u)
   })
 
   it('normalizes and validates the explicit OEM domain', () => {
-    assert.equal(normalizeOemDomain('  BirdCoder.COM '), 'birdcoder.com')
-    assert.throws(() => normalizeOemDomain('https://birdcoder.com'), /not a valid OEM primary domain/u)
-    assert.throws(() => normalizeOemDomain('birdcoder'), /not a valid OEM primary domain/u)
+    assert.equal(normalizeOemDomain('  Aidaxuesheng.COM '), 'aidaxuesheng.com')
+    assert.throws(() => normalizeOemDomain('https://aidaxuesheng.com'), /not a valid OEM primary domain/u)
+    assert.throws(() => normalizeOemDomain('aidaxuesheng'), /not a valid OEM primary domain/u)
   })
 
-  it('resolves the OEM binding that declares the domain', () => {
-    assert.equal(resolveOemBinding(ROOT, 'birdcoder.com'), 'birdcoder')
+  it('defaults to the catalog default OEM domain and resolves its binding', () => {
+    assert.equal(defaultOemDomain(ROOT), 'aidaxuesheng.com')
+    assert.equal(resolveOemBinding(ROOT, 'aidaxuesheng.com'), 'birdcoder')
     assert.throws(() => resolveOemBinding(ROOT, 'unknown.example'), /not declared/u)
   })
 
