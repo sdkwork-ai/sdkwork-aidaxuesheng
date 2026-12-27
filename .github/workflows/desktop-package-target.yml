@@ -52,6 +52,10 @@ on:
         description: Version that this Desktop package must carry
         required: true
         type: string
+      oem_domain:
+        description: Explicit OEM primary domain selected for this packaging lane
+        required: true
+        type: string
       timeout-minutes:
         description: Job ceiling for this target; the caller raises it for a lane whose hardware is slower than the default
         required: false
@@ -228,6 +232,7 @@ jobs:
         # while Linux/Windows keep the full default (they have headroom).
         env:
           NODE_OPTIONS: ${{ runner.os == 'macOS' && '--max-old-space-size=6144' || '' }}
+          SDKWORK_OEM_DOMAIN: ${{ inputs.oem_domain }}
           # Blank on the four targets that do not need a short root; the build path
           # resolution reads a blank value as "use the checkout default".
           DSH_DESKTOP_BUILD_ROOT: ${{ inputs.build-root }}

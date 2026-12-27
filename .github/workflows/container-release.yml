@@ -294,6 +294,7 @@ jobs:
     uses: ./.github/workflows/desktop-release.yml
     with:
       version: ${{ needs.resolve.outputs.version }}
+      oem_domain: ${{ needs.resolve.outputs.oem-domain }}
       # A tag publishes every target: the assembly rejects a missing asset, so a
       # partial selection belongs to a diagnostic dispatch, not to publication.
       targets: all
