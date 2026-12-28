@@ -7,7 +7,9 @@ import {
   currentVersionChangelogSection,
   classifyReleaseJobs,
   containerRepairInputs,
+  containerRunCovers,
   defaultOemDomain,
+  desktopRepairInputs,
   desktopRunCovers,
   failedJobNames,
   normalizeOemDomain,
@@ -131,6 +133,37 @@ describe('workflow_release_packages', () => {
       },
     )
     assert.equal(containerRepairInputs('0.4.0-rc.1', 'aidaxuesheng.com', 100, 200, true, 'sdkwork-aidaxuesheng-v0.4.0-rc.1').publish, 'true')
+  })
+
+  it('combines desktop and container replacements in one repair dispatch', () => {
+    assert.deepEqual(
+      desktopRepairInputs('0.4.0-rc.1', 'aidaxuesheng.com', 100, 200, ['mac-x64'], 300, 'sdkwork-aidaxuesheng-v0.4.0-rc.1'),
+      {
+        version: '0.4.0-rc.1',
+        'release-tag': 'sdkwork-aidaxuesheng-v0.4.0-rc.1',
+        oem_domain: 'aidaxuesheng.com',
+        'repair-base-run': '100',
+        'repair-desktop-run': '200',
+        'repair-targets': 'mac-x64',
+        'repair-container-run': '300',
+      },
+    )
+    assert.equal(
+      'repair-container-run' in desktopRepairInputs('0.4.0-rc.1', 'aidaxuesheng.com', 100, 200, ['mac-x64']),
+      false,
+    )
+  })
+
+  it('recognizes runs that built both native container images', () => {
+    const run = {
+      jobs: [
+        { name: 'Package container linux/amd64', conclusion: 'success' },
+        { name: 'Package container linux/arm64', conclusion: 'success' },
+      ],
+    }
+    assert.equal(containerRunCovers(run), true)
+    assert.equal(containerRunCovers({ jobs: [run.jobs[0]] }), false)
+    assert.equal(containerRunCovers({ jobs: [{ name: 'Package container linux/arm64', conclusion: 'failure' }] }), false)
   })
 
   it('names local-only audit backups for same-version tag moves', () => {

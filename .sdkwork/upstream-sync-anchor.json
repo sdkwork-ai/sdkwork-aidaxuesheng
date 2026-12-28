@@ -418,6 +418,18 @@
     {
       "path": "apps/desktop/scripts/smoke-runtime.ts",
       "reason": "Fork fix: honor DSH_DESKTOP_SMOKE_SKIP_OFFICE=1 to bypass the runner-specific LibreOffice conversion smoke while keeping all other assertions."
+    },
+    {
+      "path": ".github/workflows/container-release.yml",
+      "reason": "Fork fix: allow combined desktop and container repair inputs so one release publishes all green lanes without rebuilding successful packaging."
+    },
+    {
+      "path": "scripts/workflow_release_packages.mjs",
+      "reason": "Fork fix: reuse successful desktop/container replacement runs and dispatch combined desktop+container repairs from main."
+    },
+    {
+      "path": "scripts/workflow_release_packages.test.mjs",
+      "reason": "Fork fix: cover combined repair inputs and container run coverage checks."
     }
   ]
 }

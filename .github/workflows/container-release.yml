@@ -30,6 +30,9 @@ on:
       #   - repair-base-run + repair-container-run
       #     (replace only the two native container images, keeping every green
       #     desktop lane and bundle from repair-base-run)
+      #   - repair-base-run + repair-desktop-run + repair-container-run
+      #     (combine both replacement families in one release when both desktop
+      #     and container lanes failed; green lanes remain untouched)
       # GitHub Actions allows at most 10 workflow_dispatch inputs; redundant
       # upstream artifact/run pair forms are mapped internally from these.
       repair-base-run:
@@ -197,10 +200,6 @@ jobs:
               echo "repair-container-run requires repair-base-run (desktop source)" >&2
               exit 1
             }
-            test -z "$REPAIR_DESKTOP_RUN" || {
-              echo "repair-container-run cannot be combined with desktop repair inputs" >&2
-              exit 1
-            }
             [[ "$REPAIR_BASE_RUN" =~ ^[0-9]+$ && "$REPAIR_CONTAINER_RUN" =~ ^[0-9]+$ ]] || {
               echo "repair run ids must be numeric" >&2
               exit 1
@@ -208,10 +207,6 @@ jobs:
             test "$REPAIR_BASE_RUN" != "$REPAIR_CONTAINER_RUN"
           fi
           if [[ -n "$REPAIR_DESKTOP_RUN" ]]; then
-            test -z "$REPAIR_CONTAINER_RUN" || {
-              echo "repair-desktop-run and repair-container-run are mutually exclusive" >&2
-              exit 1
-            }
             requested_targets="${REPAIR_TARGETS:-mac-arm64,mac-x64,win-x64,win-arm64,linux-x64,linux-arm64}"
             IFS=',' read -ra target_items <<< "$requested_targets"
             for target in "${target_items[@]}"; do
@@ -416,7 +411,7 @@ jobs:
     # A repair that rebuilds only the images intentionally skips the bundle and
     # native lanes and reuses their artifacts from the base run. `always()` is
     # required or GitHub skips this job as soon as any `needs` job is skipped.
-    if: always() && (needs.resolve.outputs.repair != 'true' || needs.resolve.outputs.rebuild-container-image == 'true')
+    if: always() && (needs.resolve.outputs.repair != 'true' || (needs.resolve.outputs.rebuild-container-image == 'true' && inputs.repair-container-run == ''))
     strategy:
       fail-fast: false
       matrix:
@@ -679,7 +674,7 @@ jobs:
        (needs.desktop.result == 'success' && needs.container-bundle.result == 'success' &&
         needs.container-image.result == 'success')) &&
       (needs.resolve.outputs.rebuild-desktop != 'true' || needs.desktop.result == 'success') &&
-      (needs.resolve.outputs.rebuild-container-image != 'true' || needs.container-image.result == 'success') &&
+      (needs.resolve.outputs.rebuild-container-image != 'true' || inputs.repair-container-run != '' || needs.container-image.result == 'success') &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
       (startsWith(needs.resolve.outputs.tag, 'sdkwork-aidaxuesheng-v') ||
        startsWith(needs.resolve.outputs.tag, 'birdcoder-v') ||
@@ -752,7 +747,7 @@ jobs:
         with:
           pattern: ${{ needs.resolve.outputs.prefix }}-container-*
           path: artifacts
-          run-id: ${{ needs.resolve.outputs.repair == 'true' && needs.resolve.outputs.rebuild-container-image != 'true' && inputs.repair-base-run || github.run_id }}
+          run-id: ${{ needs.resolve.outputs.repair == 'true' && inputs.repair-base-run || github.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Replace the repaired container image artifacts

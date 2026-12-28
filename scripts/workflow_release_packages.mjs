@@ -430,6 +430,18 @@ export function containerRepairInputs(version, oemDomain, baseRunId, containerRu
   }
 }
 
+export function desktopRepairInputs(version, oemDomain, baseRunId, desktopRunId, targets, containerRunId, tag) {
+  return {
+    version,
+    ...(tag === undefined ? {} : { 'release-tag': tag }),
+    oem_domain: oemDomain,
+    'repair-base-run': String(baseRunId),
+    'repair-desktop-run': String(desktopRunId),
+    'repair-targets': targets.join(','),
+    ...(containerRunId === undefined ? {} : { 'repair-container-run': String(containerRunId) }),
+  }
+}
+
 export function backupTagNameFor(tag, date = new Date()) {
   const day = date.toISOString().slice(0, 10).replace(/-/gu, '')
   return `backup/${tag}-pre-${day}`
@@ -753,10 +765,20 @@ async function verifyLocalBuildAndWeb(timeoutMinutes) {
 }
 
 async function ensureDesktopRun(context, targets) {
-  const { repo, version, oemDomain, sourceRef, sourceSha, pollSeconds, timeoutMinutes, dryRun } = context
+  const { repo, version, oemDomain, sourceRef, sourceSha, pollSeconds, timeoutMinutes, dryRun, reuseRunId } = context
   const runs = listWorkflowRuns(repo, DESKTOP_WORKFLOW)
     .filter(run => run.head_sha === sourceSha && run.head_branch === sourceRef)
     .sort((left, right) => right.id - left.id)
+
+  if (reuseRunId !== undefined) {
+    if (!/^[0-9]+$/u.test(reuseRunId)) fail(`invalid --desktop-run ${JSON.stringify(reuseRunId)}`)
+    const detail = getRun(repo, Number(reuseRunId))
+    if (detail.conclusion !== 'success' || !desktopRunCovers(detail, targets)) {
+      fail(`--desktop-run ${reuseRunId} did not complete successfully for ${targets.join(', ')}`)
+    }
+    log(`reusing successful desktop run ${detail.id} for ${targets.join(', ')} (explicit --desktop-run)`)
+    return detail
+  }
 
   for (const run of runs) {
     if (run.status !== 'completed' || run.conclusion !== 'success') continue
@@ -791,6 +813,70 @@ async function ensureDesktopRun(context, targets) {
   return watchRun(repo, created.id, pollSeconds, timeoutMinutes, 'desktop')
 }
 
+export function containerRunCovers(detail) {
+  const jobs = Array.isArray(detail.jobs) ? detail.jobs : []
+  return ['linux/amd64', 'linux/arm64'].every(platform =>
+    jobs.some(job => job.name === `Package container ${platform}` && job.conclusion === 'success'),
+  )
+}
+
+async function ensureContainerRun(context) {
+  const { repo, tag, version, oemDomain, sourceRef, sourceSha, pollSeconds, timeoutMinutes, dryRun, reuseContainerRunId } = context
+  if (reuseContainerRunId !== undefined) {
+    if (!/^[0-9]+$/u.test(reuseContainerRunId)) fail(`invalid --container-run ${JSON.stringify(reuseContainerRunId)}`)
+    const detail = getRun(repo, Number(reuseContainerRunId))
+    if (detail.conclusion !== 'success' || !containerRunCovers(detail)) {
+      fail(`--container-run ${reuseContainerRunId} did not complete successfully for both container images`)
+    }
+    log(`reusing successful container run ${detail.id} (explicit --container-run)`)
+    return detail
+  }
+  const runs = listWorkflowRuns(repo, RELEASE_WORKFLOW)
+    .filter(run => run.head_sha === sourceSha && run.head_branch === sourceRef && run.event === 'workflow_dispatch')
+    .sort((left, right) => right.id - left.id)
+  for (const run of runs) {
+    if (run.conclusion !== 'success') continue
+    const detail = getRun(repo, run.id)
+    if (containerRunCovers(detail)) {
+      log(`reusing successful container run ${detail.id} at ${sourceSha.slice(0, 12)}`)
+      return detail
+    }
+  }
+  for (const run of runs) {
+    if (!['queued', 'in_progress', 'waiting', 'pending', 'requested'].includes(run.status)) continue
+    log(`waiting for in-progress container run ${run.id} at ${sourceSha.slice(0, 12)}`)
+    const detail = await watchRun(repo, run.id, pollSeconds, timeoutMinutes, 'container')
+    if (detail.conclusion === 'success' && containerRunCovers(detail)) return detail
+  }
+  const beforeIds = new Set(listWorkflowRuns(repo, RELEASE_WORKFLOW).map(run => run.id))
+  dispatchWorkflow(repo, RELEASE_WORKFLOW, sourceRef, {
+    version,
+    'release-tag': tag,
+    oem_domain: oemDomain,
+    'only-container-image': 'true',
+  }, dryRun)
+  if (dryRun) return undefined
+  const created = await waitForNewRun(
+    repo,
+    RELEASE_WORKFLOW,
+    run => run.head_sha === sourceSha && run.head_branch === sourceRef,
+    beforeIds,
+    'container replacement',
+  )
+  let active = await watchRun(repo, created.id, pollSeconds, timeoutMinutes, 'container replacement')
+  for (let attempt = 1;
+    attempt <= 2 && active !== undefined && (active.conclusion !== 'success' || !containerRunCovers(active));
+    attempt += 1) {
+    log(`container replacement run ${active.id} failed (${failedJobNames(active).join(', ') || 'unknown'}); rerunning ONLY those jobs (attempt ${attempt}/2)`)
+    runGh(['run', 'rerun', String(active.id), '--repo', repo, '--failed'])
+    active = await watchRun(repo, active.id, pollSeconds, timeoutMinutes, 'container retry')
+  }
+  if (active === undefined || active.conclusion !== 'success' || !containerRunCovers(active)) {
+    fail(`container replacement concluded ${String(active?.conclusion)}; fix the failure on main, run pnpm build and pnpm dsh web, commit, push, and rerun this script`)
+  }
+  return active
+}
+
 function printHelp() {
   console.log(`Usage: node scripts/workflow_release_packages.mjs --oem-domain <domain> [options]
 
@@ -806,6 +892,8 @@ Options:
   --refresh-tag           Move an existing same-version tag to pushed main (local audit backup kept)
   --keep-tag              Leave the tag untouched; repackage from pushed main and replace the release assets
   --repair-only           Keep the existing tag in place and repair only failed lanes from main
+  --desktop-run <id>      Reuse an already-successful desktop replacement run (no rebuild)
+  --container-run <id>    Reuse an already-successful container image replacement run
   --rerun-non-desktop     Rerun only failed non-desktop jobs once before failing
   --sync-modelscope       Opt in to retrying a failed ModelScope mirror job
   --status                Report the current release state and exit
@@ -830,6 +918,8 @@ async function main() {
         'refresh-tag': { type: 'boolean', default: false },
         'keep-tag': { type: 'boolean', default: false },
         'repair-only': { type: 'boolean', default: false },
+        'desktop-run': { type: 'string' },
+        'container-run': { type: 'string' },
         'rerun-failed': { type: 'boolean', default: false },
         'rerun-non-desktop': { type: 'boolean', default: false },
         'sync-modelscope': { type: 'boolean', default: false },
@@ -1001,6 +1091,11 @@ async function main() {
   }
 
   const summary = classifyReleaseJobs(Array.isArray(baseRun.jobs) ? baseRun.jobs : [])
+  const packagingContext = {
+    repo, tag, version, oemDomain, sourceRef, sourceSha, pollSeconds, timeoutMinutes,
+    dryRun: values['dry-run'] === true, baseRun,
+    reuseRunId: values['desktop-run'], reuseContainerRunId: values['container-run'],
+  }
   log(`failed desktop targets: ${summary.desktopFailures.join(', ') || '(none)'}; failed non-desktop jobs: ${summary.containerFailures.join(', ') || '(none)'}`)
 
   if (values['rerun-failed'] === true) {
@@ -1051,31 +1146,8 @@ async function main() {
       // with `only-container-image=true`, then reuse the base run's green
       // desktop + bundle artifacts and replace just the two container images.
       log(`rebuilding ONLY failed container lanes from ${sourceRef}: ${summary.containerFailures.join(', ')}`)
-      const beforeContainerIds = new Set(listWorkflowRuns(repo, RELEASE_WORKFLOW).map(run => run.id))
-      dispatchWorkflow(repo, RELEASE_WORKFLOW, dispatchRef, {
-        version,
-        'release-tag': tag,
-        oem_domain: oemDomain,
-        'only-container-image': 'true',
-      }, values['dry-run'])
+      const activeContainer = await ensureContainerRun(packagingContext)
       if (values['dry-run'] === true) return
-      let activeContainer = await watchRun(
-        repo,
-        (await waitForNewRun(repo, RELEASE_WORKFLOW, isDispatchRun, beforeContainerIds, 'container replacement')).id,
-        pollSeconds,
-        timeoutMinutes,
-        'container replacement',
-      )
-      for (let attempt = 1;
-        attempt <= 2 && activeContainer !== undefined && activeContainer.conclusion !== 'success';
-        attempt += 1) {
-        log(`container replacement run ${activeContainer.id} failed (${failedJobNames(activeContainer).join(', ') || 'unknown'}); rerunning ONLY those jobs (attempt ${attempt}/2)`)
-        runGh(['run', 'rerun', String(activeContainer.id), '--repo', repo, '--failed'])
-        activeContainer = await watchRun(repo, activeContainer.id, pollSeconds, timeoutMinutes, 'container retry')
-      }
-      if (activeContainer === undefined || activeContainer.conclusion !== 'success') {
-        fail(`container replacement concluded ${String(activeContainer?.conclusion)}; fix the failure on main, run pnpm build and pnpm dsh web, commit, push, and rerun this script`)
-      }
       const beforeContainerRepairIds = new Set(listWorkflowRuns(repo, RELEASE_WORKFLOW).map(run => run.id))
       dispatchWorkflow(
         repo,
@@ -1100,13 +1172,12 @@ async function main() {
     fail(`run ${baseRun.id} failed without a desktop target failure (non-desktop: ${summary.containerFailures.join(', ') || 'release job'}). Fix the cause on main, run pnpm build and pnpm dsh web, commit and push, then rerun this script`)
   }
 
-  // Only failed desktop targets are rebuilt (from fixed `main`); every green
-  // desktop lane and container bundle/image is reused from the base run.
+  // Only failed desktop targets are rebuilt (or reused from an explicit
+  // successful replacement run); every green desktop lane and container bundle
+  // is reused from the base run. Failed container images are replaced in the
+  // same release dispatch when both families failed.
   log(`rebuilding ONLY failed desktop targets from ${sourceRef}: ${summary.desktopFailures.join(', ')}`)
-  const replacement = await ensureDesktopRun({
-    repo, version, oemDomain, sourceRef, sourceSha, pollSeconds, timeoutMinutes,
-    dryRun: values['dry-run'], baseRun,
-  }, summary.desktopFailures)
+  const replacement = await ensureDesktopRun(packagingContext, summary.desktopFailures)
   let activeReplacement = replacement
   for (let attempt = 1;
     attempt <= 2 && activeReplacement !== undefined && activeReplacement.conclusion !== 'success';
@@ -1126,14 +1197,15 @@ async function main() {
       .map(job => job.name)
     fail(`replacement desktop run ${activeReplacement.id} concluded ${String(activeReplacement.conclusion)}; failed jobs: ${innerFailures.join(', ')}; fix the failure on main, run pnpm build and pnpm dsh web, commit, push, and rerun this script`)
   }
-  const repairInputs = {
-    version,
-    'release-tag': tag,
-    oem_domain: oemDomain,
-    'repair-base-run': String(baseRun.id),
-    'repair-desktop-run': String(activeReplacement?.id ?? '<new-desktop-run>'),
-    'repair-targets': summary.desktopFailures.join(','),
+  let activeContainer
+  if (summary.containerFailures.length > 0) {
+    log(`also replacing failed container image lanes from ${sourceRef}: ${summary.containerFailures.join(', ')}`)
+    activeContainer = await ensureContainerRun(packagingContext)
   }
+  const repairInputs = desktopRepairInputs(
+    version, oemDomain, baseRun.id, activeReplacement?.id ?? '<new-desktop-run>',
+    summary.desktopFailures, activeContainer?.id, tag,
+  )
 
   const beforeRepairIds = new Set(listWorkflowRuns(repo, RELEASE_WORKFLOW).map(run => run.id))
   dispatchWorkflow(repo, RELEASE_WORKFLOW, dispatchRef, repairInputs, values['dry-run'])
