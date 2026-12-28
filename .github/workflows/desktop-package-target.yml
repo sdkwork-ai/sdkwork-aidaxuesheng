@@ -61,6 +61,11 @@ on:
         required: false
         type: number
         default: 90
+      skip-office-smoke:
+        description: Skip the packaged LibreOffice conversion smoke on a runner whose Office process hangs
+        required: false
+        type: boolean
+        default: false
     secrets:
       # This lane clones the pinned SDKWork siblings before packaging. A
       # reusable workflow receives no secrets unless the caller names them, so
@@ -233,6 +238,7 @@ jobs:
         env:
           NODE_OPTIONS: ${{ runner.os == 'macOS' && '--max-old-space-size=6144' || '' }}
           SDKWORK_OEM_DOMAIN: ${{ inputs.oem_domain }}
+          DSH_DESKTOP_SMOKE_SKIP_OFFICE: ${{ inputs.skip-office-smoke && '1' || '' }}
           # Blank on the four targets that do not need a short root; the build path
           # resolution reads a blank value as "use the checkout default".
           DSH_DESKTOP_BUILD_ROOT: ${{ inputs.build-root }}

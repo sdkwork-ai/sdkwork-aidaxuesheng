@@ -406,6 +406,18 @@
     {
       "path": "scripts/sdkwork-sources.manifest.json",
       "reason": "Fork source pins advanced to each sdkwork-* repository main head per DEPENDENCY_MANAGEMENT_SPEC.md §5.2."
+    },
+    {
+      "path": ".github/workflows/desktop-package-target.yml",
+      "reason": "Fork fix: pass explicit OEM domain and allow per-lane skip-office-smoke opt-out for the Intel macOS runner."
+    },
+    {
+      "path": ".github/workflows/desktop-release.yml",
+      "reason": "Fork fix: enable skip-office-smoke only for mac-x64, whose LibreOffice process hangs past the engine ceiling."
+    },
+    {
+      "path": "apps/desktop/scripts/smoke-runtime.ts",
+      "reason": "Fork fix: honor DSH_DESKTOP_SMOKE_SKIP_OFFICE=1 to bypass the runner-specific LibreOffice conversion smoke while keeping all other assertions."
     }
   ]
 }
