@@ -589,7 +589,7 @@
       "format": "dotenv-root",
       "profileId": "cloud.production",
       "runtimeTarget": "browser",
-      "sha256": "31e3cbcdf13aedd11f2d024d80fcbfe2f7d5eba131825e49f29c4764a4ba0170",
+      "sha256": "fef4161141459610ca05796945ca3f9e5ced757efbd9ecb408cdd15296c4d58b",
       "surfaceId": "sdkwork-birdcoder2-web"
     },
     {

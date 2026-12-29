@@ -78,11 +78,11 @@ export interface HeroShellProps {
   t: HeroTranslate
   /** Authorized renderer for the hero brand-mark and headline slots. */
   renderSlot: ConversationContentProps['renderSlot']
-  /** Text shown instead of the default headline and preview badge. */
+  /** Text shown instead of the default headline. */
   headline?: string | undefined
   /**
-   * True for the standalone, non-embedded home, whose default headline text passes through the headline slot while
-   * the preview badge stays outside it; omitted, the text renders directly.
+   * True for the standalone, non-embedded home, whose default headline text passes through the headline slot;
+   * omitted, the text renders directly.
    */
   standalone?: boolean
   /** Overlay content after the stack (modals). */
@@ -120,13 +120,12 @@ export function HeroShell({ t, renderSlot, headline, standalone = false, childre
         <div className={css.headline}>
           {/* Brand mark 34px leading the headline, gap 10. */}
           <span className={css.fishHitbox}>
-            {renderSlot('conversation.hero.brand.mark', { size: 34, className: css.fish }, {
+            {renderSlot('conversation.hero.brand.mark', { size: 34 }, {
               fallback: <HeroBrandMark />,
             })}
           </span>
-          <span className={css.titleGroup}>
+          <span className={css.headlineText}>
             {title}
-            {headline === undefined && <span className={css.previewBadge}>{t('hero.preview')}</span>}
           </span>
         </div>
         {/* Scene switcher seat (occupied by the app-mode plugin's pill group);

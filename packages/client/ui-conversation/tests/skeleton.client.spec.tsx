@@ -467,6 +467,7 @@ describe('Hero chrome', () => {
     // No `hero.preview` row and no badge: the fork does not advertise a
     // release stage beside the headline in any locale.
     expect(view.queryByText('Preview')).toBeNull()
+    expect(view.queryByText('hero.preview')).toBeNull()
     // The fork's hero owns one seat beyond upstream's brand mark: the
     // scene-switcher seat its app-mode plugin's pill group occupies (upstream
     // renders the brand mark alone). Both seats are announced even when empty —
@@ -481,18 +482,20 @@ describe('Hero chrome', () => {
     expect(renderSlot.mock.calls[0]?.[2]?.fallback).toBeTruthy()
   })
 
-  it('shows an owner headline instead of the default headline and preview badge', () => {
+  it('shows an owner headline instead of the default headline', () => {
     const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={(() => null) as never} headline="Review demo #42" />)
     expect(view.getByText('Review demo #42')).toBeTruthy()
     expect(view.queryByText('Into the Unknown')).toBeNull()
     expect(view.queryByText('Preview')).toBeNull()
   })
 
-  it('keeps the preview badge beside what a headline layer renders in place of the default headline', () => {
+  it('renders what a headline layer replaces the default headline with, without a release badge', () => {
     const renderSlot = (key: string) => key === 'conversation.hero.headline' ? <span>Good morning</span> : null
     const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={renderSlot as never} standalone />)
     expect(view.queryByText('Into the Unknown')).toBeNull()
-    expect(view.getByText('Preview').parentElement).toBe(view.getByText('Good morning').parentElement)
+    expect(view.getByText('Good morning')).toBeTruthy()
+    expect(view.queryByText('Preview')).toBeNull()
+    expect(view.queryByText('hero.preview')).toBeNull()
   })
 
   it('keeps an owner headline out of the headline slot', () => {
@@ -672,6 +675,7 @@ describe('ConversationRoot resident composer', () => {
     expect(b.view.getByText('帮助大学生成长与实现梦想')).toBeTruthy()
     // No release-stage badge beside the headline: the hero shows the line alone.
     expect(b.view.queryByText('预览版')).toBeNull()
+    expect(b.view.queryByText('hero.preview')).toBeNull()
     expect(b.view.queryByTestId('view-chat')).toBeNull()
     // The same machine-backed textarea is live in the hero, and the
     // persistence mirror stays bound (ConversationSession mounts chrome-hidden
@@ -770,16 +774,17 @@ describe('ConversationRoot resident composer', () => {
     expect(scroll?.parentElement).toBe(b.view.getByTestId('hero-frame'))
   })
 
-  it('passes the main home headline text to headline layers and keeps the preview badge beside them', () => {
+  it('passes the main home headline text to headline layers without a release badge', () => {
     const b = mount(sessionSnapshotOf({ blank: true }))
     const headline = b.view.getByTestId('hero-headline')
-    expect(headline.textContent).toBe('探索未至之境')
-    expect(b.view.getByText('预览版').parentElement).toBe(headline.parentElement)
+    expect(headline.textContent).toBe('帮助大学生成长与实现梦想')
+    expect(b.view.queryByText('预览版')).toBeNull()
+    expect(b.view.queryByText('hero.preview')).toBeNull()
   })
 
   it('keeps an embedded home headline out of the headline slot', () => {
     const b = mount(sessionSnapshotOf({ blank: true }), undefined, undefined, { embedded: true })
-    expect(b.view.getByText('探索未至之境')).toBeTruthy()
+    expect(b.view.getByText('帮助大学生成长与实现梦想')).toBeTruthy()
     expect(b.view.queryByTestId('hero-headline')).toBeNull()
     expect(b.slotCalls).not.toContain('conversation.hero.headline')
   })
