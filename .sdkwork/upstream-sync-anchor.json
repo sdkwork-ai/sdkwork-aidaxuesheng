@@ -4,8 +4,8 @@
   "branch": "main",
   "lastSyncedSha": "d01006a3cd10e42c229278f4831851a0937b76fa",
   "lastSyncedTag": "birdcoder-v0.4.0-rc.1",
-  "lastMergeCommit": "214c2f51ec91197c9c7d4f2d07be8eddb6607717",
-  "recordedAt": "2026-12-29T19:04:18Z",
+  "lastMergeCommit": "f4fe5c1a70a5dee48d8184ed990b839f2c5096e5",
+  "recordedAt": "2026-12-29T19:56:58Z",
   "keptByFork": [
     {
       "path": "packages/host/apiproxy/",
@@ -430,6 +430,14 @@
     {
       "path": "scripts/workflow_release_packages.test.mjs",
       "reason": "Fork fix: cover combined repair inputs and container run coverage checks."
+    },
+    {
+      "path": "packages/client/ui-conversation/README.i18n.yaml",
+      "reason": "Re-recorded the upstream-owned section hash to match upstream's updated README.md/README.zh.md; upstream shipped a stale pairing hash."
+    },
+    {
+      "path": "packages/client/ui-sdkwork-markets/README.i18n.yaml",
+      "reason": "Re-recorded the upstream-owned section hash to match upstream's updated README.md/README.zh.md; upstream shipped a stale pairing hash."
     }
   ]
 }
