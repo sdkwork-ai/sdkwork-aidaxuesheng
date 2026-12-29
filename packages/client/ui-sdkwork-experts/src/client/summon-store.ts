@@ -10,6 +10,7 @@
  *
  * @module @deepseek-ai/dsh-client-ui-sdkwork-experts/summon-store
  */
+import { marketErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { AgencySummonRemote } from './remote.js'
 
 /** The client service the market's summon action calls. */
@@ -27,6 +28,11 @@ export interface SummonedExpertView {
 
 /** Shared empty snapshot: one reference, so an unpinned conversation never re-renders. */
 const NONE: readonly SummonedExpertView[] = Object.freeze([])
+
+/** Matches the Host pin's display-name limit so managed agents with long names still bind. */
+const SUMMON_NAME_LIMIT = 64
+/** The Host drops longer avatar glyphs; mirror that before the Remote schema check. */
+const SUMMON_EMOJI_LIMIT = 16
 
 /** The pin store one plugin instance owns. */
 export interface AgencySummonStore {
@@ -85,7 +91,7 @@ export function createSummonStore(remote: () => AgencySummonRemote | undefined):
     let hasTeam = false
     for (const expert of [...keep, ...incoming]) {
       const slug = expert.slug.trim()
-      const name = expert.name.trim()
+      const name = Array.from(expert.name.trim()).slice(0, SUMMON_NAME_LIMIT).join('')
       const kind = kindOf(expert)
       if (slug === '' || name === '') continue
       if (kind === 'team') {
@@ -95,7 +101,8 @@ export function createSummonStore(remote: () => AgencySummonRemote | undefined):
       const key = `${kind}:${slug}`
       if (seen.has(key)) continue
       seen.add(key)
-      const emoji = (expert.emoji ?? '').trim()
+      const emojiCandidate = (expert.emoji ?? '').trim()
+      const emoji = Array.from(emojiCandidate).length <= SUMMON_EMOJI_LIMIT ? emojiCandidate : ''
       const base = kind === 'team' ? { kind: 'team' as const, slug, name } : { slug, name }
       merged.push(emoji === '' ? base : { ...base, emoji })
       if (merged.length === 8) break
@@ -106,14 +113,19 @@ export function createSummonStore(remote: () => AgencySummonRemote | undefined):
   /** Ensure one conversation's pins were read from the Host at least once. */
   const ensure = async (sessionId: string): Promise<void> => {
     if (known.has(sessionId)) return
+    // A missing Remote is reported by write with its own canonical error.
+    if (remote() === undefined) return
     await store.hydrate(sessionId)
+    // Merging a new pin over an unread Host state would silently drop the
+    // pins the Host already holds; refuse the write until the read succeeds.
+    if (!known.has(sessionId)) throw new Error('会话专家绑定读取失败，请重试')
   }
 
   const write = async (sessionId: string, next: readonly SummonedExpertView[]): Promise<boolean> => {
     const face = remote()
     if (face === undefined) throw new Error('专家会话绑定服务不可用，请重新加载专家插件。')
     const result = await face.setSummoned(sessionId, [...next])
-    if (!result.ok) throw new Error(result.error.message || '会话绑定写入被拒绝。')
+    if (!result.ok) throw new Error(marketErrorMessage(result.error, '会话绑定写入被拒绝。'))
     generations.set(sessionId, (generations.get(sessionId) ?? 0) + 1)
     publish(sessionId, result.value.experts)
     return true

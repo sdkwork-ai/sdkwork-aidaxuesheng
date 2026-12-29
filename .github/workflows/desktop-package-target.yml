@@ -188,6 +188,18 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Preflight OEM binding, build context and access tokens
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SDKWORK_OEM_DOMAIN" || {
+            echo "SDKWORK_OEM_DOMAIN is required for an OEM-hosting packaging lane" >&2
+            exit 1
+          }
+          node ../sdkwork-specs/tools/oem-build-context.mjs --root . --oem-domain "$SDKWORK_OEM_DOMAIN"
+          node ../sdkwork-specs/tools/check-oem-binding-standard.mjs --root . --all --require-materialized --oem-domain "$SDKWORK_OEM_DOMAIN"
+          node ../sdkwork-specs/tools/check-release-access-token-env.mjs --root . --oem-domain "$SDKWORK_OEM_DOMAIN" --require-anchor
+
       # `scripts/package-target.ts` statically imports the notarization proxy,
       # which loads `@deepseek-ai/node-addon-system/flock` — a lib artifact of
       # this package that a fresh checkout does not have. Build it once so the

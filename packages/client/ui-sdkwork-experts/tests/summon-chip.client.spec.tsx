@@ -105,6 +105,19 @@ describe('summoned-expert chip', () => {
     expect(screen.getByText('代码审查专家')).toBeTruthy()
   })
 
+  it('fits an over-long name and avatar into the Host pin limits', async () => {
+    const { remote, setSummoned } = remoteDouble()
+    const store = createSummonStore(() => remote)
+    const longName = '长'.repeat(80)
+    const longEmoji = '😀'.repeat(20)
+    expect(await store.bind('session-1', [{ slug: 'managed-agent-1', name: longName, emoji: longEmoji }]))
+      .toBe(true)
+    expect(setSummoned).toHaveBeenCalledWith('session-1', [{
+      slug: 'managed-agent-1',
+      name: '长'.repeat(64),
+    }])
+  })
+
   it('renders a summoned expert team with the team glyph and name', async () => {
     const { remote, setSummoned } = remoteDouble()
     const store = createSummonStore(() => remote)
@@ -185,6 +198,24 @@ describe('summon store', () => {
     expect(store.snapshot('session-1').map(item => `${item.kind ?? 'expert'}:${item.slug}`)).toEqual([
       'expert:architect',
       'team:team-technical',
+    ])
+  })
+
+  it('refuses to overwrite existing pins when the initial Host read fails', async () => {
+    const { remote } = remoteDouble([{ slug: 'architect', name: '架构师' }])
+    remote.getSummoned.mockRejectedValueOnce(new Error('offline'))
+    const store = createSummonStore(() => remote)
+    await expect(store.bind('session-1', [{ slug: 'reviewer', name: '审稿专家' }]))
+      .rejects.toThrow(/读取|read/i)
+    expect(remote.setSummoned).not.toHaveBeenCalled()
+    expect(store.snapshot('session-1')).toEqual([])
+
+    // A later retry reads the existing Host pin and merges instead of replacing it.
+    await expect(store.bind('session-1', [{ slug: 'reviewer', name: '审稿专家' }]))
+      .resolves.toBe(true)
+    expect(remote.setSummoned).toHaveBeenCalledWith('session-1', [
+      { slug: 'architect', name: '架构师' },
+      { slug: 'reviewer', name: '审稿专家' },
     ])
   })
 

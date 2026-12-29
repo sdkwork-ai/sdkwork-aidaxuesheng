@@ -652,7 +652,8 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
         : { provider: 'deepseek-official', model: 'deepseek-v4-flash' } },
     ],
     ...extraOverlayPatches,
-    { id: 'agent-preset-registry', config: { default: 'standard' } },
+    // Native-tool recordings use Legacy explicitly. Mode-selection cases supply their own roster defaults.
+    { id: 'agent-preset-registry', config: { default: 'standard', legacyEnabled: true } },
     { id: 'session-persistence-jsonl', config: { root: persistenceRoot } },
     // Content search is enabled here although the shipped bundles default it
     // off (`openAt: never`, pinned by apps/cli/tests/lazy-search-startup):
@@ -884,10 +885,10 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     const resolution = await createRuntimeResolution({
       ...resolutionOptions, profile: { ...profile, layers: [...profile.layers, ...selectedLayers] },
     })
-    await ctx.plugin(PluginPackages, {
+    await ctx.use(PluginPackages, {
       resolution,
     })
-    await ctx.plugin(Loader)
+    await ctx.use(Loader)
     await mountRootInclude(ctx, rootConfig, readProfilePatches('dsh', profileContext))
     await ctx.loader.await()
     await auditStartupEntries(ctx, 'web e2e scaffold')
@@ -1662,7 +1663,7 @@ async function persistSeedSession(
   try {
     // Same root as the booted tree with the plugin's own default compression,
     // so the host's directory-scan list() sees one consistent encoding.
-    await seeder.plugin(JsonlSessionPersistence, { root: scaffold.persistenceRoot })
+    await seeder.use(JsonlSessionPersistence, { root: scaffold.persistenceRoot })
     const handle = await seeder.sessionPersistence.create(meta)
     await handle.append(events)
     await handle.close()

@@ -2,7 +2,7 @@
   - button "Open right sidebar"
 - text: Help university students grow and realize their dreams
 - button "Choose workspace": workspace
-- button "Standard mode"
+- button "Legacy mode"
 - textbox "Describe what you want to build, / commands, @ files or sessions"
 - button "Add files or run commands"
 - 'button "Access mode, current: Workspace Write"': Workspace Write

@@ -13,6 +13,7 @@
  * @module @deepseek-ai/dsh-client-ui-sdkwork-markets/expertCreation
  */
 
+import { normalizeMarketError } from './marketErrors.ts'
 import type { ManagedAgentRecord } from './managedAgents.ts'
 
 /** Supported local Harness engines, aligned with `sdkwork-agents`. */
@@ -108,9 +109,9 @@ export interface ExpertCreationConfig {
 export interface ExpertCreationClient {
   ai: {
     agents: {
-      create(body: Record<string, unknown>): Promise<unknown>
-      update(agentId: string, body: Record<string, unknown>): Promise<unknown>
-      retrieve(agentId: string): Promise<unknown>
+      create(body: Record<string, unknown>, ...rest: unknown[]): Promise<unknown>
+      update(agentId: string, body: Record<string, unknown>, ...rest: unknown[]): Promise<unknown>
+      retrieve(agentId: string, ...rest: unknown[]): Promise<unknown>
     }
   }
 }
@@ -131,10 +132,26 @@ function stringArray(value: unknown): string[] {
 
 function errorStatus(error: unknown): number | undefined {
   if (error === null || typeof error !== 'object') return undefined
-  const candidate = error as { status?: unknown; statusCode?: unknown; response?: { status?: unknown } }
-  const raw = candidate.status ?? candidate.statusCode ?? candidate.response?.status
-  if (typeof raw === 'number') return raw
-  if (typeof raw === 'string' && /^\d+$/u.test(raw)) return Number(raw)
+  const candidate = error as {
+    status?: unknown
+    statusCode?: unknown
+    httpStatus?: unknown
+    code?: unknown
+    problem?: { status?: unknown }
+    response?: { status?: unknown }
+  }
+  const raw = candidate.status
+    ?? candidate.statusCode
+    ?? candidate.httpStatus
+    ?? candidate.problem?.status
+    ?? candidate.response?.status
+  if (typeof raw === 'number' && Number.isInteger(raw)) return raw
+  if (typeof raw === 'string' && /^\d{3}$/u.test(raw.trim())) return Number(raw.trim())
+  if (typeof candidate.code === 'string') {
+    const code = candidate.code.trim().toUpperCase()
+    if (code === 'CONFLICT') return 409
+    if (code === 'NOT_FOUND') return 404
+  }
   return undefined
 }
 
@@ -168,7 +185,9 @@ function localEngineConfig(engineId: string | undefined) {
   const id = engineId !== undefined && LOCAL_ENGINES[engineId] !== undefined
     ? engineId
     : DEFAULT_EXPERT_LOCAL_ENGINE
-  return { id, ...LOCAL_ENGINES[id]! }
+  const engine = LOCAL_ENGINES[id]
+  if (engine === undefined) throw new Error(`Unsupported local expert engine: ${id}`)
+  return { id, ...engine }
 }
 
 function conversationRuntime() {
@@ -207,7 +226,12 @@ function localDistribution(engineId: string, supplied?: Record<string, unknown> 
     checksum: null,
   }
   if (supplied === undefined || supplied === null) return base
-  const merged: Record<string, unknown> = { ...base, ...supplied }
+  const merged: Record<string, unknown> = { ...base }
+  for (const [key, value] of Object.entries(supplied)) {
+    // The shared editor normalizes absent archive fields to undefined;
+    // serialization drops them, so they must not erase the catalog defaults.
+    if (value !== undefined) merged[key] = value
+  }
   if (textOf(merged.entrypoint) === '') merged.entrypoint = engine.entrypoint
   if (textOf(merged.archiveRef) === '') merged.archiveRef = engine.archiveRef
   return merged
@@ -361,6 +385,9 @@ export function buildExpertUpdateRequest(
       ?? textOf(recordOf(currentManifest.runtime)?.engine)
       ?? undefined,
     distribution: patch.distribution ?? recordOf(currentManifest.distribution) ?? null,
+    // A partial editor patch (avatar, archive upload, basic info) must keep
+    // the stored suggested prompts unless it explicitly supplies a new list.
+    suggestedPrompts: patch.suggestedPrompts ?? stringArray(currentProfile.suggestedPrompts),
   }
   const identity = expertIdentityFor(mergedConfig, slug)
   // Preserve any unrelated authored keys while the expert core keys stay
@@ -411,6 +438,8 @@ export function buildExpertUpdateRequest(
     implementationKind: identity.implementationKind,
     implementationType: identity.implementationType,
     tags: ['expert', identity.kind === 'conversation' ? 'conversation' : 'local-execution', identity.division],
+    ...(textOf(patch.visibility) === '' ? {} : { visibility: textOf(patch.visibility) }),
+    ...(patch.allowedRoleCodes === undefined ? {} : { allowedRoleCodes: [...patch.allowedRoleCodes] }),
     ...(record.version === undefined || record.version === null ? {} : { expectedVersion: String(record.version) }),
     requestedAt,
   }
@@ -445,13 +474,14 @@ function returnedVersion(value: unknown): string | undefined {
 export async function createExpertThroughAgentsApp(
   client: ExpertCreationClient,
   config: ExpertCreationConfig,
+  ...rest: unknown[]
 ): Promise<{ id: string; slug: string; version?: string; record?: unknown }> {
   const name = config.name.trim()
   if (name === '') throw new Error('Expert name is required')
   for (let attempt = 1; attempt <= EXPERT_SLUG_ATTEMPTS; attempt += 1) {
     const slug = generateExpertSlug(name)
     try {
-      const created = await client.ai.agents.create(buildExpertCreateRequest(config, slug))
+      const created = await client.ai.agents.create(buildExpertCreateRequest(config, slug), ...rest)
       const id = returnedAgentId(created)
       if (id === undefined) throw new Error('Created expert did not return an agent id')
       const version = returnedVersion(created)
@@ -462,7 +492,7 @@ export async function createExpertThroughAgentsApp(
         record: created,
       }
     } catch (error) {
-      if (attempt === EXPERT_SLUG_ATTEMPTS || errorStatus(error) !== 409) throw error
+      if (attempt === EXPERT_SLUG_ATTEMPTS || errorStatus(error) !== 409) throw normalizeMarketError(error)
     }
   }
   throw new Error('The expert could not be created with a unique slug.')
@@ -480,14 +510,29 @@ export async function updateExpertThroughAgentsApp(
   agentId: string,
   patch: Partial<ExpertCreationConfig>,
 ): Promise<{ id: string; version?: string }> {
-  const current = await client.ai.agents.retrieve(agentId)
-  const record = recordOf(current) as (ManagedAgentRecord & { version?: string | number | null }) | undefined
+  let raw: unknown
+  try {
+    raw = await client.ai.agents.retrieve(agentId)
+  } catch (error) {
+    throw normalizeMarketError(error)
+  }
+  const current = recordOf(raw)
+  const item = recordOf(recordOf(current?.data)?.item)
+  const record = (item ?? current) as (ManagedAgentRecord & { version?: string | number | null }) | undefined
   if (record === undefined) throw new Error('Expert record was not found')
   // A local agent upload patch carries only `distribution`. Merge it into the
   // stored record's identity so the manifest keeps the selected engine.
-  const saved = await client.ai.agents.update(agentId, buildExpertUpdateRequest(record, patch))
-  const version = returnedVersion(saved)
-  return { id: returnedAgentId(saved) ?? agentId, ...(version === undefined ? {} : { version }) }
+  let saved: unknown
+  try {
+    saved = await client.ai.agents.update(agentId, buildExpertUpdateRequest(record, patch))
+  } catch (error) {
+    throw normalizeMarketError(error)
+  }
+  const savedRecord = recordOf(saved)
+  const savedItem = recordOf(recordOf(savedRecord?.data)?.item)
+  const payload = savedItem ?? saved
+  const version = returnedVersion(payload)
+  return { id: returnedAgentId(payload) ?? agentId, ...(version === undefined ? {} : { version }) }
 }
 
 /** Taxonomy root label for the expert division picker. */

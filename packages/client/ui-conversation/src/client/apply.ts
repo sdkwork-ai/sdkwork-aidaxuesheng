@@ -531,7 +531,7 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
               quoted: false,
               position: snapshot.draft.slice(0, selection.start).trim() === '' ? 'leading' : 'inline',
               span: { ...selection, draftRev: snapshot.draftRev },
-            })
+            }, true)
           },
         stop: () => { stop(sessionId) },
         retry: (failureSeq) => { inputHub.retry(sessionId, failureSeq) },
@@ -562,11 +562,11 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
     yield registerComposerBar()
   })
 
-  ctx.plugin(ConversationController, {
+  ctx.use(ConversationController, {
     input: inputHub,
     blocks: composerBlocks,
     maxConcurrentFileUploads: fileUploadLimit,
   })
-  ctx.plugin(todoDockEntry)
-  ctx.plugin(queueDockEntry)
+  ctx.use(todoDockEntry)
+  ctx.use(queueDockEntry)
 }

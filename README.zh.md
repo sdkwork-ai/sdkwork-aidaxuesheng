@@ -111,6 +111,29 @@ pnpm dsh web
 
 第三方依赖及其许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
+## 部署应用标识
+
+Web 构建烘焙进页面的公开应用访问令牌必须携带本次安装的部署应用 id（`app_id`/`aud`）——即 IAM 绑定的十进制 `deploy_app.id`。仓库无法预知某个安装实例的 id，因此根目录的 `.env.<deployment-profile>.<environment>` 文档携带 `__SDKWORK_DEPLOY_APPLICATION_ID__` 占位符，由 `apps/web/vite.config.ts` 在构建时替换为锚点。
+
+该令牌随打包应用分发，因此是永久的：`exp` 为 `0`（永不过期），而不是会话有效期。矩阵中每个 profile 都携带一个——仅令牌物化模式负责改写该行并保留其余文档配置——且每种应用类型（Web/Desktop shell、PC/H5/pad、Flutter、小程序）都使用同一矩阵。
+
+构建先从环境变量解析锚点，再从已加载的 env 层解析：仓库 gitignore 的 `.env`，或者——当某个表面已有自己的物化 profile 时——`apps/web/.env.local`，因为 `apps/web/vite.config.ts` 只加载表面目录，不读取仓库根 `.env` 层。物化器已锚定的令牌同样满足构建，因此已物化表面无需额外导出；只有带占位符且没有锚点的令牌会失败。在没有锚点的构建主机上导出该锚点（它不是密钥）。CI 读取仓库变量 `SDKWORK_DEPLOY_APPLICATION_ID`，未设置时回退到已记录的注册 id，因此部署方无需修改 workflow 即可重指锚点：
+
+```sh
+export SDKWORK_DEPLOY_APPLICATION_ID=381158401561858048
+pnpm build
+```
+
+`admin:bootstrap:app` 记录远端注册返回的 id：IAM 应用 bootstrap 返回 `deployApplicationId`，命令将其写入仓库 `.env`（表面作用域的 `SDKWORK_DEPLOY_APPLICATION_ID_<SURFACE>`，或仓库根表面的基础变量）以及该表面的 `.env.local`。其他调用返回——或已签发令牌携带——的 id 也以同样方式记录：
+
+```sh
+pnpm exec tsx scripts/bootstrap/record-deploy-anchor.ts --from registration-response.json
+pnpm exec tsx scripts/bootstrap/record-deploy-anchor.ts --access-token "$SDKWORK_ACCESS_TOKEN" \
+  --surface apps/web --surface-id sdkwork-birdcoder2-web-app
+```
+
+切勿提交真实令牌或真实应用 id：记录器写入的两层文件均被 gitignore，`.env.example` 也记录了同一契约。
+
 ## 应用根目录
 
 - [apps 目录索引](apps/README.md)

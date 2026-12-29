@@ -18,6 +18,8 @@
  * @module @deepseek-ai/dsh-client-ui-sdkwork-markets/managedAgents
  */
 
+import { readMarketError } from './marketErrors.ts'
+
 /** The two delivery shapes a managed agent may declare. */
 export type ManagedAgentKind = 'conversation' | 'local-execution'
 
@@ -92,8 +94,11 @@ function textOf(value: unknown): string {
  * @returns the projected record, or undefined when the value is not an object.
  */
 export function asManagedAgentRecord(value: unknown, fallbackAgentId = ''): ManagedAgentRecord | undefined {
-  const record = recordOf(value)
-  if (record === undefined) return undefined
+  const envelope = recordOf(value)
+  if (envelope === undefined) return undefined
+  // Generated SDK transports normally unwrap `{ data: { item } }`, but an
+  // older or manually adapted client may hand the resource envelope through.
+  const record = recordOf(recordOf(envelope.data)?.item) ?? envelope
   const manifest = recordOf(record.manifest) ?? null
   const expert = recordOf(manifest?.expert)
   const stringOrNull = (input: unknown): string | null => (typeof input === 'string' ? input : null)
@@ -214,14 +219,56 @@ export function managedAgentDivision(record: ManagedAgentRecord): string {
     || textOf(manifest?.category_code)
     || textOf(recordOf(record.managementProfile)?.categoryId)
   const bare = raw.replace(/^expert-/u, '').toLowerCase()
-  return bare === '' ? DEFAULT_DIVISION : bare
+  // The shared Agents PC creation flow stamps local agents with the category
+  // code `local-execution`; it is a delivery kind, not an expert division.
+  return bare === '' || bare === 'local-execution' ? DEFAULT_DIVISION : bare
 }
 
 function hasArchiveDistribution(manifest: Record<string, unknown> | undefined): boolean {
   const distribution = recordOf(manifest?.distribution)
   if (distribution === undefined) return false
   if (distribution.kind !== 'archive' || distribution.format !== 'zip') return false
+  if (textOf(distribution.entrypoint) === '') return false
+  const version = textOf(distribution.version)
+  if (
+    version === ''
+    || version.length > 64
+    || !/^[A-Za-z0-9._+-]+$/u.test(version)
+  ) return false
+  const checksum = textOf(distribution.checksum)
+  if (checksum !== '' && !/^[a-f0-9]{64}$/iu.test(checksum)) return false
   return textOf(distribution.archiveRef) !== '' || textOf(distribution.driveUri) !== ''
+}
+
+/** Read an archiveRef that is already a direct http(s) URL; catalog package keys return undefined. */
+export function directArchiveUrl(value: string | undefined): string | undefined {
+  const trimmed = (value ?? '').trim()
+  if (trimmed === '') return undefined
+  try {
+    const parsed = new URL(trimmed)
+    if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') && parsed.username === '' && parsed.password === '') {
+      return parsed.href
+    }
+  } catch {
+    // Catalog package references such as archive.sdkwork.openclaw are not URLs.
+    return undefined
+  }
+  return undefined
+}
+
+/** Resolve the Drive locator from either saved distribution field. */
+export function localPackageDriveUri(localPackage: ManagedAgentLocalPackage | undefined): string | undefined {
+  if (localPackage === undefined) return undefined
+  if (localPackage.driveUri !== undefined) return localPackage.driveUri
+  const archiveRef = localPackage.archiveRef?.trim() ?? ''
+  return archiveRef.startsWith('drive://spaces/') ? archiveRef : undefined
+}
+
+/** Whether a local package descriptor names a downloadable archive. */
+export function hasDownloadableLocalPackage(localPackage: ManagedAgentLocalPackage | undefined): boolean {
+  return localPackage !== undefined
+    && localPackage.entrypoint !== ''
+    && (localPackageDriveUri(localPackage) !== undefined || directArchiveUrl(localPackage.archiveRef) !== undefined)
 }
 
 /** Archive distribution facts of a local-execution managed agent. */
@@ -248,8 +295,10 @@ export function managedAgentLocalPackage(record: Pick<ManagedAgentRecord, 'manif
   const archiveRef = textOf(distribution.archiveRef)
   if (driveUri === '' && archiveRef === '') return undefined
   const checksum = textOf(distribution.checksum).toLowerCase()
-  const sizeText = textOf(distribution.sizeBytes)
-  const parsedSize = sizeText === '' ? Number.NaN : Number(sizeText)
+  const rawSize = distribution.sizeBytes
+  const parsedSize = typeof rawSize === 'number'
+    ? rawSize
+    : textOf(rawSize) === '' ? Number.NaN : Number(textOf(rawSize))
   const entrypoint = textOf(distribution.entrypoint)
   const fileName = textOf(distribution.fileName)
   return {
@@ -313,10 +362,13 @@ export function renderLocalExpertPrompt(values: {
       ? `你运行在本地 ${engineId} 引擎上。\n\n`
       : `You run on the local ${engineId} engine.\n\n`
     : ''
-  return LOCAL_EXPERT_PROMPT_TEMPLATES[locale]
-    .replace('{name}', name)
-    .replace('{description}', description)
-    .replace('{engine}', engine)
+  // Substitute every placeholder in one pass over the template so a name or
+  // description containing another placeholder (for example `{engine}`) is
+  // kept literally instead of being expanded by a later replace.
+  return LOCAL_EXPERT_PROMPT_TEMPLATES[locale].replace(
+    /\{(?:name|description|engine)\}/gu,
+    token => token === '{name}' ? name : token === '{description}' ? description : engine,
+  )
 }
 
 const AGENT_UI_CONFIG_CONSTRAINT_PREFIX = 'sdkwork.agent.pc.config:'
@@ -332,8 +384,9 @@ const AGENT_UI_CONFIG_CONSTRAINT_PREFIX = 'sdkwork.agent.pc.config:'
  */
 export function configuredManagedAgentSystemPrompt(record: ManagedAgentRecord): string {
   const profile = recordOf(record.managementProfile)
-  const direct = textOf(profile?.systemPrompt)
-  if (direct !== '') return direct
+  // An explicit canonical field wins even when cleared to blank.
+  if (typeof profile?.systemPrompt === 'string') return profile.systemPrompt.trim()
+  const descriptionFallback = textOf(recordOf(record.manifest)?.description)
   const constraints = recordOf(record.defaultCodeTaskIntent)?.constraints
   if (!Array.isArray(constraints)) return ''
   for (const item of constraints) {
@@ -341,12 +394,52 @@ export function configuredManagedAgentSystemPrompt(record: ManagedAgentRecord): 
     try {
       const parsed = recordOf(JSON.parse(item.slice(AGENT_UI_CONFIG_CONSTRAINT_PREFIX.length)))
       const prompt = textOf(parsed?.systemPrompt)
-      if (prompt !== '') return prompt
+      // The shared Agents PC editor used to persist `manifest.description`
+      // as a fallback prompt; that value is not an explicit configuration.
+      if (prompt !== '' && prompt !== descriptionFallback) return prompt
     } catch {
       // Ignore a malformed legacy constraint; the template fallback still works.
     }
   }
   return ''
+}
+
+/**
+ * Rewrite the system prompt recorded in a legacy Agents PC UI-config
+ * constraint while preserving the constraint's other fields.
+ * @param intent - the `defaultCodeTaskIntent` carrying the legacy constraint.
+ * @param systemPrompt - the configured system prompt; an empty string clears it.
+ * @returns the intent with the rewritten constraint, or the original when it
+ *   carries no readable PC UI-config constraint.
+ */
+export function withManagedAgentUiConfigSystemPrompt(
+  intent: Record<string, unknown>,
+  systemPrompt: string,
+): Record<string, unknown> {
+  const rawConstraints: unknown = intent.constraints
+  if (!Array.isArray(rawConstraints)) return intent
+  const constraints: readonly unknown[] = rawConstraints
+  const next: unknown[] = []
+  let changed = false
+  for (const item of constraints) {
+    if (typeof item !== 'string' || !item.startsWith(AGENT_UI_CONFIG_CONSTRAINT_PREFIX)) {
+      next.push(item)
+      continue
+    }
+    try {
+      const parsed = recordOf(JSON.parse(item.slice(AGENT_UI_CONFIG_CONSTRAINT_PREFIX.length)))
+      if (parsed === undefined || parsed.systemPrompt === systemPrompt) {
+        next.push(item)
+        continue
+      }
+      changed = true
+      next.push(`${AGENT_UI_CONFIG_CONSTRAINT_PREFIX}${JSON.stringify({ ...parsed, systemPrompt })}`)
+    } catch {
+      // A malformed legacy constraint carries no readable config to sync.
+      next.push(item)
+    }
+  }
+  return changed ? { ...intent, constraints: next } : intent
 }
 
 /** The persona body carried by a managed agent, or the rendered local template. */
@@ -387,7 +480,10 @@ export function validateManagedAgent(record: ManagedAgentRecord): ManagedAgentVa
   if (managedAgentDisplayName(record) === '') {
     return { valid: false, reason: 'missing-name' }
   }
-  if (record.deletedAt !== undefined && record.deletedAt !== null && textOf(record.deletedAt) !== '') {
+  if (
+    record.status === 'deleted'
+    || (record.deletedAt !== undefined && record.deletedAt !== null && textOf(record.deletedAt) !== '')
+  ) {
     return { valid: false, reason: 'deleted' }
   }
   // A managed agent created in the app console starts as a draft until an
@@ -428,6 +524,10 @@ export function validateManagedAgent(record: ManagedAgentRecord): ManagedAgentVa
     const family = textOf(runtime.family)
     const engine = textOf(runtime.engine)
     if (family === '' && engine === '') return { valid: false, reason: 'invalid-runtime' }
+  }
+  const distribution = recordOf(manifest?.distribution)
+  if (distribution !== undefined && (textOf(distribution.kind) || 'manifest') !== 'manifest') {
+    return { valid: false, reason: 'invalid-distribution' }
   }
   return {
     valid: true,
@@ -507,25 +607,40 @@ export interface ManagedAgentLookupClient {
   }
 }
 
-function errorDetails(error: unknown): { status?: number; message: string } {
-  if (error !== null && typeof error === 'object') {
-    const record = error as {
-      status?: unknown
-      statusCode?: unknown
-      message?: unknown
-      response?: { status?: unknown }
-      body?: { message?: unknown }
-    }
-    const rawStatus = record.status ?? record.statusCode ?? record.response?.status
-    const status = typeof rawStatus === 'number'
-      ? rawStatus
-      : typeof rawStatus === 'string' && /^\d+$/u.test(rawStatus) ? Number(rawStatus) : undefined
-    const message = typeof record.message === 'string'
-      ? record.message
-      : typeof record.body?.message === 'string' ? record.body.message : ''
-    return { ...(status === undefined ? {} : { status }), message }
+/**
+ * Read the HTTP status, code and message of an SDK, Remote, or transport error.
+ * @param error - the failure thrown by a generated client or Remote result.
+ * @returns the extracted classification fields.
+ */
+function errorDetails(error: unknown): { status?: number; code?: string; message: string } {
+  const info = readMarketError(error)
+  return {
+    ...(info.status === undefined ? {} : { status: info.status }),
+    ...(info.code === undefined ? {} : { code: info.code.toUpperCase() }),
+    message: info.message,
   }
-  return { message: error instanceof Error ? error.message : String(error ?? '') }
+}
+
+/**
+ * Resolve the catalog slug the Host overlay assigned to one managed agent.
+ *
+ * The overlay keeps a catalog expert's slug and disambiguates a colliding
+ * managed-agent slug; the selection must use that canonical slug so enabling it
+ * resolves the row that actually exists in the Host catalog.
+ * @param experts - the Host catalog's expert rows.
+ * @param agentId - the managed agent business id to find.
+ * @returns the matching slug, or undefined when the row is absent.
+ */
+export function catalogSlugForAgent(experts: readonly unknown[], agentId: string): string | undefined {
+  const id = agentId.trim()
+  if (id === '') return undefined
+  for (const entry of experts) {
+    const record = recordOf(entry)
+    if (record === undefined || textOf(record.agentId) !== id) continue
+    const slug = textOf(record.slug)
+    if (slug !== '') return slug
+  }
+  return undefined
 }
 
 /**
@@ -553,7 +668,7 @@ export async function validateManagedAgentLive(
     raw = await retrieve(id)
   } catch (error: unknown) {
     const details = errorDetails(error)
-    if (details.status === 404 || /not.?found/iu.test(details.message)) {
+    if (details.status === 404 || details.code === 'NOT_FOUND' || /not.?found/iu.test(details.message)) {
       return { ok: false, reason: 'not-found', detail: details.message }
     }
     return { ok: false, reason: 'lookup-failed', detail: details.message }
@@ -635,8 +750,8 @@ export async function mergeManagedAgentsIntoCatalog(
     let record = agentId === '' ? undefined : recordByAgentId.get(agentId)
     let validation: ReturnType<typeof validateManagedAgent> | undefined
     if (record !== undefined) {
-      validation = validateManagedAgent(record)
-      if (!validation.valid) continue
+      const checked = validateManagedAgent(record)
+      if (checked.valid) validation = checked
     } else if (
       agentId !== ''
       && retrieve !== undefined
@@ -647,10 +762,12 @@ export async function mergeManagedAgentsIntoCatalog(
         // The retrieve callback returns the raw managed-agent payload; the
         // projection above keeps only the fields this module validates.
         if (fetched !== undefined) {
-          validation = validateManagedAgent(fetched)
-          if (!validation.valid) continue
-          record = fetched
-          recordByAgentId.set(agentId, fetched)
+          const checked = validateManagedAgent(fetched)
+          if (checked.valid) {
+            validation = checked
+            record = fetched
+            recordByAgentId.set(agentId, fetched)
+          }
         }
       } catch {
         // A catalog row without a readable agent still serves its own summary;
@@ -658,6 +775,9 @@ export async function mergeManagedAgentsIntoCatalog(
       }
     }
     if (agentId !== '') matchedAgentIds.add(agentId)
+    // A seeded catalog row is legitimate even when its linked managed-agent
+    // record is unavailable or fails managed-agent validation; keep serving
+    // the catalog row's own summary rather than dropping it from the roster.
     const derived = validation !== undefined && record !== undefined
       ? toSummonableManagedAgent(record)
       : undefined
@@ -679,13 +799,18 @@ export async function mergeManagedAgentsIntoCatalog(
       custom: false,
       agentKind: kind,
       ...(derived?.runtimeEngine === undefined ? {} : { runtimeEngine: derived.runtimeEngine }),
-      source: derived === undefined ? 'catalog' : 'agent',
+      // A seeded catalog row stays a catalog entry for name-conflict rules;
+      // managed agents without a catalog row join from the agents list below.
+      source: 'catalog',
     })
-    if (derived !== undefined) {
+    if (derived !== undefined && record !== undefined) {
+      const configured = configuredManagedAgentSystemPrompt(record)
       for (const locale of ['zh-CN', 'en-US'] as const) {
-        if (!personas[locale].has(row.slug) && !personas[locale].has(slug)) {
-          extraPersonas[locale].set(slug, derived.prompt)
-        }
+        // An explicit prompt configured on the managed agent wins over the
+        // seeded catalog persona; otherwise keep the seeded persona for this
+        // row (including under a disambiguated slug).
+        const text = configured !== '' ? configured : personas[locale].get(row.slug) ?? ''
+        if (text !== '') extraPersonas[locale].set(slug, text)
       }
     }
   }
@@ -695,6 +820,7 @@ export async function mergeManagedAgentsIntoCatalog(
     if (agentId === '' || matchedAgentIds.has(agentId)) continue
     const agent = toSummonableManagedAgent(record)
     if (agent === undefined) continue
+    const configured = configuredManagedAgentSystemPrompt(record)
     const slug = reserveSlug(agent.slug, agentId)
     output.push({
       slug,
@@ -711,8 +837,14 @@ export async function mergeManagedAgentsIntoCatalog(
       ...(agent.runtimeEngine === undefined ? {} : { runtimeEngine: agent.runtimeEngine }),
       source: 'agent',
     })
-    for (const locale of ['zh-CN', 'en-US'] as const) {
-      if (!personas[locale].has(slug)) extraPersonas[locale].set(slug, agent.prompt)
+    // Only an explicitly configured system prompt is pushed as a persona
+    // override. A managed agent without one falls back in the Host to installed
+    // local package instructions or the name-rendered local prompt template,
+    // so the generic template never shadows a package's own instructions.
+    if (configured !== '') {
+      for (const locale of ['zh-CN', 'en-US'] as const) {
+        if (!personas[locale].has(slug)) extraPersonas[locale].set(slug, configured)
+      }
     }
   }
 

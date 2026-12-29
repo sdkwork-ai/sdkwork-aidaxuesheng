@@ -24,6 +24,9 @@ import {
   type DevelopmentLaneName,
 } from './development-identity.ts'
 import { resolveBrand } from './brand-manifest.mjs'
+import { buildNativePackage, nativeBuildEnvironment, nativePackageBuildAt, type NativePackageBuild } from './native-package-builds.mjs'
+import { prepareDevelopmentElectron } from './development-electron.ts'
+import { isFocusPatchSupported } from '../packaging/electron-focus-patch/patch.ts'
 import { preparePrimaryRuntime } from './prepare-primary-runtime.ts'
 import { prepareDevelopmentOpenMausBot } from './prepare-development-openmausbot.ts'
 import { KEEP_INHERITED_SDKWORK_ENV, developmentLaunchEnvironment } from './development-sdkwork-env.ts'
@@ -244,6 +247,9 @@ async function launchElectron(
   const brand = resolveBrand(process.env)
   const lanePorts = developmentLanePorts(brand)
   const inspectors = lanePorts.inspectors[lane]
+  const arch = execFileSync(electron, ['-p', 'process.arch'], {
+    encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+  }).trim()
   const mainPort = debugPort('DSH_DESKTOP_MAIN_INSPECT_PORT', inspectors.main)
   const rendererPort = debugPort('DSH_DESKTOP_RENDERER_DEBUG_PORT', inspectors.renderer)
   const hostPort = debugPort('DSH_DESKTOP_HOST_INSPECT_PORT', inspectors.host)
@@ -326,13 +332,18 @@ async function launchElectron(
     }
   }
   if (process.platform === 'darwin') {
-    const executable = prepareDevelopmentApp({ electron, appRoot: APP_ROOT, directory: directories.stateRoot,
+    const executable = prepareDevelopmentApp({ electron, arch, appRoot: APP_ROOT, directory: directories.stateRoot,
       home: laneHome.home, dshDir: directories.project, webDist, userData, webPort, mainPort, rendererPort, hostPort,
       openDevtools: launchEnvironment.DSH_DESKTOP_OPEN_DEVTOOLS! })
     await launch(executable, [])
     return
   }
   let executable = electron
+  if (isFocusPatchSupported(process.platform, arch)) {
+    executable = prepareDevelopmentElectron({ electron, directory: stateRoot, platform: process.platform, arch })
+  } else {
+    console.warn(`desktop development: no focus patch for ${process.platform}/${arch}; the development runtime keeps stock focus routing`)
+  }
   // Windows development launches from the per-user staged mirror below by default:
   // machine-local security software kills an Electron image that lives anywhere
   // inside the checkout, whatever directory the copy keeps there. Set

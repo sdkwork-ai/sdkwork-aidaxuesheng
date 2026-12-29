@@ -21,6 +21,8 @@
  * @module @deepseek-ai/dsh-client-ui-sdkwork-markets/expertUsage
  */
 
+import { marketErrorMessage } from './marketErrors.ts'
+
 /**
  * The built-in expert package's `main` panel key. The market page suppresses
  * that panel's sidebar row because the Experts tab is the expert navigation
@@ -29,10 +31,12 @@
  */
 export const EXPERT_LIBRARY_PANEL_ID = 'sdkwork-experts'
 
-/** The Remote call envelope the `sdkworkExperts` service answers with. */export interface ExpertRemoteResult<T> {
+/** The Remote call envelope the `sdkworkExperts` service answers with. */
+export interface ExpertRemoteResult<T> {
   ok: boolean
   value?: T
-  error?: { message?: string }
+  /** Host/transport error object: `{code, message}`, a RemoteError, or a ProblemDetail. */
+  error?: unknown
 }
 
 /** One expert team's enablement row as the package reports it. */
@@ -56,11 +60,20 @@ export interface AgencyExpertsRemote {
 function valueOf<T>(result: ExpertRemoteResult<T> | undefined, fallback: string): T {
   if (result === undefined) throw new Error(fallback)
   if (!result.ok) {
-    const reason = typeof result.error?.message === 'string' ? result.error.message.trim() : ''
-    throw new Error(reason === '' ? fallback : reason)
+    throw new Error(marketErrorMessage(result.error, fallback))
   }
   if (result.value === undefined) throw new Error(fallback)
   return result.value
+}
+
+// Expert and team enablement share the package's revisioned settings store;
+// serialize read-modify-write cycles so quick consecutive summons do not
+// overwrite each other's revision and fail with a conflict.
+let enableQueue: Promise<void> = Promise.resolve()
+function serializeEnable<T>(work: () => Promise<T>): Promise<T> {
+  const run = enableQueue.then(work, work)
+  enableQueue = run.then(() => undefined, () => undefined)
+  return run
 }
 
 /**
@@ -70,16 +83,18 @@ function valueOf<T>(result: ExpertRemoteResult<T> | undefined, fallback: string)
  * @returns completion; rejects with the Remote's refusal reason when the
  *   expert cannot be enabled.
  */
-export async function enableExpert(remote: AgencyExpertsRemote, slug: string): Promise<void> {
-  // The catalog snapshot filters the stored enabled list against the live
-  // roster, so a stale or conflicted old slug cannot block enabling a valid
-  // expert. Older plugin builds expose only getEnabled; fall back to it.
-  const current = remote.getCatalog === undefined
-    ? valueOf(await remote.getEnabled(), '无法读取专家启用状态。')
-    : valueOf(await remote.getCatalog(), '无法读取专家名册。')
-  if (current.enabled.includes(slug)) return
-  const next = valueOf(await remote.setEnabled([...current.enabled, slug], current.revision), '无法保存专家启用状态。')
-  if (!next.enabled.includes(slug)) throw new Error('专家启用后仍未出现在名册中。')
+export function enableExpert(remote: AgencyExpertsRemote, slug: string): Promise<void> {
+  return serializeEnable(async () => {
+    // The catalog snapshot filters the stored enabled list against the live
+    // roster, so a stale or conflicted old slug cannot block enabling a valid
+    // expert. Older plugin builds expose only getEnabled; fall back to it.
+    const current = remote.getCatalog === undefined
+      ? valueOf(await remote.getEnabled(), '无法读取专家启用状态。')
+      : valueOf(await remote.getCatalog(), '无法读取专家名册。')
+    if (current.enabled.includes(slug)) return
+    const next = valueOf(await remote.setEnabled([...current.enabled, slug], current.revision), '无法保存专家启用状态。')
+    if (!next.enabled.includes(slug)) throw new Error('专家启用后仍未出现在名册中。')
+  })
 }
 
 /**
@@ -89,17 +104,19 @@ export async function enableExpert(remote: AgencyExpertsRemote, slug: string): P
  * @returns completion; rejects with the Remote's refusal reason when the
  *   team cannot be enabled.
  */
-export async function enableTeam(
+export function enableTeam(
   remote: AgencyExpertsRemote,
   teamId: string,
 ): Promise<void> {
-  if (remote.getTeams === undefined || remote.setTeamEnabled === undefined) {
-    throw new Error('当前专家插件不支持启用专家团，请更新或重新加载插件。')
-  }
-  const current = valueOf(await remote.getTeams(), '无法读取专家团启用状态。')
-  if (current.enabledTeams.includes(teamId)) return
-  const next = valueOf(await remote.setTeamEnabled(teamId, true, current.revision), '无法保存专家团启用状态。')
-  if (!next.enabledTeams.includes(teamId)) throw new Error('专家团启用后仍未出现在名册中。')
+  return serializeEnable(async () => {
+    if (remote.getTeams === undefined || remote.setTeamEnabled === undefined) {
+      throw new Error('当前专家插件不支持启用专家团，请更新或重新加载插件。')
+    }
+    const current = valueOf(await remote.getTeams(), '无法读取专家团启用状态。')
+    if (current.enabledTeams.includes(teamId)) return
+    const next = valueOf(await remote.setTeamEnabled(teamId, true, current.revision), '无法保存专家团启用状态。')
+    if (!next.enabledTeams.includes(teamId)) throw new Error('专家团启用后仍未出现在名册中。')
+  })
 }
 
 /**

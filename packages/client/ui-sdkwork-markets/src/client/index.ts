@@ -115,12 +115,21 @@ import { createPluginStore } from './pluginStore.ts'
 import { createPluginNavigation } from './plugin-navigation.ts'
 import { EXPERT_LIBRARY_PANEL_ID } from './expertUsage.ts'
 import {
+  catalogSlugForAgent,
+  directArchiveUrl,
+  hasDownloadableLocalPackage,
+  localPackageDriveUri,
   managedAgentFailureKey,
   validateManagedAgentLive,
   type ManagedAgentRecord,
   type SummonableManagedAgent,
 } from './managedAgents.ts'
-import type { MineExpertsActions, MineExpertsLocalPackageState } from './MineExpertsPage.tsx'
+import type { MineExpertsActions } from './MineExpertsPage.tsx'
+import {
+  autoSyncLocalExpertPackages,
+  buildLocalExpertPackageDescriptor,
+  type LocalExpertPackagesRemote,
+} from './localExpertPackage.ts'
 import { createMcpConnectorPanelSource, MCP_CONNECTOR_PANEL_ID } from './mcpConnectorPanel.ts'
 import { createMcpConnectorBridge } from './connectorBridge.ts'
 import { en, zh, type MarketsKey } from './locales.ts'
@@ -129,6 +138,7 @@ import {
   type AgencyExpertSummon, type AgencyExpertsRemote,
 } from './expertUsage.ts'
 import { createSkillsToastSource, SkillsToast } from './SkillsToast.tsx'
+import { marketErrorMessage } from './marketErrors.ts'
 import { createSummonToastSource, SummonToast } from './SummonToast.tsx'
 import { createSummonAction, type SummonFailure, type SummonSelectionInput } from './summonExpertAction.ts'
 import { focusComposerWhenReady } from './composerFocus.ts'
@@ -329,10 +339,43 @@ export function apply(ctx: ClientContext): void {
   })
   ctx.effect(() => () => { expertsAdapter.dispose() }, 'ui-sdkwork-markets: SDKWork experts create host adapter')
 
+  // Local expert packages: the Host verifies, extracts and activates each
+  // version; the market resolves Drive archive URLs, switches installed
+  // versions and auto-syncs installed packages when a new version is published.
+  const localExpertPackagesRemote = (): LocalExpertPackagesRemote | undefined =>
+    ctx.get('remote.sdkworkExperts') as LocalExpertPackagesRemote | undefined
+
+  const resolveLocalPackageArchiveUrl = async (driveUri: string): Promise<string> => {
+    const match = /^drive:\/\/spaces\/[^/]+\/nodes\/([^/]+)$/u.exec(driveUri.trim())
+    const nodeId = match?.[1]
+    if (nodeId === undefined || nodeId === '') throw new Error('本地安装包 Drive 地址无效')
+    const grant = await getDriveAppSdkClient().drive.nodes.downloadUrls.retrieve(nodeId)
+    const signed = typeof grant.signedSourceUrl === 'string' ? grant.signedSourceUrl.trim() : ''
+    const url = typeof grant.downloadUrl === 'string' ? grant.downloadUrl.trim() : ''
+    if (signed.startsWith('https://')) return signed
+    if (url.startsWith('https://')) return url
+    if (signed !== '') return signed
+    if (url !== '') return url
+    throw new Error('无法获取本地安装包下载地址')
+  }
+
+  const logLocalPackageSync = (message: string, error?: unknown): void => {
+    console.warn(`[markets] ${message}`, error)
+  }
+
+  const autoSyncLocalPackages = async (agents: readonly SummonableManagedAgent[]) =>
+    autoSyncLocalExpertPackages(agents, {
+      remote: localExpertPackagesRemote(),
+      resolveArchiveUrl: resolveLocalPackageArchiveUrl,
+      log: logLocalPackageSync,
+    })
+
   // Expert catalog data plane: once the gateway and IAM session are ready, read
   // the 410-expert catalog from the SDKWork Agents App API and push it into the
   // built-in expert market's Host overlay. The plugin's bundled roster remains
-  // the offline fallback when this never succeeds.
+  // the offline fallback when this never succeeds. A failed local package
+  // update rejects the sync so the runner schedules its bounded retry while the
+  // previously active package version stays in place.
   const expertCatalogSync = startExpertCatalogSync({
     adapter: expertsAdapter,
     resolveRemote: () => {
@@ -343,6 +386,13 @@ export function apply(ctx: ClientContext): void {
       }
     },
     readClient: () => getAgentsAppSdkClient(),
+    syncLocalPackages: async (agents) => {
+      const summary = await autoSyncLocalPackages(agents)
+      const firstFailure = summary.failed[0]
+      if (firstFailure !== undefined) {
+        throw new Error(`本地专家安装包自动同步失败（${firstFailure.name}）：${firstFailure.reason}`)
+      }
+    },
   })
   ctx.effect(() => () => { expertCatalogSync.dispose() }, 'ui-sdkwork-markets: expert catalog sync')
 
@@ -419,78 +469,68 @@ export function apply(ctx: ClientContext): void {
   // Local-execution agents also expose their archive package version: the
   // market resolves the Drive download URL and asks the Host package service
   // to verify, extract and activate it locally.
-  interface LocalExpertPackagesRemote {
-    listLocalExpertPackages?(): Promise<
-      | { ok: true; value: { packages: readonly MineExpertsLocalPackageState[] } }
-      | { ok: false; error?: { message?: string } }
-    >
-    installLocalExpertPackage?(descriptor: {
-      agentId: string
-      slug: string
-      engine: string
-      version: string
-      entrypoint: string
-      fileName: string
-      archiveUrl: string
-      checksum?: string
-      sizeBytes?: number
-    }): Promise<
-      | { ok: true; value: { package: MineExpertsLocalPackageState; installedVersion: string; reused: boolean } }
-      | { ok: false; error?: { message?: string } }
-    >
-  }
-  const localExpertPackagesRemote = (): LocalExpertPackagesRemote | undefined =>
-    ctx.get('remote.sdkworkExperts') as LocalExpertPackagesRemote | undefined
-
-  const resolveLocalPackageArchiveUrl = async (driveUri: string): Promise<string> => {
-    const match = /^drive:\/\/spaces\/[^/]+\/nodes\/([^/]+)$/u.exec(driveUri.trim())
-    const nodeId = match?.[1]
-    if (nodeId === undefined || nodeId === '') throw new Error('本地安装包 Drive 地址无效')
-    const grant = await getDriveAppSdkClient().drive.nodes.downloadUrls.retrieve(nodeId)
-    const signed = typeof grant.signedSourceUrl === 'string' ? grant.signedSourceUrl.trim() : ''
-    if (signed !== '') return signed
-    const url = typeof grant.downloadUrl === 'string' ? grant.downloadUrl.trim() : ''
-    if (url === '') throw new Error('无法获取本地安装包下载地址')
-    return url
-  }
-
   const mineExperts: MineExpertsActions = {
-    listMyAgents: (params, options) => getAgentsAppSdkClient().ai.agents.list({
-      ...params,
-      scope: 'mine',
-    }, options) as Promise<{ items: ManagedAgentRecord[]; pageInfo?: { hasMore?: boolean; totalItems?: string } }>,
+    listMyAgents: async (params, options) => {
+      const agents = getAgentsAppSdkClient().ai.agents
+      try {
+        return await agents.list({ ...params, scope: 'mine' }, options) as {
+          items: ManagedAgentRecord[]
+          pageInfo?: { hasMore?: boolean; totalItems?: string }
+        }
+      } catch {
+        // An Agents API that predates the scope parameter rejects it and
+        // returns the caller's own agents for an unscoped read; fall back so
+        // the My-experts roster still loads on that backend.
+        return await agents.list(params, options) as {
+          items: ManagedAgentRecord[]
+          pageInfo?: { hasMore?: boolean; totalItems?: string }
+        }
+      }
+    },
+    syncCatalog: () => expertCatalogSync.syncNow(),
     listLocalExpertPackages: async () => {
       const remote = localExpertPackagesRemote()
       if (remote?.listLocalExpertPackages === undefined) return { packages: [] }
       const result = await remote.listLocalExpertPackages()
-      if (!result.ok) throw new Error(result.error?.message ?? '无法读取本地专家安装包状态')
+      if (!result.ok) throw new Error(marketErrorMessage(result.error, '无法读取本地专家安装包状态'))
       return result.value
     },
     installLocalExpertPackage: async (agent) => {
       const localPackage = agent.localPackage
-      if (localPackage?.driveUri === undefined || localPackage.entrypoint === '') {
+      if (localPackage === undefined || !hasDownloadableLocalPackage(localPackage)) {
         throw new Error('该专家尚未上传可下载的本地安装包')
       }
       const remote = localExpertPackagesRemote()
       if (remote?.installLocalExpertPackage === undefined) {
         throw new Error('本地专家安装包服务不可用，请重新加载专家插件')
       }
-      const archiveUrl = await resolveLocalPackageArchiveUrl(localPackage.driveUri)
-      const version = localPackage.version.trim() === '' ? '1.0.0' : localPackage.version.trim()
-      const result = await remote.installLocalExpertPackage({
+      const driveUri = localPackageDriveUri(localPackage)
+      const archiveUrl = driveUri !== undefined
+        ? await resolveLocalPackageArchiveUrl(driveUri)
+        : directArchiveUrl(localPackage.archiveRef)
+      if (archiveUrl === undefined) throw new Error('该专家尚未上传可下载的本地安装包')
+      const result = await remote.installLocalExpertPackage(buildLocalExpertPackageDescriptor(agent, archiveUrl))
+      if (!result.ok) throw new Error(marketErrorMessage(result.error, '本地专家安装包下载失败'))
+      return {
+        installedVersion: result.value.installedVersion,
+        package: result.value.package,
+      }
+    },
+    activateLocalExpertPackage: async (agent, version) => {
+      const remote = localExpertPackagesRemote()
+      if (remote?.activateLocalExpertPackage === undefined) {
+        throw new Error('本地专家安装包服务不可用，请重新加载专家插件')
+      }
+      const result = await remote.activateLocalExpertPackage({
         agentId: agent.agentId,
         slug: agent.slug,
-        engine: agent.runtimeEngine?.trim() ?? 'openclaw',
         version,
-        entrypoint: localPackage.entrypoint,
-        fileName: localPackage.fileName ?? `${agent.slug}-${version}.zip`,
-        archiveUrl,
-        ...(localPackage.checksum === undefined ? {} : { checksum: localPackage.checksum }),
-        ...(localPackage.sizeBytes === undefined ? {} : { sizeBytes: localPackage.sizeBytes }),
       })
-      if (!result.ok) throw new Error(result.error?.message ?? '本地专家安装包下载失败')
-      return { installedVersion: result.value.installedVersion }
+      if (!result.ok) throw new Error(marketErrorMessage(result.error, '无法切换本地专家安装包版本'))
+      const activeVersion = result.value.activeVersion ?? version
+      return { activeVersion, package: result.value }
     },
+    syncLocalExpertPackages: async agents => autoSyncLocalPackages(agents),
   }
 
   // "Use this expert" enables the expert in the built-in package and starts a
@@ -507,17 +547,20 @@ export function apply(ctx: ClientContext): void {
   const useExpert = (expert: ExpertRecord): void => {
     void (async () => {
       const name = expertDisplayName(expert)
+      const initial: SummonSelectionInput = {
+        kind: 'expert',
+        slug: expert.slug,
+        name,
+        emoji: expert.emoji,
+        ...(expert.agentId === undefined || expert.agentId.trim() === '' ? {} : { agentId: expert.agentId }),
+      }
+      let selection = initial
       try {
-        await validateSummonSelection({
-          kind: 'expert',
-          slug: expert.slug,
-          name,
-          emoji: expert.emoji,
-          ...(expert.agentId === undefined || expert.agentId.trim() === '' ? {} : { agentId: expert.agentId }),
-        })
+        const refined = await validateSummonSelection(initial)
+        if (refined !== undefined) selection = refined
       } catch (error) {
         console.warn('[markets] catalog expert failed validation:', error)
-        const detail = error instanceof Error ? error.message.trim() : ''
+        const detail = marketErrorMessage(error).trim()
         summonToast.report(t('experts.summon.failed.validate', {
           kind: t('experts.summon.kind.expert'),
           name,
@@ -528,10 +571,10 @@ export function apply(ctx: ClientContext): void {
       try {
         const remote = ctx.get('remote.sdkworkExperts') as AgencyExpertsRemote | undefined
         if (remote === undefined) throw new Error(t('experts.summon.failed.remoteUnavailable'))
-        await enableExpert(remote, expert.slug)
+        await enableExpert(remote, selection.slug)
       } catch (error) {
         console.warn('[markets] could not enable the catalog expert:', error)
-        const detail = error instanceof Error ? error.message.trim() : ''
+        const detail = marketErrorMessage(error).trim()
         summonToast.report(t('experts.summon.failed.enable', {
           kind: t('experts.summon.kind.expert'),
           name,
@@ -539,7 +582,7 @@ export function apply(ctx: ClientContext): void {
         }))
         return
       }
-      dispatchPrompt(expertMention(name))
+      dispatchPrompt(expertMention(selection.name))
     })()
   }
   // "Summon" enables the expert or expert team and then pins it to a fresh
@@ -712,7 +755,7 @@ export function apply(ctx: ClientContext): void {
         return
       }
       const result = await session.prompt([{ type: 'text', text }], 'queue')
-      if (!result.ok) console.warn(`[markets] prompt dispatch failed: ${result.error.code}: ${result.error.message}`)
+      if (!result.ok) console.warn(`[markets] prompt dispatch failed: ${marketErrorMessage(result.error)}`)
     })().catch((reason: unknown) => {
       console.warn('[markets] prompt dispatch failed:', reason)
     })
@@ -752,9 +795,7 @@ export function apply(ctx: ClientContext): void {
 
   const summonFailureMessage = (failure: SummonFailure): string => {
     const kind = t(failure.selection.kind === 'team' ? 'experts.summon.kind.team' : 'experts.summon.kind.expert')
-    const rawReason = failure.error instanceof Error
-      ? failure.error.message
-      : typeof failure.error === 'string' ? failure.error : ''
+    const rawReason = marketErrorMessage(failure.error)
     const reason = rawReason.trim() === '' ? t('experts.summon.failed.unknownReason') : rawReason.trim()
     switch (failure.phase) {
       case 'validate':
@@ -782,8 +823,20 @@ export function apply(ctx: ClientContext): void {
   const validateSummonSelection = async (
     selection: SummonSelectionInput,
   ): Promise<SummonSelectionInput | void> => {
-    if (selection.kind !== 'expert') return
     if (!expertsAdapter.getSnapshot().configured) return
+    if (selection.kind === 'team') {
+      // A team may reference local-execution members whose installed packages
+      // need the newest published version, and it may have just been edited.
+      // Refresh the catalog and auto-sync packages before enabling the team;
+      // the runner handles its own failures, so a refresh problem still lets
+      // the enable step report the real outcome.
+      try {
+        await expertCatalogSync.syncNow()
+      } catch (error) {
+        console.warn('[markets] could not refresh the expert catalog before summoning the team:', error)
+      }
+      return
+    }
     const agentId = (selection.agentId ?? '').trim()
     if (agentId === '') return
     const client = getAgentsAppSdkClient()
@@ -802,9 +855,38 @@ export function apply(ctx: ClientContext): void {
     } catch (error) {
       console.warn('[markets] could not refresh the expert catalog before summon:', error)
     }
+    // A local-execution expert's installed package auto-updates to a newly
+    // published version before the summon uses its instructions. A failed
+    // update keeps the previous active version and does not block the summon.
+    if (result.agent.agentKind === 'local-execution' && hasDownloadableLocalPackage(result.agent.localPackage)) {
+      try {
+        const summary = await autoSyncLocalPackages([result.agent])
+        const firstFailure = summary.failed[0]
+        if (firstFailure !== undefined) {
+          console.warn(`[markets] could not auto-sync local expert package for ${firstFailure.name}: ${firstFailure.reason}`)
+        }
+      } catch (error) {
+        console.warn('[markets] could not auto-sync the local expert package before summon:', error)
+      }
+    }
+    // The Host overlay resolves slug collisions (a managed agent may collide
+    // with a seeded catalog slug), so use the slug the Host actually assigned
+    // to this agent instead of the locally derived one.
+    let canonicalSlug: string | undefined
+    const remote = ctx.get('remote.sdkworkExperts') as AgencyExpertsRemote | undefined
+    if (typeof remote?.getCatalog === 'function') {
+      try {
+        const catalog = await remote.getCatalog()
+        if (catalog !== undefined && catalog.ok && catalog.value !== undefined) {
+          canonicalSlug = catalogSlugForAgent(catalog.value.experts, result.agent.agentId)
+        }
+      } catch (error) {
+        console.warn('[markets] could not read the refreshed expert catalog:', error)
+      }
+    }
     return {
       ...selection,
-      slug: selection.slug.trim() === '' ? result.agent.slug : selection.slug,
+      slug: canonicalSlug ?? (selection.slug.trim() === '' ? result.agent.slug : selection.slug),
       agentId: result.agent.agentId,
       agentKind: result.agent.agentKind,
       source: 'agent',
@@ -929,7 +1011,9 @@ export function apply(ctx: ClientContext): void {
         requestSignIn: () => { adapter.requestSignIn() },
         onSkillAdded: (name) => { skillsToast.report({ kind: 'added', name }) },
         onSkillImported: (name) => { skillsToast.report({ kind: 'imported', name }) },
-        onSkillAddFailed: () => { skillsToast.report({ kind: 'failed' }) },
+        onSkillAddFailed: (detail) => {
+          skillsToast.report({ kind: 'failed', ...(detail === undefined ? {} : { detail }) })
+        },
         // "Try it" opens a blank conversation with the skill in its composer,
         // unsent: the reader sees the skill reference in the input box and
         // finishes the sentence. Before opening anything, confirm against the

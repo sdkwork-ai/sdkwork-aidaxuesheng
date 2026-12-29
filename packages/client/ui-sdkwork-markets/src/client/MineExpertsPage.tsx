@@ -16,7 +16,7 @@
  * empty notice: the experts catalog has no store yet, so both lists are
  * empty and the counts read zero until that store lands and feeds them.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import { ArrowLeftIcon, ExpertsIcon, SearchIcon } from './icons.tsx'
 import type { MarketsKey } from './locales.ts'
@@ -29,11 +29,19 @@ import {
 import { SurfaceBoundary } from './SurfaceBoundary.tsx'
 import {
   compareLocalExpertPackageVersions,
+  hasDownloadableLocalPackage,
   toSummonableManagedAgent,
   type ManagedAgentRecord,
   type SummonableManagedAgent,
 } from './managedAgents.ts'
+import type {
+  LocalExpertPackageSyncSummary,
+  MineExpertsLocalPackageState,
+} from './localExpertPackage.ts'
+import { marketErrorMessage } from './marketErrors.ts'
 import css from './MineExpertsPage.module.css'
+
+export type { MineExpertsLocalPackageState } from './localExpertPackage.ts'
 
 /** Translate seat (the locale render currency, keys rendered verbatim in tests). */
 type Translate = (key: MarketsKey, params?: Record<string, unknown>) => string
@@ -42,23 +50,6 @@ type Translate = (key: MarketsKey, params?: Record<string, unknown>) => string
 export interface MineExpertsAgentsPage {
   items: ManagedAgentRecord[]
   pageInfo?: { hasMore?: boolean; totalItems?: string }
-}
-
-/** Installed versions of one local expert package on this machine. */
-export interface MineExpertsLocalPackageState {
-  readonly agentId: string
-  readonly slug: string
-  readonly engine: string
-  readonly activeVersion: string | null
-  readonly versions: readonly {
-    readonly version: string
-    readonly engine: string
-    readonly entrypoint: string
-    readonly installedAt: string
-    readonly checksum?: string
-    readonly files: number
-    readonly bytes: number
-  }[]
 }
 
 /** Requests the My-experts roster needs from its host surface. */
@@ -70,7 +61,19 @@ export interface MineExpertsActions {
   /** Read the local package versions installed by the Host. */
   listLocalExpertPackages?(): Promise<{ packages: readonly MineExpertsLocalPackageState[] }>
   /** Download, verify and activate the active package version of one local expert. */
-  installLocalExpertPackage?(agent: SummonableManagedAgent): Promise<{ installedVersion: string }>
+  installLocalExpertPackage?(agent: SummonableManagedAgent): Promise<{
+    installedVersion: string
+    package?: MineExpertsLocalPackageState
+  }>
+  /** Switch the active version of one installed local expert package. */
+  activateLocalExpertPackage?(agent: SummonableManagedAgent, version: string): Promise<{
+    activeVersion: string
+    package?: MineExpertsLocalPackageState
+  }>
+  /** Auto-sync installed local packages to newly published expert versions. */
+  syncLocalExpertPackages?(agents: readonly SummonableManagedAgent[]): Promise<LocalExpertPackageSyncSummary>
+  /** Refresh the Host expert catalog after a create/edit so the next summon uses the latest prompt. */
+  syncCatalog?(): Promise<unknown>
 }
 
 /** One roster tab id (the filter row's tab vocabulary). */
@@ -113,7 +116,9 @@ export interface MineExpertsPageProps {
 }
 
 const MINE_EXPERTS_PAGE_SIZE = 200
-const MINE_EXPERTS_MAX_PAGES = 10
+// The Agents API may cap page size below the requested value; keep the
+// original 2,000-agent ceiling at the 20-item cap as well.
+const MINE_EXPERTS_MAX_PAGES = 100
 
 /**
  * Render the My-experts page.
@@ -136,8 +141,11 @@ export function MineExpertsPage({ t, dispatchPrompt, onBack, actions, onSummon }
   const [agentsRevision, setAgentsRevision] = useState(0)
   const [installedPackages, setInstalledPackages] = useState<ReadonlyMap<string, MineExpertsLocalPackageState>>(new Map())
   const [packageBusy, setPackageBusy] = useState<string | null>(null)
+  const [packageBusyVersion, setPackageBusyVersion] = useState<string | null>(null)
   const [packageNotice, setPackageNotice] = useState<{ readonly kind: 'success' | 'error'; readonly text: string } | null>(null)
   const [packageRevision, setPackageRevision] = useState(0)
+  const tRef = useRef(t)
+  tRef.current = t
   const remoteReady = useExpertsCreateConfigured()
   const emptyKey = EMPTY_KEYS[tab][scope]
 
@@ -160,7 +168,13 @@ export function MineExpertsPage({ t, dispatchPrompt, onBack, actions, onSummon }
         )
         const batch = Array.isArray(response.items) ? response.items : []
         records.push(...batch)
-        if (batch.length < MINE_EXPERTS_PAGE_SIZE || response.pageInfo?.hasMore === false) break
+        if (batch.length === 0) break
+        const hasMore = response.pageInfo?.hasMore
+        if (hasMore !== undefined) {
+          if (!hasMore) break
+          continue
+        }
+        if (batch.length < MINE_EXPERTS_PAGE_SIZE) break
       }
       const summonable = records
         .map(record => toSummonableManagedAgent(record))
@@ -171,7 +185,7 @@ export function MineExpertsPage({ t, dispatchPrompt, onBack, actions, onSummon }
       }
     })().catch((error: unknown) => {
       if (cancelled) return
-      const reason = error instanceof Error ? error.message : String(error ?? '')
+      const reason = marketErrorMessage(error)
       setAgents([])
       setAgentError(reason)
       setLoadingAgents(false)
@@ -192,16 +206,53 @@ export function MineExpertsPage({ t, dispatchPrompt, onBack, actions, onSummon }
     void listInstalledPackages().then((snapshot) => {
       if (cancelled) return
       setInstalledPackages(new Map(snapshot.packages.map(pkg => [pkg.slug, pkg])))
-    }).catch(() => {
-      if (!cancelled) setInstalledPackages(new Map())
+    }).catch((error: unknown) => {
+      if (cancelled) return
+      setInstalledPackages(new Map())
+      const reason = marketErrorMessage(error, String(error))
+      setPackageNotice({
+        kind: 'error',
+        text: tRef.current('mine.experts.package.loadFailed', { reason }),
+      })
     })
     return () => { cancelled = true }
   }, [listInstalledPackages, packageRevision])
+
+  const syncLocalPackages = actions?.syncLocalExpertPackages
+  useEffect(() => {
+    if (syncLocalPackages === undefined || loadingAgents || agents.length === 0) return undefined
+    let cancelled = false
+    void syncLocalPackages(agents).then((summary) => {
+      if (cancelled) return
+      const firstFailure = summary.failed[0]
+      if (firstFailure !== undefined) {
+        setPackageNotice({
+          kind: 'error',
+          text: tRef.current('mine.experts.package.autoSyncFailed', { reason: `${firstFailure.name}: ${firstFailure.reason}` }),
+        })
+      } else if (summary.updated.length > 0) {
+        setPackageNotice({
+          kind: 'success',
+          text: tRef.current('mine.experts.package.autoSynced', { count: summary.updated.length }),
+        })
+      }
+      if (summary.updated.length > 0) setPackageRevision(revision => revision + 1)
+    }).catch((error: unknown) => {
+      if (cancelled) return
+      const reason = marketErrorMessage(error)
+      setPackageNotice({
+        kind: 'error',
+        text: tRef.current('mine.experts.package.autoSyncFailed', { reason }),
+      })
+    })
+    return () => { cancelled = true }
+  }, [agents, loadingAgents, syncLocalPackages])
 
   const installLocalPackage = async (agent: SummonableManagedAgent): Promise<void> => {
     const install = actions?.installLocalExpertPackage
     if (install === undefined || packageBusy !== null) return
     setPackageBusy(agent.agentId)
+    setPackageBusyVersion(null)
     setPackageNotice(null)
     try {
       const result = await install(agent)
@@ -211,13 +262,39 @@ export function MineExpertsPage({ t, dispatchPrompt, onBack, actions, onSummon }
       })
       setPackageRevision(revision => revision + 1)
     } catch (error: unknown) {
-      const reason = error instanceof Error ? error.message : String(error ?? '')
+      const reason = marketErrorMessage(error)
       setPackageNotice({
         kind: 'error',
         text: t('mine.experts.package.failed', { name: agent.name, reason }),
       })
     } finally {
       setPackageBusy(null)
+      setPackageBusyVersion(null)
+    }
+  }
+
+  const activateLocalPackage = async (agent: SummonableManagedAgent, version: string): Promise<void> => {
+    const activate = actions?.activateLocalExpertPackage
+    if (activate === undefined || packageBusy !== null) return
+    setPackageBusy(agent.agentId)
+    setPackageBusyVersion(version)
+    setPackageNotice(null)
+    try {
+      const result = await activate(agent, version)
+      setPackageNotice({
+        kind: 'success',
+        text: t('mine.experts.package.activated', { version: result.activeVersion }),
+      })
+      setPackageRevision(revision => revision + 1)
+    } catch (error: unknown) {
+      const reason = marketErrorMessage(error)
+      setPackageNotice({
+        kind: 'error',
+        text: t('mine.experts.package.activateFailed', { name: agent.name, reason }),
+      })
+    } finally {
+      setPackageBusy(null)
+      setPackageBusyVersion(null)
     }
   }
 
@@ -234,7 +311,27 @@ export function MineExpertsPage({ t, dispatchPrompt, onBack, actions, onSummon }
   const rosterCount = tab === 'experts' && scope === 'created' ? visibleAgents.length : 0
   const refreshAgents = useCallback((): void => {
     setAgentsRevision(revision => revision + 1)
+    try {
+      void actions?.syncCatalog?.().catch(() => undefined)
+    } catch {
+      // A synchronously failing catalog refresh must not block the roster reload.
+    }
+  }, [actions])
+  const handleEditorBack = useCallback((): void => {
+    setRemotePhase('idle')
+    refreshAgents()
+  }, [refreshAgents])
+  const openRemoteDialog = useCallback((): void => {
+    setRemotePhase('dialog')
   }, [])
+  const closeRemoteDialog = useCallback((): void => {
+    setRemotePhase('idle')
+  }, [])
+  const handleRemoteCreated = useCallback((agentId?: string): void => {
+    setCreatedAgentId(agentId)
+    setRemotePhase(agentId === undefined ? 'idle' : 'editor')
+    refreshAgents()
+  }, [refreshAgents])
 
   // The editor owns the whole column: the page chrome is not mounted behind
   // it, so the editor's back control is the only exit back to the roster.
@@ -244,10 +341,7 @@ export function MineExpertsPage({ t, dispatchPrompt, onBack, actions, onSummon }
         <ExpertsCreateEditor
           agentId={createdAgentId}
           t={t}
-          onBack={() => {
-            setRemotePhase('idle')
-            refreshAgents()
-          }}
+          onBack={handleEditorBack}
         />
       </SurfaceBoundary>
     )
@@ -286,7 +380,7 @@ export function MineExpertsPage({ t, dispatchPrompt, onBack, actions, onSummon }
             t={t}
             dispatchPrompt={dispatchPrompt}
             remoteReady={remoteReady}
-            onCreateRemote={() => { setRemotePhase('dialog') }}
+            onCreateRemote={openRemoteDialog}
           />
         </div>
       </div>
@@ -354,17 +448,16 @@ export function MineExpertsPage({ t, dispatchPrompt, onBack, actions, onSummon }
             </div>
           ) : (
             <ul className={css.agentList} data-mine-experts-list="">
-              {visibleAgents.map(agent => {
+              {visibleAgents.map((agent) => {
                 const localPackage = agent.agentKind === 'local-execution' ? agent.localPackage : undefined
                 const installed = installedPackages.get(agent.slug)
+                  ?? Array.from(installedPackages.values()).find(pkg => pkg.agentId === agent.agentId)
                 const activeVersion = installed?.activeVersion ?? null
                 const packageVersion = localPackage?.version ?? ''
                 const packageReady = activeVersion !== null && activeVersion === packageVersion
                 const packageUpgrade = activeVersion !== null && !packageReady
                   && compareLocalExpertPackageVersions(packageVersion, activeVersion) > 0
-                const canInstall = localPackage !== undefined
-                  && localPackage.driveUri !== undefined
-                  && localPackage.entrypoint !== ''
+                const canInstall = hasDownloadableLocalPackage(localPackage)
                   && actions?.installLocalExpertPackage !== undefined
                 let packageLabel = t('mine.experts.package.download')
                 let packageAction: 'download' | 'upgrade' | 'installed' = 'download'
@@ -402,6 +495,36 @@ export function MineExpertsPage({ t, dispatchPrompt, onBack, actions, onSummon }
                         <span className={css.agentPackage} data-local-package-version={packageVersion}>
                           {t('mine.experts.package.version', { version: packageVersion })}
                           {activeVersion === null ? '' : ` · ${t('mine.experts.package.active', { version: activeVersion })}`}
+                        </span>
+                      )}
+                      {installed === undefined || installed.versions.length === 0 ? null : (
+                        <span className={css.agentVersions} data-local-package-versions="">
+                          {installed.versions.map((item) => {
+                            const versionActive = item.version === activeVersion
+                            const activating = packageBusy === agent.agentId && packageBusyVersion === item.version
+                            return (
+                              <button
+                                key={item.version}
+                                type="button"
+                                className={clsx(css.versionOption, versionActive && css.versionOptionActive)}
+                                data-local-package-version-option={item.version}
+                                data-local-package-version-active={versionActive ? 'true' : 'false'}
+                                disabled={
+                                  versionActive
+                                  || packageBusy !== null
+                                  || actions?.activateLocalExpertPackage === undefined
+                                }
+                                title={versionActive
+                                  ? undefined
+                                  : t('mine.experts.package.switchVersion', { version: item.version })}
+                                onClick={() => { void activateLocalPackage(agent, item.version) }}
+                              >
+                                {activating
+                                  ? t('mine.experts.package.activating')
+                                  : t('mine.experts.package.activate', { version: item.version })}
+                              </button>
+                            )
+                          })}
                         </span>
                       )}
                     </span>
@@ -447,12 +570,8 @@ export function MineExpertsPage({ t, dispatchPrompt, onBack, actions, onSummon }
       {remotePhase === 'dialog' && (
         <SurfaceBoundary t={t}>
           <ExpertsCreateDialog
-            onClose={() => { setRemotePhase('idle') }}
-            onSuccess={(agentId) => {
-              setCreatedAgentId(agentId)
-              setRemotePhase(agentId === undefined ? 'idle' : 'editor')
-              refreshAgents()
-            }}
+            onClose={closeRemoteDialog}
+            onSuccess={handleRemoteCreated}
           />
         </SurfaceBoundary>
       )}

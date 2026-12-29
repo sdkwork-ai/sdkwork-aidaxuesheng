@@ -39,7 +39,8 @@ const enCopy = {
 usePinnedBrowserLanguages('en')
 
 const SID = 'session-1' as SessionId
-const NOTICE = 'Request quota exhausted.'
+const QUOTA_NOTICE = 'The API balance or quota is used up'
+const ACCOUNT_NOTICE = 'Your DeepSeek account has no balance available'
 const disposers: Array<() => Promise<void>> = []
 const references: SessionReference[] = []
 
@@ -329,7 +330,7 @@ describe('shared Platform page ownership', () => {
     await act(async () => { screen.getByRole('button', { name: enCopy.backToHarness }).click() })
     expect(b.pages.getSnapshot()).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByRole('alert').textContent).toBe(NOTICE)
+    expect(screen.getByRole('alert').textContent).toBe(QUOTA_NOTICE)
   })
 
   it('publishes a later failure as a new notice after the answered gesture', async () => {
@@ -357,6 +358,6 @@ describe('shared Platform page ownership', () => {
     // A signed-out account has no balance to repair, so the next failure keeps
     // the provider-neutral copy.
     await fail(b.runtime, 1, 'ACCOUNT_QUOTA')
-    expect(screen.getByRole('alert').textContent).toBe(NOTICE)
+    expect(screen.getByRole('alert').textContent).toBe(ACCOUNT_NOTICE)
   })
 })

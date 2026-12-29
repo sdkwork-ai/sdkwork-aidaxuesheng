@@ -9,14 +9,14 @@
   en: 4ef4d8a71ac143f0
   zh: 1bfc3149ba8e5543
 /deepseek-harness/run:
-  en: 8586cdb6cfc1ed31
-  zh: 7a2b6562683f1cdb
+  en: 6b6c92a5c81c657d
+  zh: bed516548d22dcc0
 /deepseek-harness/run/run-from-npm:
   en: 49d09b0d7d043f0a
   zh: 7e59ac7080879c6d
 /deepseek-harness/run/install-the-desktop-application:
-  en: b21c5688009cbd1e
-  zh: e03e859ddbf6eecb
+  en: 1999ebc31acfe301
+  zh: 40aeb9d17407da5b
 /deepseek-harness/run/deploy-with-docker-or-kubernetes:
   en: e936f021e149526f
   zh: 2c6055630693bbb3
@@ -38,9 +38,12 @@
 /deepseek-harness/license:
   en: 926995344fc1c72b
   zh: c92fab5abf85932f
+/deepseek-harness/deploy-application-identity:
+  en: 80978e07d2fc8b46
+  zh: ebfe1ab8659cf9df
 /deepseek-harness/application-roots:
   en: faada5986a2595b3
   zh: 851805c77cb352fb
 /deepseek-harness/repository-kind:
-  en: 9c94001aa9017573
+  en: 1bd35860a2b11616
   zh: 549519a9b028b5b8

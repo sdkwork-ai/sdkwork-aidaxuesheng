@@ -65,6 +65,7 @@ import type { MarketsHostEnvironment, MarketsHostIam, MarketsHostLocale, Markets
 import { SdkworkHostThemeSurface, type HostThemeBridge } from './sdkworkHostThemeSurface.tsx'
 import { expertDivisionLabels, type MarketsKey } from './locales.ts'
 import { createExpertAuthoringAgentsClient } from './expertAuthoringClient.ts'
+import { withReadableClientErrors } from './marketErrors.ts'
 import { expertDivisionCategories } from './expertCreation.ts'
 import '../../../../../../sdkwork-agents/apps/sdkwork-agents-pc/src/index.css'
 
@@ -299,6 +300,8 @@ export interface ExpertsCreateHostRuntime extends ExpertsCreateHostAdapter {
    * continuing the previous scope's draft.
    */
   getIdentityKey(): string
+  /** @returns the login or static-token identity key used to key catalog sync. */
+  getCatalogIdentityKey(): string
   /** @returns the active SDKWork locale tag. */
   resolveHostLanguage(): string
   /** @returns the host theme bridge for the embedded create surfaces. */
@@ -342,6 +345,29 @@ class ExpertsCreateHostRuntimeImpl implements ExpertsCreateHostRuntime {
   /** @returns `tenant:user` of the signed-in host session, or an empty string. */
   getIdentityKey(): string {
     return hostIdentityKey(this.options.iam.controller.getState().session)
+  }
+
+  /**
+   * The catalog sync key: the signed-in identity, or a non-secret fingerprint
+   * of a static deployment token when no IAM session exists.
+   * @returns a stable non-empty key when either credential source is present.
+   */
+  getCatalogIdentityKey(): string {
+    const host = this.getIdentityKey()
+    if (host !== '') return host
+    const token = this.options.env.accessToken().trim()
+    if (token === '') return ''
+    let hash = 0x811c9dc5
+    for (let index = 0; index < token.length; index += 1) {
+      hash ^= token.charCodeAt(index)
+      hash = Math.imul(hash, 0x01000193)
+    }
+    return `static:${(hash >>> 0).toString(16).padStart(8, '0')}`
+  }
+
+  /** @returns the normalized SDKWork gateway origin this adapter reads from. */
+  getGatewayKey(): string {
+    return this.readBaseUrl()
   }
 
   /** @returns the active SDKWork locale tag. */
@@ -417,14 +443,14 @@ class ExpertsCreateHostRuntimeImpl implements ExpertsCreateHostRuntime {
     // standalone Agents app; this adapter rewrites its agent create/update
     // payloads into the expert-catalog managed-agent shape so a BirdCoder
     // expert is the same record the enterprise-admin expert flow creates.
-    configureAgentsAppSdkClientProvider(() => createExpertAuthoringAgentsClient(createAgentsClient(agentsConfig)))
-    configureMemoryAppSdkClientProvider(() => createMemoryClient(memoryConfig))
-    configureSkillsAppSdkClientProvider(() => createSkillsClient(skillsConfig))
+    configureAgentsAppSdkClientProvider(() => withReadableClientErrors(createExpertAuthoringAgentsClient(createAgentsClient(agentsConfig))))
+    configureMemoryAppSdkClientProvider(() => withReadableClientErrors(createMemoryClient(memoryConfig)))
+    configureSkillsAppSdkClientProvider(() => withReadableClientErrors(createSkillsClient(skillsConfig)))
     // The voice and knowledgebase clients have no provider seam: the singleton
     // is re-initialized per sync, and `getXxxAppSdkClient()` keeps returning it
     // until the next environment change replaces it.
     initVoiceAppSdkClient(voiceConfig)
-    knowledgebaseClient = initKnowledgebaseAppSdkClient(knowledgebaseConfig)
+    knowledgebaseClient = withReadableClientErrors(initKnowledgebaseAppSdkClient(knowledgebaseConfig))
     const driveConfig: SdkworkAgentsDriveAppClientConfig = {
       baseUrl: `${baseUrl}${APP_API_SUFFIX}`,
       authMode: 'dual-token',
@@ -432,7 +458,7 @@ class ExpertsCreateHostRuntimeImpl implements ExpertsCreateHostRuntime {
       tokenManager,
       interceptors,
     }
-    configureDriveAppSdkClientProvider(() => createDriveClient(driveConfig))
+    configureDriveAppSdkClientProvider(() => withReadableClientErrors(createDriveClient(driveConfig)))
   }
 }
 

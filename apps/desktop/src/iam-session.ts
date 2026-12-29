@@ -24,7 +24,9 @@
  * A Host plugin running in a child process cannot use the OS secret store, so
  * the write also projects the relay credential into a plaintext sibling,
  * `<DSH_HOME>/iam/relay-session.json`, holding only `authToken` (never the
- * refresh or access token). The Host's own credential store writes the same
+ * refresh or access token) plus the non-secret login scope (login scope,
+ * tenant, organization, user, session id) so the Host can invalidate scoped
+ * state when the login changes. The Host's own credential store writes the same
  * bearer value in plaintext once the session is provisioned, so this projection
  * does not widen the credential's exposure; the long-lived refresh token stays
  * inside the encrypted durable file. The projection is derived, atomic, and
@@ -35,11 +37,21 @@ import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync }
 import { randomBytes } from 'node:crypto'
 import type { IpcMain, IpcMainInvokeEvent } from 'electron'
 import { dirname, join } from 'node:path'
-import { IAM_SESSION_BRIDGE, IAM_SESSION_VERSION, type IamSessionRecord } from './iam-session-protocol.ts'
+import {
+  IAM_SESSION_BRIDGE,
+  IAM_SESSION_VERSION,
+  readIamSessionIdentity,
+  type IamSessionIdentity,
+  type IamSessionRecord,
+} from './iam-session-protocol.ts'
 import {
   DEFAULT_FRONTEND_MODEL_CONFIG_URL,
+  DEFAULT_MODEL_PROVIDER_CONFIG_URL,
   iamFrontendModelConfigPath,
+  iamModelProviderConfigPath,
+  organizationScopeOfIamSession,
   writeFrontendModelConfigProjection,
+  writeModelProviderConfigProjection,
 } from './frontend-model-config.ts'
 
 export { IAM_SESSION_BRIDGE, IAM_SESSION_VERSION, type IamSessionRecord } from './iam-session-protocol.ts'
@@ -78,6 +90,8 @@ export interface IamRelaySessionRecord {
   readonly authToken: string
   /** ISO-8601 time the source session was written. */
   readonly savedAt: string
+  /** Login identity projected so the Host can invalidate scoped state on switch. */
+  readonly scope: IamSessionIdentity
 }
 
 /** Optional OS-backed secret storage used to encrypt the durable session file. */
@@ -201,8 +215,9 @@ function writePrivateFile(path: string, body: string): void {
 /**
  * Project the relay credential into the Host-readable sibling file.
  *
- * The projection carries the auth token and nothing else: the access and
- * refresh tokens stay in the durable file, which only the shell can decrypt.
+ * The projection carries the auth token and the non-secret login scope: the
+ * access and refresh tokens stay in the durable file, which only the shell can
+ * decrypt.
  * @param sessionPath - the durable session file path.
  * @param record - complete session record the projection is derived from.
  */
@@ -211,6 +226,7 @@ export function writeIamRelaySessionFile(sessionPath: string, record: IamSession
     version: IAM_RELAY_SESSION_VERSION,
     authToken: record.authToken,
     savedAt: record.savedAt,
+    scope: readIamSessionIdentity(record),
   }
   writePrivateFile(iamRelaySessionPath(sessionPath), `${JSON.stringify(relay, null, 2)}\n`)
 }
@@ -266,6 +282,11 @@ export interface IamSessionBridgeOptions {
    * Defaults to the BirdCoder gateway; an empty value disables the projection.
    */
   modelConfigEndpoint?: string
+  /**
+   * App-api URL of the model-provider configuration projected for the Host.
+   * Defaults to the BirdCoder gateway; an empty value disables the projection.
+   */
+  modelProviderConfigEndpoint?: string
   /** Projection refresh interval; `0` keeps only the session-commit refresh. */
   modelConfigRefreshMs?: number
   /** HTTP implementation, for tests. */
@@ -292,20 +313,42 @@ export function createIamSessionBridge(options: IamSessionBridgeOptions): IamSes
   const modelConfigEndpoint = options.modelConfigEndpoint
     ?? process.env.SDKWORK_FRONTEND_MODEL_CONFIG_URL
     ?? DEFAULT_FRONTEND_MODEL_CONFIG_URL
+  const modelProviderConfigEndpoint = options.modelProviderConfigEndpoint
+    ?? process.env.SDKWORK_MODEL_PROVIDER_CONFIG_URL
+    ?? DEFAULT_MODEL_PROVIDER_CONFIG_URL
   const modelConfigRefreshMs = options.modelConfigRefreshMs ?? 300_000
   let modelConfigTimer: ReturnType<typeof setInterval> | undefined
+  let modelConfigGeneration = 0
 
   /**
-   * Refresh the Host-readable front-end model configuration projection with the
-   * session's dual tokens. The shell holds the tokens; the Host reads only the
-   * projected document.
+   * Refresh the Host-readable front-end and model-provider configuration
+   * projections with the session's dual tokens. The shell holds the tokens;
+   * the Host reads only the projected documents.
    */
   const refreshModelConfig = (record: IamSessionRecord | undefined): void => {
-    if (record === undefined || modelConfigEndpoint === '') return
-    void writeFrontendModelConfigProjection(path, record, {
-      endpoint: modelConfigEndpoint,
-      ...options.modelConfigFetch === undefined ? {} : { fetch: options.modelConfigFetch },
-    })
+    const generation = ++modelConfigGeneration
+    if (record === undefined) {
+      rmSync(iamModelProviderConfigPath(path), { force: true })
+      return
+    }
+    const fetchOption = options.modelConfigFetch === undefined ? {} : { fetch: options.modelConfigFetch }
+    const shouldWrite = (): boolean => generation === modelConfigGeneration
+    if (modelConfigEndpoint !== '') {
+      void writeFrontendModelConfigProjection(path, record, {
+        endpoint: modelConfigEndpoint,
+        ...fetchOption,
+        shouldWrite,
+      })
+    }
+    if (modelProviderConfigEndpoint !== '' && organizationScopeOfIamSession(record) !== undefined) {
+      void writeModelProviderConfigProjection(path, record, {
+        endpoint: modelProviderConfigEndpoint,
+        ...fetchOption,
+        shouldWrite,
+      })
+    } else {
+      rmSync(iamModelProviderConfigPath(path), { force: true })
+    }
   }
   const stopModelConfigRefresh = (): void => {
     if (modelConfigTimer === undefined) return
@@ -318,7 +361,7 @@ export function createIamSessionBridge(options: IamSessionBridgeOptions): IamSes
     modelConfigTimer = setInterval(() => {
       refreshModelConfig(readIamSessionFile(path, options.secretStorage))
     }, modelConfigRefreshMs)
-    modelConfigTimer.unref?.()
+    modelConfigTimer.unref()
   }
 
   ipcMain.handle(IAM_SESSION_BRIDGE.read, (event) => {
@@ -337,9 +380,11 @@ export function createIamSessionBridge(options: IamSessionBridgeOptions): IamSes
   })
   ipcMain.handle(IAM_SESSION_BRIDGE.clear, (event) => {
     options.assertSender(event)
+    modelConfigGeneration += 1
     clearIamSessionFile(path)
     stopModelConfigRefresh()
     rmSync(iamFrontendModelConfigPath(path), { force: true })
+    rmSync(iamModelProviderConfigPath(path), { force: true })
   })
   // A session restored from a build that predates the projection still has to
   // reach the Host: refresh the projection from the durable file once at
@@ -359,6 +404,7 @@ export function createIamSessionBridge(options: IamSessionBridgeOptions): IamSes
     path,
     read: () => readIamSessionFile(path, options.secretStorage),
     dispose: () => {
+      modelConfigGeneration += 1
       stopModelConfigRefresh()
       ipcMain.removeHandler?.(IAM_SESSION_BRIDGE.read)
       ipcMain.removeHandler?.(IAM_SESSION_BRIDGE.save)

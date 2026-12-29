@@ -94,7 +94,7 @@ async function serviceBench() {
     sessionOf: (ctx: Context) => [...bindings.values()].find(binding => binding.ctx === ctx)?.session,
     binding: (id: SessionId) => bindings.get(id),
   } as never)
-  await root.plugin(InputTriggerService).await()
+  await root.use(InputTriggerService).await()
   const inputTriggers = root.get('inputTriggers') as InputTriggerService
   const mint = (key: string) => {
     const id = sid(key)
@@ -157,7 +157,7 @@ describe('registerSource', () => {
   it('HMR shape: dispose of the registering fiber removes the source', async () => {
     const { root, inputTriggers, mint } = await serviceBench()
     const controller = inputTriggers.sessionOf(mint('a').actx)
-    const fiber = root.plugin({
+    const fiber = root.use({
       apply(pluginCtx: Context) {
         pluginCtx.effect(
           () => inputTriggers.registerSource(readySource('/', 'command', [{ name: 'goal' }]).source),
@@ -635,6 +635,34 @@ describe('programmatic source launcher', () => {
     expect(command.picks[0]).toMatchObject({ via: 'menu', span: hit.span })
     expect(skill.picks).toHaveLength(0)
     expect(controller.launcher.getSnapshot()).toBeNull()
+  })
+
+  it('opens every slash source when the launcher asks for the full trigger roster', async () => {
+    const command = readySource('/', 'command', [{ name: 'goal' }])
+    const skill = readySource('/', 'skill', [{ name: 'review' }])
+    const { controller } = controllerBench([command.source, skill.source])
+    const hit = {
+      trigger: '/' as const,
+      query: '',
+      quoted: false,
+      position: 'leading' as const,
+      span: { start: 0, end: 0, draftRev: 1 },
+    }
+
+    controller.toggleSource('command', hit, true)
+    await tick()
+
+    expect(controller.launcher.getSnapshot()).toBe('command')
+    expect(controller.menu.getSnapshot()).toMatchObject({
+      open: true,
+      hit,
+      groups: [
+        { source: 'command', status: 'ready', items: [{ name: 'goal' }] },
+        { source: 'skill', status: 'ready', items: [{ name: 'review' }] },
+      ],
+    })
+    controller.pick('skill', 0)
+    expect(skill.picks[0]).toMatchObject({ via: 'menu', span: hit.span })
   })
 
   it('toggles closed, and typed tracking returns to the full trigger roster', async () => {

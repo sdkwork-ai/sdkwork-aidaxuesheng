@@ -9,7 +9,7 @@ import {
   type LocalExpertPackageDescriptor,
 } from '../src/local-expert-package.ts'
 
-function buildZip(entries: Record<string, string>, compress = false): Uint8Array {
+function buildZip(entries: Record<string, string>, compress = false): Uint8Array<ArrayBuffer> {
   const encoder = new TextEncoder()
   const localParts: Uint8Array[] = []
   const centralParts: Uint8Array[] = []
@@ -116,6 +116,12 @@ describe('local expert package host service', () => {
     expect(installed.package.versions).toHaveLength(1)
     expect(await readFile(join(root, 'local-reviewer', '1.2.0', 'openclaw', 'notes.txt'), 'utf8')).toBe('supporting material')
     expect(await service.readActiveInstructions('local-reviewer')).toBe('You review contracts.')
+    // A Host-disambiguated catalog slug still resolves the installed package
+    // through its stable managed-agent id.
+    expect(await service.readActiveInstructions('local-reviewer-disambiguated', 'agent.expert.local-reviewer'))
+      .toBe('You review contracts.')
+    expect(await service.readActiveInstructions('local-reviewer', 'agent.expert.someone-else'))
+      .toBeUndefined()
 
     // Installing the same version again reuses the extracted directory.
     const reused = await service.install(descriptor('1.2.0', 'https://drive.example/archive.zip', checksum(archive)))
@@ -162,6 +168,53 @@ describe('local expert package host service', () => {
     expect(listed[0]?.slug).toBe('local-reviewer')
   })
 
+  it('ignores an instructionsFile that escapes the extracted package', async () => {
+    const root = await tempRoot()
+    const archive = buildZip({
+      'openclaw/manifest.json': JSON.stringify({ instructionsFile: '../../../outside.txt' }),
+    })
+    const service = createLocalExpertPackageService(root, {
+      fetchImpl: (async () => new Response(archive, { status: 200 })) as typeof fetch,
+    })
+    await service.install(descriptor('1.0.0', 'https://drive.example/escape.zip', checksum(archive)))
+    expect(await service.readActiveInstructions('local-reviewer')).toBeUndefined()
+  })
+
+  it('accepts the full 128-character managed-agent slug', async () => {
+    const root = await tempRoot()
+    const slug = 'a'.repeat(128)
+    const archive = buildZip({ 'openclaw/manifest.json': JSON.stringify({ prompt: 'long slug instructions' }) })
+    const service = createLocalExpertPackageService(root, {
+      fetchImpl: (async () => new Response(archive, { status: 200 })) as typeof fetch,
+    })
+    await service.install({
+      ...descriptor('1.0.0', 'https://drive.example/long.zip', checksum(archive)),
+      slug,
+    })
+    expect(await service.readActiveInstructions(slug)).toBe('long slug instructions')
+  })
+
+  it('enforces the package archive limits and caps instructions', async () => {
+    const root = await tempRoot()
+    const oversized = buildZip({
+      'openclaw/manifest.json': '{}',
+      'openclaw/big.bin': 'x'.repeat(8 * 1024 * 1024 + 1),
+    })
+    const limited = createLocalExpertPackageService(root, {
+      fetchImpl: (async () => new Response(oversized, { status: 200 })) as typeof fetch,
+    })
+    await expect(limited.install(descriptor('1.0.0', 'https://drive.example/big.zip', checksum(oversized))))
+      .rejects.toThrow(/too large/u)
+
+    const longPrompt = 'p'.repeat(200_001)
+    const archive = buildZip({ 'openclaw/manifest.json': JSON.stringify({ prompt: longPrompt }) })
+    const service = createLocalExpertPackageService(root, {
+      fetchImpl: (async () => new Response(archive, { status: 200 })) as typeof fetch,
+    })
+    await service.install(descriptor('1.0.0', 'https://drive.example/long.zip', checksum(archive)))
+    expect(await service.readActiveInstructions('local-reviewer')).toHaveLength(200_000)
+  })
+
   it('rejects checksum mismatches, missing entrypoints and path traversal entries', async () => {
     const root = await tempRoot()
     const archive = buildZip({ 'openclaw/manifest.json': '{}' })
@@ -187,5 +240,114 @@ describe('local expert package host service', () => {
     await expect(
       serviceTraversal.install(descriptor('1.0.0', 'https://drive.example/v1.zip', checksum(traversal))),
     ).rejects.toThrow(/not normalized/u)
+  })
+
+  it('switches the active version explicitly and keeps the published pointer for rollback pins', async () => {
+    const root = await tempRoot()
+    const v1 = buildZip({ 'openclaw/manifest.json': JSON.stringify({ prompt: 'v1 instructions' }) })
+    const v2 = buildZip({ 'openclaw/manifest.json': JSON.stringify({ prompt: 'v2 instructions' }) })
+    const archives = new Map([
+      ['https://drive.example/v1.zip', v1],
+      ['https://drive.example/v2.zip', v2],
+    ])
+    let downloads = 0
+    const fetchImpl = (async (input: string | URL | Request) => {
+      downloads += 1
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+      const archive = archives.get(url)
+      return archive === undefined ? new Response(null, { status: 404 }) : new Response(archive, { status: 200 })
+    }) as typeof fetch
+    const service = createLocalExpertPackageService(root, { fetchImpl })
+    await service.install(descriptor('1.0.0', 'https://drive.example/v1.zip', checksum(v1)))
+    const upgraded = await service.install(descriptor('2.0.0', 'https://drive.example/v2.zip', checksum(v2)))
+    expect(upgraded.package.lastSyncedVersion).toBe('2.0.0')
+    const beforeActivate = downloads
+
+    const rolledBack = await service.activate({
+      agentId: 'agent.expert.local-reviewer',
+      slug: 'local-reviewer',
+      version: '1.0.0',
+    })
+    expect(rolledBack.activeVersion).toBe('1.0.0')
+    // The published pointer stays at v2 so automatic sync does not undo the
+    // explicit rollback until another version is published.
+    expect(rolledBack.lastSyncedVersion).toBe('2.0.0')
+    expect(downloads).toBe(beforeActivate)
+    expect(await service.readActiveInstructions('local-reviewer')).toBe('v1 instructions')
+
+    await expect(service.activate({
+      agentId: 'agent.expert.local-reviewer',
+      slug: 'local-reviewer',
+      version: '9.9.9',
+    })).rejects.toThrow(/not installed/u)
+    await expect(service.activate({
+      agentId: 'agent.expert.someone-else',
+      slug: 'local-reviewer',
+      version: '1.0.0',
+    })).rejects.toThrow(/not installed/u)
+  })
+
+  it('re-downloads a same-version package when its published checksum changes', async () => {
+    const root = await tempRoot()
+    const first = buildZip({ 'openclaw/manifest.json': JSON.stringify({ prompt: 'first body' }) })
+    const replacement = buildZip({ 'openclaw/manifest.json': JSON.stringify({ prompt: 'replacement body' }) })
+    const responses = [first, replacement]
+    let fetches = 0
+    const service = createLocalExpertPackageService(root, {
+      fetchImpl: (async () => {
+        const archive = responses[Math.min(fetches, responses.length - 1)]!
+        fetches += 1
+        return new Response(archive, { status: 200 })
+      }) as typeof fetch,
+    })
+    await service.install(descriptor('1.0.0', 'https://drive.example/v1.zip', checksum(first)))
+    expect(await service.readActiveInstructions('local-reviewer')).toBe('first body')
+
+    const updated = await service.install(descriptor('1.0.0', 'https://drive.example/v1.zip', checksum(replacement)))
+    expect(updated.reused).toBe(false)
+    expect(updated.package.activeVersion).toBe('1.0.0')
+    expect(updated.package.lastSyncedVersion).toBe('1.0.0')
+    expect(updated.package.versions).toHaveLength(1)
+    expect(updated.package.versions[0]?.checksum).toBe(checksum(replacement))
+    expect(fetches).toBe(2)
+    expect(await service.readActiveInstructions('local-reviewer')).toBe('replacement body')
+  })
+
+  it('surfaces a ProblemDetail body from a refused archive download', async () => {
+    const root = await tempRoot()
+    const service = createLocalExpertPackageService(root, {
+      fetchImpl: (async () => new Response(JSON.stringify({
+        problem: {
+          status: 404,
+          title: 'Archive missing',
+          detail: 'The published expert archive is unavailable.',
+          errors: [{ field: 'archive', message: 'was removed' }],
+        },
+      }), { status: 404, headers: { 'content-type': 'application/problem+json' } })) as typeof fetch,
+    })
+    await expect(service.install(descriptor('1.0.0', 'https://drive.example/missing.zip')))
+      .rejects.toThrow(/HTTP 404: The published expert archive is unavailable\. \(archive: was removed\)/u)
+  })
+
+  it('keeps the previous active version when an update fails verification', async () => {
+    const root = await tempRoot()
+    const v1 = buildZip({ 'openclaw/manifest.json': JSON.stringify({ prompt: 'stable v1' }) })
+    const v2 = buildZip({ 'openclaw/manifest.json': JSON.stringify({ prompt: 'broken v2' }) })
+    const service = createLocalExpertPackageService(root, {
+      fetchImpl: (async (input: string | URL | Request) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+        return new Response(url.includes('v2') ? v2 : v1, { status: 200 })
+      }) as typeof fetch,
+    })
+    await service.install(descriptor('1.0.0', 'https://drive.example/v1.zip', checksum(v1)))
+    await expect(
+      service.install(descriptor('2.0.0', 'https://drive.example/v2.zip', '0'.repeat(64))),
+    ).rejects.toThrow(/checksum mismatch/u)
+    const listed = await service.list()
+    expect(listed).toHaveLength(1)
+    expect(listed[0]?.activeVersion).toBe('1.0.0')
+    expect(listed[0]?.lastSyncedVersion).toBe('1.0.0')
+    expect(listed[0]?.versions.map(item => item.version)).toEqual(['1.0.0'])
+    expect(await service.readActiveInstructions('local-reviewer')).toBe('stable v1')
   })
 })

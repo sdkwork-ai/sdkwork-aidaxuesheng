@@ -44,6 +44,7 @@ import { DesktopHostFatalError, DesktopHostProcess, DesktopHostUncleanExitError 
 import { DesktopPlatformView, PLATFORM_IPC, platformBounds } from './platform-view.ts'
 import { installDesktopFileDrag } from './file-drag.ts'
 import { installDesktopDirectoryPicker } from './directory-picker.ts'
+import { installationDirectoryEnvironment } from './installation-directory.ts'
 import { installMicrophonePermissions } from './microphone-permissions.ts'
 import { DesktopBackendController } from './backend-controller.ts'
 import { DESKTOP_IPC, SCHEME, assertDesktopSender, type DesktopSignInOutcome, type DesktopUpdateState } from './ipc.ts'
@@ -880,6 +881,7 @@ async function main(): Promise<void> {
         // its own listener instead of failing this launch with EADDRINUSE.
         DSH_DESKTOP_HOST_WEB_PORT: hostWebPort(brand, hostEnvironment),
         DSH_CLIENT_VERSION: desktopClientVersion(),
+        ...installationDirectoryEnvironment(process.platform, app.isPackaged, process.execPath),
       },
       primaryRuntime,
       packageManager: resources,

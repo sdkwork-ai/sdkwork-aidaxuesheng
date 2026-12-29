@@ -464,6 +464,17 @@ async function main(): Promise<void> {
   }
   const configured = selectDesktopPackagingEnvironment(target, invocation, process.env)
   const environment: Record<string, string | undefined> = configured ?? { ...process.env }
+  if (oemSelection !== undefined) {
+    environment.SDKWORK_OEM_DOMAIN = oemSelection.domain
+    environment.DSH_BRAND = oemSelection.brandKey
+    const desktopSurfaceAnchor = oemSelection.anchors.SDKWORK_DEPLOY_APPLICATION_ID_SDKWORK_BIRDCODER2_DESKTOP
+    for (const [name, value] of Object.entries(oemSelection.anchors)) environment[name] = value
+    if (desktopSurfaceAnchor !== undefined) environment.SDKWORK_DEPLOY_APPLICATION_ID = desktopSurfaceAnchor
+    process.stdout.write(
+      `desktop package: OEM domain ${oemSelection.domain} selects binding ${oemSelection.key} and brand ${oemSelection.brandKey} `
+      + `(${oemSelection.brandManifest})\n`,
+    )
+  }
   // FORK DIVERGENCE: a deployment whose HTTPS hosts serve self-signed
   // certificates opts into the same trust the installed application uses.
   // Child processes receive the variable through their own environment below;

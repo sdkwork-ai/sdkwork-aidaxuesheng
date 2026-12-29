@@ -128,7 +128,7 @@ As the guest user `runner`, check `systemctl --user status dsh-actions-runner` a
 
 For supervised runner startup and recovery, follow [Windows runner machine setup](../windows-signing/README.md#machine-setup).
 
-Choose [Package Desktop · Windows · x64](../../../.github/workflows/windows-package.yml) or [Package Desktop · Windows · ARM64](../../../.github/workflows/windows-arm64-package.yml) for the target architecture. Each workflow sets `DSH_DESKTOP_TARGET_ARCH` explicitly. An unsupported architecture stops preflight. A missing or unsupported one leaves the platform unresolved in the run summary. Both workflows use the dedicated `dsh-win-package-trial` runner label and the selected machine preset, `test` or `production`. Choose `signed` (default) or `unsigned`; signed mode uses the existing EV token preflight, signature cache and failure interlock. It does not publish or upload a release. `version_mode` defaults to `default` (`follow-dsh` for production, `build-number` for test); `build-number` uses the CI identifier in [Release versions](#release-versions). `build_version` is required for `manual` and ignored by the other modes; its value may be the checkout's product version or an extended build version such as `0.2.1-alpha.1.20261009.1` for product `0.2.1-alpha.1`. The version prefix must match the selected checkout; validation errors show its current example. Manifests remain unchanged.
+Choose [Package Desktop · Windows · x64](../../../.github/workflows/windows-package.yml) or [Package Desktop · Windows · ARM64](../../../.github/workflows/windows-arm64-package.yml) for the target architecture. Each workflow sets `DSH_DESKTOP_TARGET_ARCH` explicitly. An unsupported architecture stops preflight. A missing or unsupported one leaves the platform unresolved in the run summary. Both workflows use the dedicated `dsh-win-package-trial` runner label and the selected machine preset, `test` or `production`. Choose `signed` (default) or `unsigned`; signed mode uses the existing EV token preflight, signature cache and failure interlock. It does not publish or upload a release. `version_mode` defaults to `default` (`follow-dsh` for production, `build-number` for test); `build-number` uses the CI identifier in [Release versions](#release-versions). `build_version` is required for `manual` and ignored by the other modes; its value may be the checkout's product version or an extended build version such as `0.2.1-alpha.1.20261009.1` for product `0.2.1-alpha.1`. Daily builds may use a same-core reachable prerelease tag as the anchor, or `-0` before the first tag, followed by `.YYYYMMDD.N`; validation errors show its current example. Manifests remain unchanged.
 
 Select the workflow in Actions, choose the source branch, preset, signing mode and version, then click Run workflow. For an unsigned test build, use `gh workflow run <workflow> --ref <branch> -f source_ref=<branch> -f preset=test -f signing=unsigned -f version_mode=build-number` with `windows-package.yml` for x64 or `windows-arm64-package.yml` for ARM64. Neither workflow runs on a push or pull request. Logs and successful EXEs are retained for 14 days. Inspect the retained logs and installer before relying on packaging; installation is separate. Before checkout, Node removes the runner-owned source directory without following dependency junctions; the workflow validates its location and rejects linked ancestors. Never point it at a development checkout. Select `runner_check_only` when manually dispatching the [Linux runner check](../../../.github/workflows/linux-package.yml) to report the hostname, architecture and memory on the runner labeled `dsh-linux-package`. Windows packaging and this check share the job-level `ci4web-package` queue. Pending jobs wait with `queue: max`. Diagnostics upload requires a successful clean checkout. Machine settings stay outside the checkout and are never uploaded as artifacts.
 
@@ -141,6 +141,27 @@ For cache measurements, `cache_namespace` selects a retained subdirectory for bo
 The dependency-install and packaging steps normalize their own shell to normal CPU, I/O and memory priority before launching children. The priority helper is copied from the exact workflow commit into a run-specific temporary directory, independently of the selected product source. A missing helper stops CI setup; unavailable priority adjustment emits a warning and marks scheduling unsuitable for performance comparison, but does not stop packaging. This does not modify the runner task or other processes. Version, preset and retained-artifact adapters remain tied to product source and its formats.
 
 Installer uploads store the already-compressed release files without ZIP recompression; this preserves installer bytes and signatures. Diagnostic uploads retain their ordinary compression.
+
+## Windows toolchain environment
+
+Windows packaging invokes three external toolchains: the .NET 10 SDK that publishes the C# Computer Use helper, the Visual Studio C++ build tools that compile the NSIS installer helper, and the Windows SDK x86 headers and libraries that the C++ build links against. CI images install them where the scripts expect, so CI needs no configuration; a development machine installs them once and records their locations:
+
+```sh
+pnpm --filter @deepseek-ai/dsh-desktop run setup:windows-toolchain
+```
+
+The script resolves each one in order (explicit arguments first, then the environment variables below, then `vswhere`, `PATH` and common user-local layouts), prints the result, and persists it to the current account's environment variables. Passing `-BuildRoot D:\dshbuild` (any short directory) also records the packaging output root:
+
+| Variable | Meaning |
+| --- | --- |
+| `DSH_DESKTOP_DOTNET_PATH` | `dotnet.exe` whose `--list-sdks` reports .NET 10 or later |
+| `DOTNET_ROOT` | The same SDK root, used when the path variable is unset |
+| `DSH_DESKTOP_VS_INSTALLATION_PATH` | Visual Studio or Build Tools root containing `VC\Auxiliary\Build\vcvars32.bat` |
+| `DSH_DESKTOP_X86_INCLUDE_PATH` | Windows SDK x86 header directory (`ucrt`, `shared`, `um`, `winrt`) |
+| `DSH_DESKTOP_X86_LIBRARY_PATH` | Windows SDK x86 library directory (`ucrt\x86`, `um\x86`) |
+| `DSH_DESKTOP_BUILD_ROOT` | Short output directory; the bundled Office engine cannot open paths longer than 235 characters, and a deep checkout plus the engine's own directory tree exceeds that limit |
+
+Run it once per machine, then open a new shell. `-Check` only reports without writing, and `-SearchRoot D:\programs` scans user-local layouts that `vswhere` cannot see. The script also prepends the chosen SDK root to `PATH`: the native package script publishes via `dotnet publish` on `PATH`, and the muxer chooses its SDK by the host that launches it rather than reading `DOTNET_ROOT`. Packaging preflight reads the same variables so missing or too-old tools stop before work starts instead of failing mid-run with a C# language version error.
 
 <a id="linux-runner-recovery"></a>
 
@@ -325,6 +346,8 @@ NSIS removes its temporary extraction tree during installation, before the compl
 ## Desktop runtime preparation
 
 Windows prepares Electron and primary-runtime concurrently; macOS prepares them serially. CLI preparation and `versions.json` publication require both payloads to succeed. If either Windows payload fails, preparation waits for the other to settle before reporting failure and publishes neither CLI resources nor versions. Nested preparation timings overlap and must not be added together.
+
+On macOS arm64, macOS x64, Windows x64 and Linux x64, runtime preparation applies the [native focus patch](electron-focus-patch/README.md) before electron-builder copies and signs Electron. An unexpected binary digest or hook instruction stops packaging. Windows ARM64 and Linux ARM64 retain Electron’s default focus behavior.
 
 `DSH_DESKTOP_PACKAGE_CACHE_DIR` in the packaging process environment selects a nonempty absolute directory for shared `downloads` and `pnpm-store` caches; omission uses `.desktop-build`. Temporary installation projects, lockfiles and configuration remain separate per run. Runtime installation verifies store integrity and copies package files so later signing cannot modify cached bytes; cleanup retains these caches. Desktop packaging workflows use `runner.tool_cache/dsh-desktop-package-cache`; Windows repository dependency installation uses a separate `.pnpm-store` at the workspace drive root. Both installation logs identify their store and report package reuse. A fresh runtime lockfile still resolves dependencies on every run. Share writable caches only among trusted build jobs; integrity checks do not isolate untrusted writers. Clean caches only when no job is using them. Operators manage cache disk usage; no automatic eviction runs.
 
