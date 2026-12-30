@@ -43,7 +43,6 @@ import {
   laneInstancePath,
   writeLaneInstance,
 } from './development-lane-instance.ts'
-import { buildNativePackage, nativeBuildEnvironment, nativePackageBuildAt, type NativePackageBuild } from './native-package-builds.mjs'
 import { INSECURE_TLS_ELECTRON_SWITCH, ONLINE_REQUEST_LOG_VARIABLE, PRODUCTION_GATEWAY_URL, PRODUCTION_PROFILE_ID, insecureTlsLaunchEnvironment, onlineBuildEnvironment, onlineLaunchEnvironment } from './online-debug-launch.ts'
 import { assertOnlinePageBakesProduction } from './online-page-guard.ts'
 
@@ -340,7 +339,7 @@ async function launchElectron(
   }
   let executable = electron
   if (isFocusPatchSupported(process.platform, arch)) {
-    executable = prepareDevelopmentElectron({ electron, directory: stateRoot, platform: process.platform, arch })
+    executable = prepareDevelopmentElectron({ electron, directory: directories.stateRoot, platform: process.platform, arch })
   } else {
     console.warn(`desktop development: no focus patch for ${process.platform}/${arch}; the development runtime keeps stock focus routing`)
   }
