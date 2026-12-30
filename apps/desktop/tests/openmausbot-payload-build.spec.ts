@@ -121,6 +121,23 @@ describe('buildOpenMausBotPayload', () => {
     expect(calls).toEqual(['pnpm run build', 'pnpm run build:server'])
   })
 
+  it('gives the OpenMausBot build a 6 GB heap on every platform', () => {
+    const environments: (NodeJS.ProcessEnv | undefined)[] = []
+    buildOpenMausBotPayload({
+      DSH_DESKTOP_TARGET_PLATFORM: 'linux',
+      DSH_DESKTOP_TARGET_ARCH: 'x64',
+      DSH_DESKTOP_OPENMAUSBOT_CHECKOUT: builtCheckout(),
+    }, {
+      installed: () => true,
+      run: (_command, _checkout, environment) => { environments.push(environment) },
+      commit: () => 'abc123',
+    })
+    expect(environments).toEqual([
+      { NODE_OPTIONS: '--max-old-space-size=6144' },
+      { NODE_OPTIONS: '--max-old-space-size=6144' },
+    ])
+  })
+
   it('selects TypeScript 6 when the checkout pins TypeScript 7', () => {
     const calls: string[] = []
     const checkout = checkoutRoot(

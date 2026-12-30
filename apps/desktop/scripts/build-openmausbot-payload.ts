@@ -81,7 +81,7 @@ export interface AssembleOpenMausBotPayloadOptions {
 /** The commands the build half runs, injectable so a spec can assert the contract. */
 export interface OpenMausBotBuildTools {
   /** Run one command line inside the checkout; throws on a non-zero exit. */
-  readonly run: (command: readonly string[], checkout: string) => void
+  readonly run: (command: readonly string[], checkout: string, environment?: NodeJS.ProcessEnv) => void
   /** The checkout's commit, recorded in `payload.json`. */
   readonly commit: (checkout: string) => string
   /** Whether the checkout's dependencies are installed. */
@@ -95,8 +95,9 @@ export interface OpenMausBotBuildTools {
  * that pin applies, and Windows spells it `.cmd`, which needs a command shell.
  * @param command - executable plus arguments, always started in the checkout.
  * @param checkout - the application checkout to run inside.
+ * @param extraEnv - variables layered over the parent environment for this command.
  */
-function runInCheckout(command: readonly string[], checkout: string): void {
+function runInCheckout(command: readonly string[], checkout: string, extraEnv?: NodeJS.ProcessEnv): void {
   const [executable, ...args] = command
   if (executable === undefined) {
     throw new Error('runInCheckout requires a command with an executable')
@@ -105,6 +106,7 @@ function runInCheckout(command: readonly string[], checkout: string): void {
     cwd: checkout,
     stdio: 'inherit',
     shell: process.platform === 'win32',
+    env: extraEnv === undefined ? process.env : { ...process.env, ...extraEnv },
   })
 }
 
@@ -277,9 +279,13 @@ export function buildOpenMausBotPayload(
     tools.run(['pnpm', 'install', '--frozen-lockfile', '--allow-build', 'core-js', '--allow-build', 'workerd'], checkout)
   }
   ensureCompatibleTypeScript(checkout, tools)
+  // Linux desktop lanes clear NODE_OPTIONS, leaving Vite's OpenMausBot build on
+  // Node's 4 GB default heap (OOM at ~4.08 GB). Give this payload build the
+  // same 6 GB ceiling the macOS packaging lane already uses.
+  const buildEnvironment = { NODE_OPTIONS: '--max-old-space-size=6144' }
   console.log(`build-openmausbot-payload: building ${checkout}`)
-  tools.run(['pnpm', 'run', 'build'], checkout)
-  tools.run(['pnpm', 'run', 'build:server'], checkout)
+  tools.run(['pnpm', 'run', 'build'], checkout, buildEnvironment)
+  tools.run(['pnpm', 'run', 'build:server'], checkout, buildEnvironment)
   const version = (JSON.parse(readFileSync(manifest, 'utf8')) as { version?: unknown }).version
   const destination = resolve((environment[OPENMAUSBOT_PAYLOAD_ENV] ?? '').trim()
     || join(resolveDesktopTargetBuildPaths(environment).root, PAYLOAD_DIRECTORY))
