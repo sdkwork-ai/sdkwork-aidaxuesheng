@@ -36,8 +36,8 @@ export type XlsxBodyProps =
 
 /** A parsed workbook or the reason it could not be parsed. */
 type LoadState =
-  | { readonly kind: 'ready'; readonly data: Blob; readonly bytes: Uint8Array<ArrayBuffer>; readonly parsed: ParsedXlsx }
-  | { readonly kind: 'failed'; readonly data: Blob; readonly error: unknown }
+  | { readonly kind: 'ready'; readonly data: Uint8Array<ArrayBuffer>; readonly parsed: ParsedXlsx }
+  | { readonly kind: 'failed'; readonly data: Uint8Array<ArrayBuffer>; readonly error: unknown }
 
 /**
  * Turn a parse failure into the sentence the reader needs.
@@ -116,21 +116,19 @@ export function XlsxBody(props: XlsxBodyProps): ReactNode {
     let disposed = false
     let parsed: ParsedXlsx | undefined
     setLoad(undefined)
-    void (async () => {
-      const bytes = new Uint8Array(await data.arrayBuffer())
-      if (disposed || tab.signal.aborted) return
-      try {
-        const result = await parseXlsx(bytes, labels)
+    void parseXlsx(data, labels).then(
+      (result) => {
         if (disposed) {
           result.dispose()
           return
         }
         parsed = result
-        setLoad({ kind: 'ready', data, bytes, parsed: result })
-      } catch (error: unknown) {
+        setLoad({ kind: 'ready', data, parsed: result })
+      },
+      (error: unknown) => {
         if (!disposed) setLoad({ kind: 'failed', data, error })
-      }
-    })()
+      },
+    )
     return () => {
       disposed = true
       parsed?.dispose()
@@ -159,7 +157,7 @@ export function XlsxBody(props: XlsxBodyProps): ReactNode {
     )
   }
 
-  return <WorkbookView {...props} workbook={load.parsed.workbook} view={view} data={load.bytes} />
+  return <WorkbookView {...props} workbook={load.parsed.workbook} view={view} data={load.data} />
 }
 
 /**

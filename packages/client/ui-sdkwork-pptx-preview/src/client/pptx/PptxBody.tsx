@@ -53,8 +53,8 @@ export type PptxBodyProps =
 
 /** A parsed deck or the reason it could not be parsed. */
 type LoadState =
-  | { readonly kind: 'ready'; readonly data: Blob; readonly parsed: ParsedPptx }
-  | { readonly kind: 'failed'; readonly data: Blob; readonly error: unknown }
+  | { readonly kind: 'ready'; readonly data: Uint8Array<ArrayBuffer>; readonly parsed: ParsedPptx }
+  | { readonly kind: 'failed'; readonly data: Uint8Array<ArrayBuffer>; readonly error: unknown }
 
 /**
  * Turn a parse failure into the sentence the reader needs.
@@ -216,21 +216,19 @@ export function PptxBody(props: PptxBodyProps): ReactNode {
     let disposed = false
     let parsed: ParsedPptx | undefined
     setLoad(undefined)
-    void (async () => {
-      const bytes = new Uint8Array(await data.arrayBuffer())
-      if (disposed || tab.signal.aborted) return
-      try {
-        const result = await parsePptx(bytes, labels)
+    void parsePptx(data, labels).then(
+      (result) => {
         if (disposed) {
           result.dispose()
           return
         }
         parsed = result
         setLoad({ kind: 'ready', data, parsed: result })
-      } catch (error: unknown) {
+      },
+      (error: unknown) => {
         if (!disposed) setLoad({ kind: 'failed', data, error })
-      }
-    })()
+      },
+    )
     return () => {
       disposed = true
       parsed?.dispose()
@@ -327,8 +325,7 @@ export function PptxBody(props: PptxBodyProps): ReactNode {
     if (data === undefined || saving) return
     setSaving(true)
     try {
-      const source = new Uint8Array(await data.arrayBuffer())
-      const bytes = await buildEditedPackage(source, { texts: textEdits, notes: notesEdits })
+      const bytes = await buildEditedPackage(data, { texts: textEdits, notes: notesEdits })
       const url = URL.createObjectURL(new Blob([bytes.slice()], {
         type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       }))

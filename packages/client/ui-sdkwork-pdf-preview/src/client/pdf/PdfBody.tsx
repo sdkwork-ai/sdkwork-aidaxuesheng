@@ -46,8 +46,8 @@ export type PdfBodyProps =
 
 /** An opened document or the reason it could not be opened. */
 type LoadState =
-  | { readonly kind: 'ready'; readonly data: Blob; readonly document: PdfDocument }
-  | { readonly kind: 'failed'; readonly data: Blob; readonly error: unknown }
+  | { readonly kind: 'ready'; readonly data: Uint8Array<ArrayBuffer>; readonly document: PdfDocument }
+  | { readonly kind: 'failed'; readonly data: Uint8Array<ArrayBuffer>; readonly error: unknown }
 
 /**
  * Turn an open failure into the sentence the reader needs.
@@ -196,20 +196,18 @@ export function PdfBody(props: PdfBodyProps): ReactNode {
   useEffect(() => {
     if (data === undefined || tab.signal.aborted) return undefined
     let disposed = false
-    void (async () => {
-      const session = openPdf(new Uint8Array(await data.arrayBuffer()), tab.signal, (error) => {
-        if (!disposed) setLoad({ kind: 'failed', data, error })
-      }, { password: unlock })
-      setLoad(undefined)
-      void session.document.then(
-        (document) => { if (!disposed) setLoad({ kind: 'ready', data, document }) },
-        (error: unknown) => { if (!disposed) setLoad({ kind: 'failed', data, error }) },
-      )
-      return () => {
-        disposed = true
-        void session.dispose()
-      }
-    })()
+    const session = openPdf(data, tab.signal, (error) => {
+      if (!disposed) setLoad({ kind: 'failed', data, error })
+    }, { password: unlock })
+    setLoad(undefined)
+    void session.document.then(
+      (document) => { if (!disposed) setLoad({ kind: 'ready', data, document }) },
+      (error: unknown) => { if (!disposed) setLoad({ kind: 'failed', data, error }) },
+    )
+    return () => {
+      disposed = true
+      void session.dispose()
+    }
   }, [data, tab.signal, attempt, unlock])
 
   const document = load?.kind === 'ready' ? load.document : undefined

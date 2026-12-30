@@ -62,8 +62,8 @@ export type DocxBodyProps =
 
 /** A parsed document or the reason it could not be parsed. */
 type LoadState =
-  | { readonly kind: 'ready'; readonly data: Blob; readonly parsed: ParsedDocx }
-  | { readonly kind: 'failed'; readonly data: Blob; readonly error: unknown }
+  | { readonly kind: 'ready'; readonly data: Uint8Array<ArrayBuffer>; readonly parsed: ParsedDocx }
+  | { readonly kind: 'failed'; readonly data: Uint8Array<ArrayBuffer>; readonly error: unknown }
 
 /**
  * The measurement one block exposes to the splitter: a paragraph's lines or a
@@ -192,21 +192,19 @@ export function DocxBody(props: DocxBodyProps): ReactNode {
     setLoad(undefined)
     setPages(previous => previous.length === 0 ? previous : [])
     setMeasuring(true)
-    void (async () => {
-      const bytes = new Uint8Array(await data.arrayBuffer())
-      if (disposed || tab.signal.aborted) return
-      try {
-        const result = await parseDocx(bytes, labels)
+    void parseDocx(data, labels).then(
+      (result) => {
         if (disposed) {
           result.dispose()
           return
         }
         parsed = result
         setLoad({ kind: 'ready', data, parsed: result })
-      } catch (error: unknown) {
+      },
+      (error: unknown) => {
         if (!disposed) setLoad({ kind: 'failed', data, error })
-      }
-    })()
+      },
+    )
     return () => {
       disposed = true
       parsed?.dispose()

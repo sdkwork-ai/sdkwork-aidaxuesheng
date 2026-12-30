@@ -84,7 +84,7 @@ export function VideoPreviewBody(props: VideoPlayerProps): ReactNode {
 
 /** One decode attempt's outcome: what the bytes are, or that nothing identified them. */
 interface Load {
-  readonly data: Blob
+  readonly data: Uint8Array<ArrayBuffer>
   readonly info: VideoInfo | undefined
 }
 
@@ -191,23 +191,17 @@ export function VideoPlayer(props: VideoPlayerProps): ReactNode {
   // player rather than serving the previous file's duration and failure.
   useEffect(() => {
     if (data === undefined) return
-    const controller = new AbortController()
-    // The document owner delivers a Blob; only container inspection needs bytes.
-    void data.arrayBuffer().then((buffer) => {
-      if (controller.signal.aborted) return
-      setLoad({ data, info: inspectVideo(new Uint8Array(buffer), extensionOf(resourceAddress)) })
-      setFailed(undefined)
-      setDuration(0)
-      setPlaying(false)
-      // Both of these belong to the file that is being replaced. A drag that is
-      // still in progress when the tab moves on has no pointerup left to arrive,
-      // and a picture size measured from the previous element describes a file
-      // that is no longer on screen.
-      setScrubbing(false)
-      setMeasured(undefined)
-      setPosition(storedPosition.current)
-    })
-    return () => { controller.abort() }
+    setLoad({ data, info: inspectVideo(data, extensionOf(resourceAddress)) })
+    setFailed(undefined)
+    setDuration(0)
+    setPlaying(false)
+    // Both of these belong to the file that is being replaced. A drag that is
+    // still in progress when the tab moves on has no pointerup left to arrive,
+    // and a picture size measured from the previous element describes a file
+    // that is no longer on screen.
+    setScrubbing(false)
+    setMeasured(undefined)
+    setPosition(storedPosition.current)
   }, [data, resourceAddress, retryToken])
 
   /** The stage is also the scrollport the document owner restores between mounts. */

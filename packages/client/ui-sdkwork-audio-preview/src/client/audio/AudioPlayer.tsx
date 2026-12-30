@@ -146,7 +146,6 @@ export function AudioPlayer(props: AudioPlayerProps): ReactNode {
   const source = props.content.kind === 'bytes' ? props.content.data : undefined
   const data = useBlobBytes(source)
   const { t, actions, scrollportRef, resourceAddress } = props
-  const [bytes, setBytes] = useState<Uint8Array<ArrayBuffer> | undefined>()
   const [info, setInfo] = useState<AudioInfo | undefined>()
   const [inspected, setInspected] = useState(false)
   const [peaks, setPeaks] = useState<Float32Array | undefined>()
@@ -163,27 +162,19 @@ export function AudioPlayer(props: AudioPlayerProps): ReactNode {
   useEffect(() => {
     setInspected(false)
     setInfo(undefined)
-    setBytes(undefined)
     setFailed(undefined)
     if (data === undefined) return
-    const controller = new AbortController()
-    void data.arrayBuffer().then((buffer) => {
-      if (controller.signal.aborted) return
-      const loaded = new Uint8Array(buffer)
-      setBytes(loaded)
-      setInfo(inspectAudio(loaded, extensionOf(resourceAddress)))
-      setInspected(true)
-    })
-    return () => { controller.abort() }
+    setInfo(inspectAudio(data, extensionOf(resourceAddress)))
+    setInspected(true)
   }, [data, resourceAddress])
 
   // The bytes are handed over as they are: constructing the Blob already copies
   // them once, and a second copy of a large file is heap this preview does not need.
   const url = useMemo(
-    () => (bytes === undefined || info === undefined || info.container.mime === ''
+    () => (data === undefined || info === undefined || info.container.mime === ''
       ? undefined
-      : URL.createObjectURL(new Blob([blobPart(bytes)], { type: info.container.mime }))),
-    [bytes, info],
+      : URL.createObjectURL(new Blob([blobPart(data)], { type: info.container.mime }))),
+    [data, info],
   )
   const picture = info?.tags.picture
   const coverUrl = useMemo(
@@ -204,13 +195,13 @@ export function AudioPlayer(props: AudioPlayerProps): ReactNode {
   // the picture of the sound, never the player.
   useEffect(() => {
     setPeaks(undefined)
-    if (bytes === undefined || info === undefined || !shouldAttemptPlayback(info)) return
+    if (data === undefined || info === undefined || !shouldAttemptPlayback(info)) return
     const controller = new AbortController()
-    void decodeAudioPeaks(bytes, WAVEFORM_BINS, controller.signal).then((found) => {
+    void decodeAudioPeaks(data, WAVEFORM_BINS, controller.signal).then((found) => {
       if (!controller.signal.aborted && found !== undefined) setPeaks(found)
     })
     return () => { controller.abort() }
-  }, [bytes, info])
+  }, [data, info])
 
   /** Draw the waveform and the playhead, and redraw when the box it fills changes. */
   useEffect(() => {
