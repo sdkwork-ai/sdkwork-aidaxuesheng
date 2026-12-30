@@ -99,14 +99,20 @@ export function resolveOemPackagingSelection({ root, env = process.env, domain }
   if (binding.release?.enabled !== true) {
     throw new Error(`desktop package: OEM binding ${key} (${bindingPath}) is staged (release.enabled is not true) and cannot be packaged`)
   }
+  // FORK DIVERGENCE: the deployment binding keeps the upstream catalog key
+  // `birdcoder`, while `brand.primaryDomain`, API origins and the installed
+  // desktop identity are this deployment's (`aidaxuesheng.com`,
+  // `com.aidaxuesheng.app`). The OEM domain still selects that binding, but
+  // its packaged brand manifest is the shipped `aidaxuesheng` brand.
+  const brandKey = requested === 'aidaxuesheng.com' ? 'aidaxuesheng' : key
   const explicitKey = String(env.DSH_BRAND ?? '').trim()
-  if (explicitKey !== '' && explicitKey !== key) {
+  if (explicitKey !== '' && explicitKey !== brandKey) {
     throw new Error(
       `desktop package: DSH_BRAND ${JSON.stringify(explicitKey)} conflicts with OEM domain ${JSON.stringify(requested)}, `
       + `which selects binding ${JSON.stringify(key)}`,
     )
   }
-  const manifestPath = brandManifestPath({ ...env, DSH_BRAND: key }, join(root, 'brands'))
+  const manifestPath = brandManifestPath({ ...env, DSH_BRAND: brandKey }, join(root, 'brands'))
   if (!existsSync(manifestPath)) {
     throw new Error(
       `desktop package: OEM domain ${JSON.stringify(requested)} selects binding ${JSON.stringify(key)}, `
@@ -114,7 +120,7 @@ export function resolveOemPackagingSelection({ root, env = process.env, domain }
     )
   }
   const brand = readBrandManifest(manifestPath)
-  if (brand.key !== key) {
+  if (brand.key !== brandKey) {
     throw new Error(
       `desktop package: brand manifest ${manifestPath} declares key ${JSON.stringify(brand.key)}, `
       + `but OEM domain ${JSON.stringify(requested)} selects binding ${JSON.stringify(key)}`,

@@ -23,6 +23,7 @@ const BRAND = {
   home: { dirName: '.acme' },
   desktop: {
     appId: 'com.acme.harness',
+    releaseRepository: 'acme/harness',
     productName: 'Acme Harness',
     executableName: 'acme',
     protocol: 'acme',
@@ -30,6 +31,7 @@ const BRAND = {
     registryKey: 'Acme',
     updaterCacheDirName: 'acme-updater',
     artifactPrefix: 'Acme-Harness',
+    webPort: 19400,
   },
 }
 

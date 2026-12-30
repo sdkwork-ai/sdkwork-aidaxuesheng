@@ -121,6 +121,36 @@ describe('buildOpenMausBotPayload', () => {
     expect(calls).toEqual(['pnpm run build', 'pnpm run build:server'])
   })
 
+  it('selects TypeScript 6 when the checkout pins TypeScript 7', () => {
+    const calls: string[] = []
+    const checkout = checkoutRoot(
+      [
+        'package.json',
+        join('dist', 'index.html'),
+        join('dist-server', 'desktop-entry.mjs'),
+        join('node_modules', 'typescript', 'package.json'),
+      ],
+      {
+        'package.json': JSON.stringify({ name: 'openmausbot', version: '0.1.226' }),
+        [join('node_modules', 'typescript', 'package.json')]: JSON.stringify({ version: '7.0.2' }),
+      },
+    )
+    buildOpenMausBotPayload({
+      DSH_DESKTOP_TARGET_PLATFORM: 'win32',
+      DSH_DESKTOP_TARGET_ARCH: 'x64',
+      DSH_DESKTOP_OPENMAUSBOT_CHECKOUT: checkout,
+    }, {
+      installed: () => true,
+      run: (command) => { calls.push(command.join(' ')) },
+      commit: () => 'abc123',
+    })
+    expect(calls).toEqual([
+      'pnpm add --ignore-workspace -D --save-exact typescript@6.0.3 --ignore-scripts --no-frozen-lockfile',
+      'pnpm run build',
+      'pnpm run build:server',
+    ])
+  })
+
   it('carries nothing when the build turns the payload off', () => {
     expect(buildOpenMausBotPayload({
       DSH_DESKTOP_OPENMAUSBOT_BUILD: '0',
