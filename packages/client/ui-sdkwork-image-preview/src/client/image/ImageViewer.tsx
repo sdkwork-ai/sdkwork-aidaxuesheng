@@ -43,8 +43,8 @@ export type ImageViewerProps =
 
 /** A loaded image or the reason it could not be loaded. */
 type LoadState =
-  | { readonly kind: 'ready'; readonly data: Uint8Array<ArrayBuffer>; readonly image: LoadedImage }
-  | { readonly kind: 'failed'; readonly data: Uint8Array<ArrayBuffer>; readonly error: unknown }
+  | { readonly kind: 'ready'; readonly data: Blob; readonly image: LoadedImage }
+  | { readonly kind: 'failed'; readonly data: Blob; readonly error: unknown }
 
 /** What the reader is shown when the image cannot be drawn. */
 interface FailureNotice {
@@ -147,19 +147,21 @@ export function ImageViewer(props: ImageViewerProps): ReactNode {
     let disposed = false
     let loaded: LoadedImage | undefined
     setLoad(undefined)
-    void loadImage(data, extension, tab.signal).then(
-      (image) => {
+    void (async () => {
+      const bytes = new Uint8Array(await data.arrayBuffer())
+      if (disposed || tab.signal.aborted) return
+      try {
+        const image = await loadImage(bytes, extension, tab.signal)
         if (disposed) {
           URL.revokeObjectURL(image.url)
           return
         }
         loaded = image
         setLoad({ kind: 'ready', data, image })
-      },
-      (error: unknown) => {
+      } catch (error: unknown) {
         if (!disposed) setLoad({ kind: 'failed', data, error })
-      },
-    )
+      }
+    })()
     return () => {
       disposed = true
       if (loaded !== undefined) URL.revokeObjectURL(loaded.url)
