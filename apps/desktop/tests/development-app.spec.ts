@@ -47,7 +47,8 @@ function developmentBundle() {
   onTestFinished(() => { patch.mockRestore() })
   const prepare = (arch: string) => prepareDevelopmentApp({
     electron: join(source, 'Contents', 'MacOS', 'Electron'), arch, appRoot: root, directory: root,
-    home: root, userData: join(root, 'user-data'), mainPort: 9229, rendererPort: 9222, hostPort: 9230, openDevtools: '0',
+    home: root, dshDir: join(root, 'dsh'), webDist: join(root, 'web-dist'), userData: join(root, 'user-data'),
+    webPort: '9231', mainPort: 9229, rendererPort: 9222, hostPort: 9230, openDevtools: '0',
   })
   return { bundle, prepare, patch, sign }
 }

@@ -223,6 +223,30 @@ function cuaRuntimeFor(checkout: string): string | undefined {
 }
 
 /**
+ * Select the TypeScript 6.x compiler already carried by the OpenMausBot lockfile
+ * when the checkout's installed compiler is 7.x.
+ *
+ * FORK DIVERGENCE: upstream OpenMausBot `main` pins `typescript@7.0.2`, whose
+ * stricter DOM `BodyInit` typings reject `Uint8Array<ArrayBufferLike>` and
+ * `Buffer<ArrayBufferLike>` values in ~20 server/companion call sites. Its own
+ * `pnpm-lock.yaml` already carries `typescript@6.0.3`, which typechecks the same
+ * sources cleanly. Downgrading only this throwaway checkout keeps Bot mode in
+ * the Desktop package without patching the pinned git submodule.
+ * @param checkout - the installed application checkout.
+ * @param tools - command runner, injectable for tests.
+ */
+function ensureCompatibleTypeScript(checkout: string, tools: OpenMausBotBuildTools): void {
+  const manifest = join(checkout, 'node_modules', 'typescript', 'package.json')
+  if (!existsSync(manifest)) return
+  const installed = JSON.parse(readFileSync(manifest, 'utf8')) as { version?: unknown }
+  if (typeof installed.version !== 'string' || !installed.version.startsWith('7.')) return
+  tools.run([
+    'pnpm', 'add', '--ignore-workspace', '-D', '--save-exact',
+    'typescript@6.0.3', '--ignore-scripts', '--no-frozen-lockfile',
+  ], checkout)
+}
+
+/**
  * Build and assemble the payload from the pinned checkout.
  * @param environment - packaging environment carrying the overrides above.
  * @param tools - command runner, injectable for tests.
@@ -252,6 +276,7 @@ export function buildOpenMausBotPayload(
     // here instead of editing the upstream submodule's workspace settings.
     tools.run(['pnpm', 'install', '--frozen-lockfile', '--allow-build', 'core-js', '--allow-build', 'workerd'], checkout)
   }
+  ensureCompatibleTypeScript(checkout, tools)
   console.log(`build-openmausbot-payload: building ${checkout}`)
   tools.run(['pnpm', 'run', 'build'], checkout)
   tools.run(['pnpm', 'run', 'build:server'], checkout)

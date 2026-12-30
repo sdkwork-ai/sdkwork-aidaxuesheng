@@ -1,6 +1,5 @@
 import type { SettingsPathOp } from '@deepseek-ai/dsh-settings'
 import { describe, expect, it, vi } from 'vitest'
-import type { SettingsPathOp } from '@deepseek-ai/dsh-settings'
 import { createExpertLibrary, type AgencySettings } from '../src/expert-library.ts'
 import type { ExpertSummary } from '../src/expert-contract.ts'
 import { renderLocalExpertPrompt } from '../src/expert-prompt-template.ts'

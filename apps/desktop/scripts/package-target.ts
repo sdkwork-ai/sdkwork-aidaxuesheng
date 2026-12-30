@@ -32,6 +32,11 @@ import { withMacOSNotarizationProxy } from './macos-notarization-proxy.ts'
 import { resolveMacOSBundleDirectory } from './desktop-application-identity.mjs'
 import { resolveBrand } from './brand-manifest.mjs'
 import { resolveBrandApplicationId } from './brand-application-id.mjs'
+import {
+  oemHostingEnabled,
+  prepareOemBuildContext,
+  resolveOemPackagingSelection,
+} from './oem-packaging-context.mjs'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
 const REPOSITORY_ROOT = resolve(APP_ROOT, '..', '..')
@@ -459,6 +464,17 @@ export function selectDesktopPackagingEnvironment(
 async function main(): Promise<void> {
   const invocation = parseDesktopPackageInvocation(process.argv.slice(2))
   const { target } = invocation
+  const requestedOemDomain = invocation.oemDomain ?? process.env.SDKWORK_OEM_DOMAIN?.trim()
+  let oemSelection: ReturnType<typeof resolveOemPackagingSelection> | undefined
+  if (oemHostingEnabled(REPOSITORY_ROOT)) {
+    oemSelection = resolveOemPackagingSelection({
+      root: REPOSITORY_ROOT,
+      env: process.env,
+      domain: requestedOemDomain ?? '',
+    })
+  } else if (requestedOemDomain !== undefined && requestedOemDomain !== '') {
+    throw new Error('desktop package: --oem-domain requires etc/oem/oem.catalog.json; this repository hosts no OEM bindings')
+  }
   if (invocation.skipNotarization) {
     process.stdout.write('desktop package: skipping notarization and stapling; internal debugging only, not qualified for distribution or update publishing\n')
   }
@@ -515,6 +531,11 @@ async function main(): Promise<void> {
   process.env.DSH_DESKTOP_PACKAGING_RUN_DIR = run.directory
   let success = false
   try {
+    if (oemSelection !== undefined) {
+      await packagingStep(run.directory, 'oem-build-context', async () => {
+        prepareOemBuildContext({ root: REPOSITORY_ROOT, domain: oemSelection.domain })
+      }, secrets)
+    }
     if (configured !== undefined) {
       await packagingStep(run.directory, 'configuration', async () => { validateDesktopPackageEnvironment(configured, target as { platform: 'darwin' | 'win32'; arch: string }, invocation) }, secrets)
       await packagingStep(run.directory, 'toolchain', () => requireDesktopToolchain(target.platform as 'darwin' | 'win32', environment, { installerToolchain: invocation.directory !== true }), secrets)
