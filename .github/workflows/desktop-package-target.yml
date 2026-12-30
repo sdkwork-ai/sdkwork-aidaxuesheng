@@ -102,6 +102,9 @@ env:
   # desktop artifact built from another id ships a bootstrap token IAM
   # suppresses, and only the desktop surfaces would fail to log in.
   SDKWORK_DEPLOY_APPLICATION_ID: app_01a18b4f-6f61-7ff1-b86c-75b54995883f
+  # The preflight gates read the explicit OEM primary domain passed by the
+  # caller; repository variables are not injected as process env automatically.
+  SDKWORK_OEM_DOMAIN: ${{ inputs.oem_domain }}
   # The installed application identity is the selected brand's `desktop.appId`
   # from `brands/<key>.json`; this lane packages the shipped brand (aidaxuesheng)
   # because it sets no DSH_BRAND. Do not pin DSH_DESKTOP_APP_ID here: a lane
