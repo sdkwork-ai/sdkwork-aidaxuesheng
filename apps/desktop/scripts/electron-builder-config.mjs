@@ -375,7 +375,7 @@ export function createElectronBuilderConfig(
   const buildVersion = resolveDesktopBuildVersion(env, productVersion)
   const packaged = resolveDesktopBuildCommit(env)
   // FORK DIVERGENCE (upstream relies on `installer.nsh`'s own fallback, which
-  // spells the win-x64 target directory): `beforeBuild` below compiles the
+  // spells the win-x64 target directory): `prepareWindowsInstallerResources` below compiles the
   // installer's native helper into `join(buildPaths.root, 'installer-ui')`, one
   // directory per release target, but `installer.nsh` resolves its
   // `INSTALLER_BUILD_DIR` fallback from `${__FILEDIR__}` — the repo-owned
@@ -385,6 +385,38 @@ export function createElectronBuilderConfig(
   // window-frame.dll -> no files found`. Hand NSIS the resolved per-target path
   // instead of letting it guess, exactly as `test-windows-installer.mjs` does.
   const nsisInclude = packagesWindows ? writeWindowsInstallerInclude(buildPaths.root) : undefined
+  // FORK DIVERGENCE: electron-builder 26.17.0 invokes `beforeBuild` only from
+  // `installAppDependencies`, which returns early when `npmRebuild: false`
+  // (upstream's fix for workspace junction walks). The Windows NSIS installer
+  // still needs the bitmaps, localized `strings.nsh`, product-name header and
+  // native `window-frame.dll` in `installer-ui`, so prepare them from
+  // `beforePack` too — that hook always runs before target creation. The guard
+  // keeps the legacy `beforeBuild` test path from running PowerShell twice.
+  let windowsInstallerUiPrepared = false
+  const prepareWindowsInstallerResources = async () => {
+    if (resolvedPlatform !== 'win32' || windowsInstallerUiPrepared) return true
+    windowsInstallerUiPrepared = true
+    await promisify(execFile)('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+      fileURLToPath(new URL('./prepare-windows-installer.ps1', import.meta.url)),
+      '-OutputDirectory', join(buildPaths.root, 'installer-ui')], {
+      env: scrubWindowsSigningEnvironment(env), windowsHide: true,
+    })
+    await writeFile(join(buildPaths.root, 'installer-ui', 'strings.nsh'),
+      renderInstallerStrings(readInstallerLocales(), installedNameForLocale), 'utf8')
+    // The native helper draws the restart banner title and the report headers,
+    // so its product name is generation-time copy as well; the checked-in
+    // `installer-product-name.h` includes this file and falls back when absent.
+    await writeFile(
+      join(buildPaths.root, 'installer-ui', PRODUCT_HEADER_FILENAME),
+      renderInstallerProductHeader(installedDisplayName),
+      'utf8',
+    )
+    if (windowsSigner !== undefined) {
+      await windowsSigner({ path: join(buildPaths.root, 'installer-ui', 'window-frame.dll'), hash: 'sha256', isNest: false })
+    }
+    // A falsy result tells electron-builder to omit its production node_modules collection.
+    return true
+  }
   return {
     appId,
     // FORK DIVERGENCE (AGENTS.md, "Desktop application identity"): upstream
@@ -473,29 +505,7 @@ export function createElectronBuilderConfig(
     npmRebuild: false,
     electronDist: buildPaths.electron,
     electronFuses: { runAsNode: true },
-    beforeBuild: async () => {
-      if (resolvedPlatform !== 'win32') return true
-      await promisify(execFile)('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
-        fileURLToPath(new URL('./prepare-windows-installer.ps1', import.meta.url)),
-        '-OutputDirectory', join(buildPaths.root, 'installer-ui')], {
-        env: scrubWindowsSigningEnvironment(env), windowsHide: true,
-      })
-      await writeFile(join(buildPaths.root, 'installer-ui', 'strings.nsh'),
-        renderInstallerStrings(readInstallerLocales(), installedNameForLocale), 'utf8')
-      // The native helper draws the restart banner title and the report headers,
-      // so its product name is generation-time copy as well; the checked-in
-      // `installer-product-name.h` includes this file and falls back when absent.
-      await writeFile(
-        join(buildPaths.root, 'installer-ui', PRODUCT_HEADER_FILENAME),
-        renderInstallerProductHeader(installedDisplayName),
-        'utf8',
-      )
-      if (windowsSigner !== undefined) {
-        await windowsSigner({ path: join(buildPaths.root, 'installer-ui', 'window-frame.dll'), hash: 'sha256', isNest: false })
-      }
-      // A falsy result tells electron-builder to omit its production node_modules collection.
-      return true
-    },
+    beforeBuild: prepareWindowsInstallerResources,
     files: [
       // FORK DIVERGENCE: upstream lists every preload entry by name; the fork
       // ships `lib/*.js` and `lib/*.cjs` instead so a new preload never needs a
@@ -586,6 +596,7 @@ export function createElectronBuilderConfig(
       writeUpdateInfo: true,
     },
     beforePack: async context => {
+      if (packagesWindows) await prepareWindowsInstallerResources()
       await verifySharedTextureAddons(fileURLToPath(new URL('..', import.meta.url)), { platform: resolvedPlatform, arch: resolvedArch })
       const office = await officePackageDirectories(buildPaths.dsh, { platform: resolvedPlatform, arch: resolvedArch })
       const patterns = office.map(directory => `**/${relative(buildPaths.dsh, directory).split(sep).join('/')}/**/*`)
