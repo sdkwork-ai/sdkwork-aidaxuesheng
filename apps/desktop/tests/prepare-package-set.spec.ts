@@ -84,6 +84,19 @@ describe('desktop package-set selection', () => {
     ])
   })
 
+  it('leaves sibling relative-path workspace packages to registry resolution', () => {
+    const available = new Map<string, PackedDesktopPackage>([
+      ['@deepseek-ai/dsh', packed('@deepseek-ai/dsh', {
+        dependencies: { '@sdkwork/cloudrouter-app-sdk': '^0.1.5' },
+      })],
+      ['@deepseek-ai/dsh-desktop-host', packed('@deepseek-ai/dsh-desktop-host')],
+    ])
+    expect(selectDesktopPackageClosure(available, { platform: 'linux', arch: 'x64' })
+      .map(entry => entry.manifest.name)).toEqual([
+      '@deepseek-ai/dsh', '@deepseek-ai/dsh-desktop-host',
+    ])
+  })
+
   it('requires both Desktop Host and public CLI entries', () => {
     const files = [
       'package/lib/index.js',

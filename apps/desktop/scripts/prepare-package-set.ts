@@ -72,7 +72,14 @@ export function selectDesktopPackageClosure(
   target: ReturnType<typeof desktopTargetPlatform>,
 ): PackedDesktopPackage[] {
   const workspace = yaml.load(readFileSync(join(REPOSITORY_ROOT, 'pnpm-workspace.yaml'), 'utf8')) as { packages: string[] }
-  const workspaceNames = new Set(globSync(workspace.packages.map(pattern => `${pattern}/package.json`), { cwd: REPOSITORY_ROOT })
+  // FORK DIVERGENCE: sibling `../sdkwork-*` workspace rows join the local
+  // development workspace for relative-path resolution, but their packages are
+  // never in the packed Desktop release closure. `pnpm pack` rewrites their
+  // `workspace:` ranges to published versions, which the Desktop runtime
+  // installer resolves from the npm registry. Only this repository's own
+  // workspace members are required to be packed.
+  const localPatterns = workspace.packages.filter(pattern => !pattern.startsWith('../'))
+  const workspaceNames = new Set(globSync(localPatterns.map(pattern => `${pattern}/package.json`), { cwd: REPOSITORY_ROOT })
     .map(path => (JSON.parse(readFileSync(join(REPOSITORY_ROOT, path), 'utf8')) as { name: string }).name))
   const selected = new Map<string, PackedDesktopPackage>()
   const visit = (name: string): void => {
