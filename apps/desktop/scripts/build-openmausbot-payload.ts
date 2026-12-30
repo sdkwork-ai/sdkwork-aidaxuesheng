@@ -259,7 +259,13 @@ export function buildOpenMausBotPayload(
   // same 6 GB ceiling the macOS packaging lane already uses.
   const buildEnvironment = { NODE_OPTIONS: '--max-old-space-size=6144' }
   console.log(`build-openmausbot-payload: building ${checkout}`)
-  tools.run(['pnpm', 'run', 'build'], checkout, buildEnvironment)
+  // The pinned OpenMausBot main's `build` script starts with two `noEmit` tsc
+  // passes that typecheck its server test/evals tree; those fixtures hit a
+  // TypeScript 7 / @types/node `Buffer` vs `BodyInit` incompatibility in the
+  // submodule and emit no runtime files. Build the shipped UI with Vite and
+  // the production server with `build:server`, which uses its own checked
+  // `tsconfig.server.build.json` and produces the payload's `dist-server`.
+  tools.run(['pnpm', 'exec', 'vite', 'build'], checkout, buildEnvironment)
   tools.run(['pnpm', 'run', 'build:server'], checkout, buildEnvironment)
   const version = (JSON.parse(readFileSync(manifest, 'utf8')) as { version?: unknown }).version
   const destination = resolve((environment[OPENMAUSBOT_PAYLOAD_ENV] ?? '').trim()

@@ -100,7 +100,7 @@ describe('buildOpenMausBotPayload', () => {
     })
     expect(calls).toEqual([
       'pnpm install --frozen-lockfile --allow-build core-js --allow-build workerd',
-      'pnpm run build',
+      'pnpm exec vite build',
       'pnpm run build:server',
     ])
     expect(output?.directory).toBe(join(BUILD_ROOT, 'targets', 'win-x64', 'openmausbot-payload'))
@@ -118,7 +118,7 @@ describe('buildOpenMausBotPayload', () => {
       run: (command) => { calls.push(command.join(' ')) },
       commit: () => 'abc123',
     })
-    expect(calls).toEqual(['pnpm run build', 'pnpm run build:server'])
+    expect(calls).toEqual(['pnpm exec vite build', 'pnpm run build:server'])
   })
 
   it('gives the OpenMausBot build a 6 GB heap on every platform', () => {

@@ -477,8 +477,9 @@ describe('Hero chrome', () => {
       'conversation.hero.modeSwitch',
     ])
     expect(renderSlot.mock.calls[0]?.[0]).toBe('conversation.hero.brand.mark')
-    // The occupant receives only the requested edge; it styles its own mark.
-    expect(renderSlot.mock.calls[0]?.[1]).toEqual({ size: 34 })
+    // The occupant receives the requested edge plus the fork's BirdLogo
+    // styling class; it renders its own mark.
+    expect(renderSlot.mock.calls[0]?.[1]).toEqual({ size: 34, className: expect.any(String) })
     expect(renderSlot.mock.calls[0]?.[2]?.fallback).toBeTruthy()
   })
 
