@@ -1026,11 +1026,49 @@ async function main() {
   } else {
     sourceSha = runGit(['rev-parse', sourceRef]).trim()
   }
+  let baseRun
   if (keepTag) {
     // Repackage from pushed main while leaving the version tag pinned at its
     // existing commit; the workflow publishes the replacement assets to the
-    // same versioned release without moving the tag.
+    // same versioned release without moving the tag. A full main dispatch runs
+    // every desktop/container lane on the current commit (no stale green lanes
+    // from an older tag run); if any lane fails, the repair path below only
+    // rebuilds those failed lanes.
     log('keep-tag: leaving the existing tag in place; repackaging from pushed main to replace release assets')
+    const mainDispatches = () => listWorkflowRuns(repo, RELEASE_WORKFLOW)
+      .filter(run => isDispatchRun(run) && run.event === 'workflow_dispatch')
+      .filter(run => pickPackagingBaseRun([run]) !== undefined)
+      .sort((left, right) => right.id - left.id)
+    const activeMain = mainDispatches().find(run => ['queued', 'in_progress', 'waiting', 'pending', 'requested'].includes(run.status))
+    const greenMain = mainDispatches().find(run => run.status === 'completed' && run.conclusion === 'success')
+    if (activeMain !== undefined) {
+      log(`keep-tag: waiting for in-progress main repackage ${activeMain.id}`)
+      baseRun = await watchRun(repo, activeMain.id, pollSeconds, timeoutMinutes, 'main repackage')
+    } else if (greenMain !== undefined) {
+      log(`keep-tag: reusing successful main repackage ${greenMain.id}`)
+      baseRun = getRun(repo, greenMain.id)
+    } else {
+      const beforeIds = new Set(listWorkflowRuns(repo, RELEASE_WORKFLOW).map(run => run.id))
+      dispatchWorkflow(repo, RELEASE_WORKFLOW, dispatchRef, {
+        version,
+        'release-tag': tag,
+        oem_domain: oemDomain,
+        publish: 'true',
+      }, values['dry-run'] === true)
+      if (values['dry-run'] === true) return
+      const created = await waitForNewRun(
+        repo,
+        RELEASE_WORKFLOW,
+        isDispatchRun,
+        beforeIds,
+        'main repackage',
+      )
+      baseRun = await watchRun(repo, created.id, pollSeconds, timeoutMinutes, 'main repackage')
+    }
+    if (baseRun.conclusion === 'success') {
+      assertPublishedRelease(repo, tag, version, keepReleases, expectedSection, baseRun.created_at)
+      return
+    }
   } else if (values['repair-only'] === true) {
     // The tag is already on origin at the prior packaging commit; moving it
     // would trigger a fresh full tag run and repackage every successful lane.
@@ -1045,8 +1083,7 @@ async function main() {
     .sort((left, right) => right.id - left.id)
 
   let tagRuns = allTagRuns()
-  let baseRun
-  if (tagRuns.length === 0) {
+  if (baseRun === undefined && tagRuns.length === 0) {
     const beforeIds = new Set(listWorkflowRuns(repo, RELEASE_WORKFLOW).map(run => run.id))
     // A fresh tag push already started a `push` run; give it a short window to
     // appear before falling back to workflow_dispatch with the explicit OEM.
@@ -1077,7 +1114,7 @@ async function main() {
       )
       baseRun = await watchRun(repo, created.id, pollSeconds, timeoutMinutes, 'release')
     }
-  } else {
+  } else if (baseRun === undefined) {
     const active = tagRuns.find(run => !['completed'].includes(run.status))
     if (active !== undefined) {
       log(`waiting for in-progress tag run ${active.id}`)
