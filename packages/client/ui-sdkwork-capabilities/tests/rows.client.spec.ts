@@ -102,6 +102,11 @@ interface Harness {
   }
   readonly addFiles: ReturnType<typeof vi.fn>
   readonly openFilePicker: ReturnType<typeof vi.fn>
+  readonly experts: {
+    createExpert: ReturnType<typeof vi.fn>
+    openMarket: ReturnType<typeof vi.fn>
+    openMine: ReturnType<typeof vi.fn>
+  }
 }
 
 /**
@@ -146,6 +151,7 @@ function harness(
   const experts = { createExpert: vi.fn(), openMarket: vi.fn(), openMine: vi.fn() }
   const addFiles = vi.fn((_sessionId: SessionId, _files: readonly File[]): string | null => null)
   const openFilePicker = vi.fn()
+  const experts = { createExpert: vi.fn(), openMarket: vi.fn(), openMine: vi.fn() }
   const deps: CapabilityRowDeps = {
     t,
     available: () => true,
@@ -248,6 +254,7 @@ describe('expert row', () => {
       empty: '没有可用的专家入口',
       noResults: '没有匹配项',
     })
+    expect(popup.keepOpen).toBeUndefined()
   })
 
   it('hands each pick to the Experts center without touching the draft', async () => {
@@ -264,11 +271,24 @@ describe('expert row', () => {
     expect(appendDraft).not.toHaveBeenCalled()
   })
 
-  it('reports a localized refusal when the Experts center is absent', () => {
+  it('reports a localized refusal when the Experts center is absent or the choice is unknown', async () => {
     const { deps } = harness({ experts: () => undefined })
     const popup = popupOf(createCapabilityRows(deps)[0])
     expect(() => popup.onSelect({ id: 'mine', label: '我的专家' }, session))
       .toThrow('专家中心暂不可用，请稍后重试')
+
+    const services = harness()
+    const known = popupOf(createCapabilityRows(services.deps)[0])
+    expect(() => known.onSelect({ id: 'removed', label: 'Removed' }, session))
+      .toThrow('专家中心暂不可用，请稍后重试')
+    expect(services.experts.createExpert).not.toHaveBeenCalled()
+    expect(services.experts.openMarket).not.toHaveBeenCalled()
+    expect(services.experts.openMine).not.toHaveBeenCalled()
+  })
+
+  it('stays available when the Experts center has not mounted yet', () => {
+    const { deps } = harness({ experts: () => undefined })
+    expect(createCapabilityRows(deps)[0]?.available(session)).toBe(true)
   })
 })
 
@@ -372,6 +392,13 @@ describe('knowledge row', () => {
       },
     ])
     expect(catalog.list).toHaveBeenCalledWith(controller.signal)
+    expect(popup.keepOpen).toBe(true)
+    expect(popup.searchLabels?.()).toEqual({
+      placeholder: '搜索知识库…',
+      empty: '没有可用的知识库',
+      noResults: '没有匹配项',
+      hint: '可多选；点击行切换，按 Esc 或点击外部完成',
+    })
   })
 
   it('fails the popup and the pick when the catalog disappeared after the menu opened', async () => {
@@ -471,6 +498,7 @@ describe('knowledge row', () => {
     const cases: { failure: unknown; message: string }[] = [
       { failure: Object.assign(new Error('tenant'), { code: 'runtime.tenantMissing' }), message: '请先登录 SDKWork 后再选择知识库' },
       { failure: Object.assign(new Error('expired'), { code: 'http.unauthorized' }), message: '登录已失效，请重新登录 SDKWork 后重试' },
+      { failure: Object.assign(new Error('denied'), { code: 'http.forbidden', httpStatus: 403 }), message: '没有权限访问该知识库，请切换账号或联系管理员后重试' },
       { failure: Object.assign(new Error('offline'), { code: 'network.offline' }), message: '网络不可用，请检查网络连接后重试' },
       { failure: Object.assign(new Error('down'), { code: 'api.unavailable' }), message: 'SDKWork 知识库服务暂不可用，请稍后重试' },
       { failure: { response: { status: 503 } }, message: 'SDKWork 知识库服务暂不可用，请稍后重试' },

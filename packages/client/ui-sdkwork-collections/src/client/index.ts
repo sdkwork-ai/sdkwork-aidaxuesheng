@@ -56,7 +56,7 @@ const NS = 'collections'
 
 /** Services required by the Collections plugin. */
 export const inject = [
-  'slots', 'locale', 'env', 'iam', 'layout', 'sdkworkTokenManager',
+  'slots', 'locale', 'env', 'layout', 'sdkworkTokenManager',
   'sessions', 'workspaces', 'uiWorkspace',
 ]
 
@@ -67,12 +67,13 @@ export const inject = [
  * message is what tells a maintainer whether the route is missing, the
  * credential expired or the network is down.
  * @param cause - the rejection a call produced.
+ * @param fallback - localized text used when the rejection carries no message.
  * @returns the most specific text available.
  */
-function diagnosticText(cause: unknown): string {
+function diagnosticText(cause: unknown, fallback: string): string {
   if (cause instanceof Error && cause.message !== '') return cause.message
   if (typeof cause === 'string' && cause !== '') return cause
-  return 'unknown error'
+  return fallback
 }
 
 /**
@@ -85,14 +86,7 @@ export function apply(ctx: ClientContext): void {
   const port: CollectionsPort = new RemoteCollectionsPort(
     {
       apiBaseUrl: () => ctx.env.apiBaseUrl(),
-      accessToken: () => ctx.env.accessToken(),
       subscribe: (listener: () => void) => ctx.env.subscribe(listener),
-    },
-    {
-      controller: {
-        getState: () => ctx.iam.controller.getState(),
-        subscribe: (listener: () => void) => ctx.iam.controller.subscribe(listener),
-      },
     },
     ctx.sdkworkTokenManager,
   )
@@ -157,7 +151,7 @@ export function apply(ctx: ClientContext): void {
         // control's own tooltip keeps naming the action it performs.
         store.actions.notify({
           kind: 'error',
-          text: `${t('noticeSaveFailed')} — ${diagnosticText(cause)}`,
+          text: `${t('noticeSaveFailed')} — ${diagnosticText(cause, t('noticeUnknownError'))}`,
         })
         throw cause
       }

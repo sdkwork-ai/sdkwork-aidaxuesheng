@@ -28,10 +28,16 @@ import { knowledgeSelectionService } from '@sdkwork/knowledgebase-pc-knowledge'
 import type {
   KnowledgebaseHostAdapter,
   KnowledgebaseHostIam,
+  KnowledgebaseHostSession,
   KnowledgebaseHostTheme,
 } from './knowledgebaseHost.ts'
 import { configureKnowledgebaseHost } from './knowledgebaseHost.ts'
-import { createKnowledgeBaseCatalog, type KnowledgeBaseCatalog } from './knowledgeCatalog.ts'
+import {
+  createKnowledgeBaseCatalog,
+  listKnowledgeBaseRecords,
+  type KnowledgeBaseCatalog,
+  type KnowledgeBaseRecord,
+} from './knowledgeCatalog.ts'
 import { runKnowledgeConversation } from './knowledgeConversation.ts'
 import { createKnowledgeRagSelectionStore } from './knowledgeRagSelection.ts'
 import { KnowledgeRagChip, type KnowledgeRagChipInjected } from './KnowledgeRagChip.tsx'
@@ -75,6 +81,18 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 
 /** Dictionary namespace owned by this plugin. */
 const NS = 'knowledge'
+
+/**
+ * Stable `tenant:user` key of one host session, or an empty string before the
+ * session carries both identity parts.
+ * @param session - current host IAM session, or null when signed out.
+ * @returns the identity key.
+ */
+function knowledgeIdentityKey(session: KnowledgebaseHostSession | null): string {
+  const tenantId = session?.context?.tenantId?.trim() ?? ''
+  const userId = (session?.context?.userId ?? session?.user?.id ?? '').trim()
+  return tenantId === '' || userId === '' ? '' : `${tenantId}:${userId}`
+}
 
 /** Services required by the Knowledge Base mode plugin. */
 export const inject = ['slots', 'locale', 'env', 'iam', 'theme', 'remote', 'sdkworkTokenManager']
@@ -124,6 +142,30 @@ export function apply(ctx: ClientContext): void {
   // per-conversation scope; the browser owns it because the retrieval call
   // needs the signed-in SDKWork credentials held here.
   const rag = createKnowledgeRagSelectionStore()
+  let identityKey = knowledgeIdentityKey(iam.controller.getState().session)
+  ctx.effect(() => iam.controller.subscribe(() => {
+    const next = knowledgeIdentityKey(iam.controller.getState().session)
+    if (next === identityKey) return
+    const previous = identityKey
+    identityKey = next
+    // Drop another account's space ids so automatic RAG never searches a
+    // previous tenant's spaces with the new account's credentials. Booting
+    // from the unknown state keeps the browser-persisted scope on restore.
+    if (previous !== '') rag.clear()
+  }), 'ui-sdkwork-knowledge: clear RAG scope on account change')
+
+  // The app API is the authentic knowledge-space catalog: it carries each
+  // space's knowledge mode (RAG / OKF / external) and sees the caller's spaces
+  // across devices. The application's local selection projection is the
+  // fallback for a fresh or offline-list-free account, where it preserves
+  // group-managed spaces and provisions the default personal space.
+  const listBases = async (signal?: AbortSignal): Promise<readonly KnowledgeBaseRecord[]> => {
+    adapter.ensureRuntime()
+    const client = adapter.knowledgebaseClient()
+    const remote = await listKnowledgeBaseRecords(client, signal)
+    if (remote.length > 0) return remote
+    return knowledgeSelectionService.getBases()
+  }
 
   // The Host tools `sdkwork_knowledge_write` and `sdkwork_content_publish` forward
   // each article or media operation over the `sdkwork-knowledge/request`
@@ -135,7 +177,7 @@ export function apply(ctx: ClientContext): void {
       const session = iam.controller.getState().session
       return session !== null || env.accessToken().trim() !== ''
     },
-    listBases: () => knowledgeSelectionService.getBases(),
+    listBases,
     client: () => adapter.knowledgebaseClient(),
     selection: sessionId => rag.get(sessionId),
   }, request)), 'ui-sdkwork-knowledge: conversation bridge')
@@ -143,7 +185,7 @@ export function apply(ctx: ClientContext): void {
   // Composer capability surfaces read this service to offer the user's knowledge
   // bases and to retrieve passages for the message being composed.
   ctx.provide('knowledgeBases', createKnowledgeBaseCatalog({
-    listBases: () => knowledgeSelectionService.getBases(),
+    listBases,
     client: () => adapter.knowledgebaseClient(),
     rag,
   }))

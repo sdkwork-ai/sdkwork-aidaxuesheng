@@ -35,8 +35,21 @@ describe('MarketsDialog', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
     fireEvent.click(view.getByRole('button', { name: 'Close' }))
     expect(onClose).toHaveBeenCalledTimes(2)
-    fireEvent.mouseDown(document.querySelector('[data-markets-dialog]')!)
+    fireEvent.mouseDown(document.querySelector('[data-markets-dialog-mask]')!)
     expect(onClose).toHaveBeenCalledTimes(3)
+    fireEvent.mouseDown(document.querySelector('[data-markets-dialog]')!)
+    expect(onClose).toHaveBeenCalledTimes(4)
+  })
+
+  it('keeps the dialog open for pointer interactions inside the card', () => {
+    const onClose = vi.fn()
+    const view = render(
+      <MarketsDialog open onClose={onClose} title="Detail" closeLabel="Close"><button type="button">inner</button></MarketsDialog>,
+    )
+    fireEvent.mouseDown(view.getByRole('button', { name: 'inner' }))
+    fireEvent.mouseDown(view.getByRole('dialog'))
+    fireEvent.mouseDown(view.getByRole('heading', { name: 'Detail' }))
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('focuses the marked control and restores focus on close', async () => {

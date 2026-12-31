@@ -23,14 +23,12 @@ import {
   type SdkworkDesktopAuthSession,
   type SdkworkDesktopPendingFlow,
 } from '@sdkwork/iam-desktop-auth'
-import { appApiPath, type SdkworkAppClient } from '@sdkwork/iam-app-sdk'
-import { readServerFailureResponse, type IamServerFailureResponse } from './iam-server-failure.ts'
+import type { SdkworkAppClient } from '@sdkwork/iam-app-sdk'
+import { createIamSessionExchange } from './iam-session-exchange.ts'
+import type { IamServerFailureResponse } from './iam-server-failure.ts'
 
 /** Durable browser key for the pending web OAuth redirect flow. */
 export const IAM_WEB_OAUTH_FLOW_STORAGE_KEY = 'sdkwork.iam.webAuthFlow.v1'
-
-/** Path of the unified browser/native session exchange operation. */
-const SESSION_EXCHANGE_PATH = appApiPath('/oauth/session_exchanges')
 
 /** Query parameters the OAuth callback adds and the page removes after processing. */
 const OAUTH_CALLBACK_QUERY_PARAMS = [
@@ -120,7 +118,7 @@ export function createBrowserIamWebOAuthFlowStore(
   const clear = (): void => {
     try {
       storage.removeItem(IAM_WEB_OAUTH_FLOW_STORAGE_KEY)
-    } catch {
+    } catch (_error) {
       // Storage may be denied (private mode); the login simply cannot resume.
     }
   }
@@ -149,7 +147,7 @@ export function createBrowserIamWebOAuthFlowStore(
     save(flow: IamWebOAuthPendingFlow): void {
       try {
         storage.setItem(IAM_WEB_OAUTH_FLOW_STORAGE_KEY, JSON.stringify(flow))
-      } catch {
+      } catch (_error) {
         // Storage may be denied (quota, private mode); the flow cannot resume.
       }
     },
@@ -375,23 +373,15 @@ export function createIamWebSessionExchange(
   client: SdkworkAppClient,
   onServerFailure?: (response: IamServerFailureResponse) => void,
 ): (command: Record<string, unknown>) => Promise<unknown> {
-  let attempted: { code: unknown; result: Promise<unknown> } | undefined
+  let exchange: ReturnType<typeof createIamSessionExchange> | undefined
   return (command) => {
-    const code = command.authorizationCode
-    if (attempted !== undefined && attempted.code === code) return attempted.result
-    const requested = client.http.request<unknown>(SESSION_EXCHANGE_PATH, {
-      method: 'POST',
-      contentType: 'application/json',
-      skipAuth: true,
-      sdkworkUnwrapKind: 'item',
-      retry: { maxRetries: 0 },
-      body: command,
-    }).catch((error: unknown) => {
-      const response = readServerFailureResponse(error)
-      if (response !== undefined) onServerFailure?.(response)
-      throw error
+    // Resolve the generated capability when the callback is redeemed, not while
+    // the service is wiring its helpers. The callback handler then owns the
+    // failure path and clears the spent pending flow instead of stranding it.
+    exchange ??= createIamSessionExchange(client, {
+      surface: 'web',
+      ...(onServerFailure === undefined ? {} : { onServerFailure }),
     })
-    attempted = { code, result: requested }
-    return requested
+    return exchange(command)
   }
 }

@@ -1,7 +1,7 @@
 /**
  * Composer capability rows, browser half: four `ctx.commandUi` top-level
- * contributions (Experts, Skill, MCP, Knowledge) plus the File submenu's
- * Drive and Knowledge Base rows. Remote
+ * contributions (Experts, Skill, MCP, Knowledge) plus the File submenu's Drive
+ * and Knowledge Base rows. Remote
  * file sources open one shared picker modal hosted on `shell.overlay`; wiring
  * only — row behavior lives in `rows.ts`, source adaptation in `fileSources.ts`,
  * picker presentation in `FilePickerDialog.tsx`, and draft text in

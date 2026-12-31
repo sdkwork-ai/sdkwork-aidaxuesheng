@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest'
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createTokenManager } from '@sdkwork/sdk-common'
-import { getKnowledgebasePcSdkPorts } from '@sdkwork/knowledgebase-pc-knowledge'
+import { getKnowledgebasePcSdkPorts, knowledgeSelectionService } from '@sdkwork/knowledgebase-pc-knowledge'
 import {
   configureKnowledgebaseHost,
   createKnowledgebaseHostRuntime,
@@ -94,6 +95,18 @@ describe('toKnowledgebaseSession', () => {
     })
   })
 
+  it('fills the context user id from the session user when IAM omits it', () => {
+    expect(toKnowledgebaseSession({
+      accessToken: 'opaque',
+      user: { id: 'user-a' },
+      context: { tenantId: 'tenant', organizationId: '0' },
+    }, '')).toEqual({
+      accessToken: 'opaque',
+      user: { id: 'user-a' },
+      context: { tenantId: 'tenant', userId: 'user-a', organizationId: '0' },
+    })
+  })
+
   it('prefers IAM session tokens over env bootstrap access token', () => {
     const bootstrapToken = 'header.payload.signature'
     expect(toKnowledgebaseSession({
@@ -116,6 +129,7 @@ describe('toKnowledgebaseSession', () => {
 
 describe('Knowledgebase host runtime', () => {
   afterEach(() => {
+    localStorage.clear()
   })
 
   it('tracks host subscriptions and remounts on environment changes', () => {
@@ -148,6 +162,78 @@ describe('Knowledgebase host runtime', () => {
       expect(getKnowledgebasePcSdkPorts().getTokenManager?.()).toBe(h.tokenManager)
     } finally {
       adapter.dispose()
+    }
+  })
+
+  it('initializes the app runtime so the catalog lists bases before the Knowledge page mounts', async () => {
+    const h = harness({
+      session: { accessToken: 'opaque-access', context: { tenantId: 'tenant-1', userId: 'user-1' } },
+    })
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      code: 0,
+      data: { item: { id: '501', name: '我的知识库', category: null, icon: null } },
+    }), { status: 200, headers: { 'content-type': 'application/json' } }))
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(fetchMock as never)
+    const adapter = configureKnowledgebaseHost({
+      env: h.env,
+      iam: h.iam,
+      locale: h.locale,
+      theme: h.theme,
+      tokenManager: h.tokenManager,
+    })
+    try {
+      adapter.ensureRuntime()
+      adapter.ensureRuntime()
+      await expect(knowledgeSelectionService.getBases()).resolves.toEqual([
+        expect.objectContaining({ id: '501', name: '我的知识库', type: 'personal' }),
+      ])
+      const urls = fetchMock.mock.calls.map(call => String(call[0]))
+      expect(urls).toEqual([
+        'https://fixture.example/app/v3/api/knowledge/spaces',
+        'https://fixture.example/app/v3/api/knowledge/spaces/501',
+      ])
+      // A same-identity token refresh mirrors the host session without rebuilding.
+      h.fireIam()
+      adapter.ensureRuntime()
+    } finally {
+      adapter.dispose()
+      adapter.ensureRuntime()
+      fetchSpy.mockRestore()
+    }
+  })
+
+  it('rebinds the app runtime when the signed-in identity changes', async () => {
+    const h = harness({})
+    let session: Parameters<typeof toKnowledgebaseSession>[0] = null
+    h.iam.controller.getState = () => ({ session })
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      code: 0,
+      data: { item: { id: '501', name: '我的知识库', category: null, icon: null } },
+    }), { status: 200, headers: { 'content-type': 'application/json' } }))
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(fetchMock as never)
+    const adapter = configureKnowledgebaseHost({
+      env: h.env,
+      iam: h.iam,
+      locale: h.locale,
+      theme: h.theme,
+      tokenManager: h.tokenManager,
+    })
+    try {
+      adapter.ensureRuntime()
+      await expect(knowledgeSelectionService.getBases()).rejects.toMatchObject({ code: 'runtime.tenantMissing' })
+      session = { accessToken: 'opaque-access', context: { tenantId: 'tenant-2', userId: 'user-2' } }
+      h.fireIam()
+      adapter.ensureRuntime()
+      await expect(knowledgeSelectionService.getBases()).resolves.toEqual([
+        expect.objectContaining({ id: '501', name: '我的知识库', type: 'personal' }),
+      ])
+      const urls = fetchMock.mock.calls.map(call => String(call[0]))
+      expect(urls).toHaveLength(2)
+      expect(urls.some(url => url.endsWith('/knowledge/spaces'))).toBe(true)
+      expect(urls.some(url => url.endsWith('/knowledge/spaces/501'))).toBe(true)
+    } finally {
+      adapter.dispose()
+      fetchSpy.mockRestore()
     }
   })
 
@@ -186,11 +272,19 @@ describe('Knowledgebase host runtime', () => {
     adapter.dispose()
   })
 
-  it('requires both a tenant and a user before an identity key exists', () => {
-    const tenantOnly = createKnowledgebaseHostRuntime(harness({
+  it('derives the identity from host context tenant plus session user id, and requires both', () => {
+    const tenantAndUser = createKnowledgebaseHostRuntime(harness({
       session: { accessToken: 'token', user: { id: 'user-a' }, context: { tenantId: 'tenant' } },
     }))
+    expect(tenantAndUser.getIdentityKey()).toBe('tenant:user-a')
+    const tenantOnly = createKnowledgebaseHostRuntime(harness({
+      session: { accessToken: 'token', context: { tenantId: 'tenant' } },
+    }))
     expect(tenantOnly.getIdentityKey()).toBe('')
+    const userOnly = createKnowledgebaseHostRuntime(harness({
+      session: { accessToken: 'token', user: { id: 'user-a' } },
+    }))
+    expect(userOnly.getIdentityKey()).toBe('')
     expect(createKnowledgebaseHostRuntime(harness({})).getIdentityKey()).toBe('')
   })
 })

@@ -8,7 +8,7 @@ import type {
 } from '@deepseek-ai/dsh-client-ui-sdkwork-knowledge/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { zh } from '../src/client/locales.ts'
-import type { FileSourceDeps } from '../src/client/fileSources.ts'
+import { RemoteFilePickerError, type FileSourceDeps } from '../src/client/fileSources.ts'
 import type { FilePickerRequest } from '../src/client/filePickerStore.ts'
 import { FilePickerDialog, type FilePickerDialogProps } from '../src/client/FilePickerDialog.tsx'
 
@@ -96,15 +96,15 @@ describe('FilePickerDialog — knowledge', () => {
     })
     const { onClose } = mount({ source: 'knowledge', sessionId }, deps)
 
-    const dialog = screen.getByRole('dialog', { name: '从资料库中选择' })
+    const dialog = screen.getByRole('dialog', { name: '从知识库中选择' })
     expect(within(dialog).getByRole('tab', { name: '最近' })).toBeTruthy()
     expect(within(dialog).getByRole('tab', { name: '我的资料' })).toBeTruthy()
     expect(within(dialog).getByRole('tab', { name: '团队空间' })).toBeTruthy()
-    const search = within(dialog).getByRole('searchbox', { name: '搜索文件' }) as HTMLInputElement
+    const search = within(dialog).getByRole('searchbox', { name: '搜索文档' }) as HTMLInputElement
     expect(search.placeholder).toBe('搜索文档')
 
     await vi.waitFor(() => { expect(within(dialog).getByText('Handbook.md')).toBeTruthy() })
-    const grid = within(dialog).getByRole('grid', { name: '从资料库中选择' })
+    const grid = within(dialog).getByRole('grid', { name: '从知识库中选择' })
     expect(within(grid).getAllByRole('columnheader').map(cell => cell.textContent)).toEqual([
       '选择当前列表中的全部文件', '名称', '位置', '类型', '状态',
     ])
@@ -194,6 +194,50 @@ describe('FilePickerDialog — knowledge', () => {
     await vi.waitFor(() => { expect(within(dialog).getByRole('alert').textContent).toBe('当前无法添加附件') })
     expect(addFiles).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('classifies knowledge list and read failures with the localized knowledge copy', async () => {
+    const { deps, listDocuments, readDocument, addFiles } = knowledgeDeps({
+      documents: [document('doc-1', 'Handbook', 'Team Handbook', 'team')],
+      contents: { 'doc-1': { id: 'doc-1', title: 'Handbook', markdown: '# Handbook' } },
+    })
+    listDocuments.mockRejectedValueOnce(Object.assign(new Error('runtime.tenantMissing'), { code: 'runtime.tenantMissing' }))
+    mount({ source: 'knowledge', sessionId }, deps)
+    const dialog = await screen.findByRole('dialog')
+    await vi.waitFor(() => {
+      expect(within(dialog).getByRole('alert').textContent).toContain('请先登录 SDKWork 后再选择知识库')
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: '重试' }))
+    await vi.waitFor(() => { expect(within(dialog).getByText('Handbook')).toBeTruthy() })
+
+    readDocument.mockRejectedValueOnce(Object.assign(new Error('expired'), { code: 'http.unauthorized', httpStatus: 401 }))
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: '选择 Handbook' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: '确定' }))
+    await vi.waitFor(() => {
+      expect(within(dialog).getByRole('alert').textContent).toContain('登录已失效，请重新登录 SDKWork 后重试')
+    })
+    expect(addFiles).not.toHaveBeenCalled()
+  })
+
+  it('maps every remote failure reason and keeps the generic fallback for unknown failures', async () => {
+    const cases: { failure: unknown; message: string }[] = [
+      { failure: new RemoteFilePickerError('unavailable'), message: '文件来源暂不可用，无法添加' },
+      { failure: new RemoteFilePickerError('empty'), message: '文件列表加载失败，请重试' },
+      { failure: Object.assign(new Error('forbidden'), { code: 'http.forbidden', httpStatus: 403 }), message: '没有权限访问该知识库，请切换账号或联系管理员后重试' },
+      { failure: Object.assign(new Error('offline'), { code: 'network.offline' }), message: '网络不可用，请检查网络连接后重试' },
+      { failure: Object.assign(new Error('down'), { code: 'api.unavailable' }), message: 'SDKWork 知识库服务暂不可用，请稍后重试' },
+      { failure: new Error('unknown'), message: '文件列表加载失败，请重试' },
+    ]
+    for (const entry of cases) {
+      const { deps, listDocuments } = knowledgeDeps()
+      listDocuments.mockRejectedValueOnce(entry.failure)
+      mount({ source: 'knowledge', sessionId }, deps)
+      const dialog = await screen.findByRole('dialog')
+      await vi.waitFor(() => {
+        expect(within(dialog).getByRole('alert').textContent).toContain(entry.message)
+      })
+      cleanup()
+    }
   })
 
   it('reports an empty knowledge document without calling the composer intake', async () => {

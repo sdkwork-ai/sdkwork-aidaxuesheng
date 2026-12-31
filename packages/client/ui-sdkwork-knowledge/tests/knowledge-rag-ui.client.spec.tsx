@@ -143,7 +143,19 @@ describe('KnowledgeSearchCard', () => {
         block: { kind: 'tool-result', meta: { knowledgeSearch: { query: 'nothing', sources: [] } }, content: [], isError: false },
       })} />,
     )
-    expect(empty.container.textContent).toContain('没有检索到匹配的知识库内容')
+    const emptyCard = empty.container.querySelector('[data-tool="sdkwork_knowledge_search"]')!
+    expect(emptyCard.getAttribute('data-state')).toBe('empty')
+    expect(emptyCard.textContent).toContain('没有检索到匹配的知识库内容')
+    expect(emptyCard.textContent).toContain('检索：nothing')
+
+    const emptyWithoutQuery = render(
+      <KnowledgeSearchCard {...props({
+        phase: 'result',
+        block: { kind: 'tool-result', meta: { knowledgeSearch: { query: '', sources: [] } }, content: [], isError: false },
+      })} />,
+    )
+    expect(emptyWithoutQuery.container.querySelector('[data-tool="sdkwork_knowledge_search"]')?.textContent)
+      .not.toContain('检索：')
 
     const failed = render(
       <KnowledgeSearchCard {...props({
