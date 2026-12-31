@@ -2,9 +2,9 @@
 
 本文件只记录**当前版本**——`##` 标题就是本次发布打的 tag，不累积历史版本条目；往期条目随各自版本的提交保留在 git 历史里（`git log -p CHANGELOG.md`）。Release notes 只取当前版本这一节，不含历史版本。
 
-## 0.4.1-alpha.1（2026-12-30）
+## 0.4.1-alpha.1（2026-12-31）
 
-本版以三次真实双父 merge（非 squash/rebase）把 `sdkwork-ai/sdkwork-birdcoder2` 从 `3f122f07c9` 同步到 `32895235aa`（含上游 `deepseek-ai/deepseek-harness` 从 `0.4.0-rc.1`（`a27af8b272`）到 `0.4.1-alpha.1`（`c66d0951286d8351e85186dc50d660ae2703ba4c`，`dsh-v0.4.1-alpha.1`）的全部 356 个上游提交，三轮合计 393 个提交，完整保留上游提交历史、提交消息与源码注释），并在其上完整保留全部 AI学伴 / SDKWork 扩展能力：`ui-sdkwork-*` 客户端组件、`sdkwork-*` Host/Bundle 包、内置插件、IAM/OEM 品牌清单、AI学伴 图标与标语、`aidaxuesheng.com` 域名族、桌面端打包与发布车道均不受合并影响。全部 549 个 release 成员版本与一方自定义插件 `@sdkwork/dsh-mcp-connector` 统一为 `0.4.1-alpha.1`。
+本版以四次真实双父 merge（非 squash/rebase）把 `sdkwork-ai/sdkwork-birdcoder2` 从 `3f122f07c9` 同步到 `c3473593fc`（含上游 `deepseek-ai/deepseek-harness` 从 `0.4.0-rc.1`（`a27af8b272`）到 `0.4.1-alpha.1`（`c66d0951286d8351e85186dc50d660ae2703ba4c`，`dsh-v0.4.1-alpha.1`）的全部 356 个上游提交，四轮合计 406 个提交，完整保留上游提交历史、提交消息与源码注释），并在其上完整保留全部 AI学伴 / SDKWork 扩展能力：`ui-sdkwork-*` 客户端组件、`sdkwork-*` Host/Bundle 包、内置插件、IAM/OEM 品牌清单、AI学伴 图标与标语、`aidaxuesheng.com` 域名族、桌面端打包与发布车道均不受合并影响。全部 549 个 release 成员版本与一方自定义插件 `@sdkwork/dsh-mcp-connector` 统一为 `0.4.1-alpha.1`。
 
 ### 上游同步要点（`a27af8b272` → `c66d095128`，356 个提交）
 
@@ -27,6 +27,14 @@
 * **打包与文档暂存健壮性**（`ea4c80f6c6`）：跳过 electron-builder 的 workspace 原生重建遍历，避免扫描兄弟仓库 junction；`stage-dsh-docs` 并发文件复制兼容 Windows `ENOTEMPTY` / `EPERM`；`apps/desktop/src/iam-session.ts` 与对应测试同步更新。
 * **插件子模块推进**（`32895235aa`）：`plugins/ds-harness-remote` 推进至 `08fda789`（HTTP fail-closed、attention 初始快照、IAM 凭据刷新路由），`plugins/sdkwork-OpenMausBot` 推进至 `93900490`（合并 upstream/main 并保留 fork 定制，0.1.227）。
 
+### 上游增量同步要点（`32895235aa` → `c3473593fc`，13 个提交）
+
+* **品牌与桌面端口隔离**（`258d7107a8`、`7392216d3e`）：新增 `aidaxuesheng` 第二发布品牌与 `brands/<key>.oem.json` 部署 profile 校验，引入 `BRAND_PORT_BLOCK`（9 个连续回环端口）、`brandIdentityCollisions` / `brandPortCollisions` / `brandSetCollisions` / `validateBrandSet`、`developmentLanePorts` 与 `developmentLaneRoot`，打包与 dev 启动前拒绝已安装身份或端口块冲突的品牌集合；补齐严格可选类型测试。
+* **IAM 浏览器登录与客户端加固**（`258d7107a8`、`76fd37c258`、`eec215e5de`）：Web 端显式 `signInMethod: browser` 走全页 OAuth 重定向（`sdkwork.iam.webAuthFlow.v1` + `surface: "web"` 兑换 + `dsh.iam.session` 持久化），桌面适配器构造失败经失败卡片反馈；加固 `ui-sdkwork-about`、`ui-sdkwork-deploy`、`ui-sdkwork-message-center` 表面并同步双语 README。
+* **模型提供方模态与 UI 打磨**（`694796e15c`、`a6bd76be11`、`da767dcdba`）：`modelProviderConfigModality`（默认 `text`）贯通 loader、配置 schema 与 Cloud Router retriever，按模态过滤缓存/投影文档并导出 `ModelProviderModality` / `ModelProviderConfigRequest`；打磨 `ui-sdkwork-collections` 集合页布局与 `ui-sdkwork-token-plan` 文案。
+* **打包与发布健壮性**（`4811bf6498`、`0cb15c524a`、`2dc615a513`）：把 Windows installer 资源准备提取为共享 helper 并由无条件 `beforePack` 调用，修复 `npmRebuild: false` 下 win-x64 / win-arm64 缺少 `uninstaller-sidebar.bmp`；`releaseIsComplete` 要求所有资产都晚于本次打包运行创建，拒绝旧版本残留资产；`plugins/ds-harness-remote` 推进至 `ef8c4b49`。
+* **文档与记录**（`257668945f`、`c3473593fc`、`0d5434c4d2`）：修正桌面 session exchange 资源名、记录共享 token-manager 迁移完成，并合入上游 `origin/main` 合并提交。
+
 ### 本仓库（sdkwork-aidaxuesheng）同步更新
 
 * **同步范围**：先提交并推送本地 `chore: sync aidaxuesheng.com access-token matrix and OEM anchors` 及与 `origin/main` 的合并，再以两次真实双父 merge 依次合入 `d01006a3cd` 与 `f1ba90cfc6`，上游全部提交消息、注释与 upstream `CHANGELOG.md` 当前版本要点同步进入本版本，未做 squash/rebase/cherry-pick。
@@ -36,5 +44,6 @@
 * **版本一致性与子模块**：全部 549 个 released manifest 与一方自定义插件 `@sdkwork/dsh-mcp-connector` 统一为 `0.4.1-alpha.1`，`verify-version-sync` 全绿（`dsh release members must share one version`）。四个子模块全部对齐上游/远端 `main` 最新提交并更新 gitlink：`ds-harness-remote` (`08fda789`)、`dsh-better-sidebar` (`ede7f7dc`)、`dsh-ui-usage-billing` (`8ca26b1b`)、`sdkwork-OpenMausBot` (`93900490`)，均无未推送提交；子模块本地 `core-js` / `workerd` 构建允许项另存于 `sdkwork-OpenMausBot` 的 `fork/aidaxuesheng-allow-builds` 分支并已推送，不干扰与上游的 gitlink 对齐。
 * **发布车道修复**：修复 Windows checkout 的 `CLAUDE.md` 符号链接过长失败（转为常规文件）、桌面端 OEM 品牌选择（`aidaxuesheng.com` 绑定 `brands/aidaxuesheng.json` / `com.aidaxuesheng.app`）、OpenMausBot payload 构建堆内存与 Vite 编译、`pnpm-lock.yaml` 过期，以及 Desktop 打包闭包中兄弟工作区包解析；完成 `sdkwork-aidaxuesheng-v0.4.1-alpha.1` 发布（31 个资产，GitHub Latest）。
 * **第三轮增量冲突裁决与本地保留**：先提交并推送本仓库 7 个 `ui-sdkwork-*-preview` 组件的本地改动（`5d96a09484`，直接使用 `useBlobBytes` 解出的字节数组，避免重复的 `Blob.arrayBuffer()` 拷贝），再以真实双父 merge `3d07d8abd3` 合入 `f1ba90cfc6..32895235aa` 的 2 个上游提交；2 处冲突（`birdcoder-account/README.md` 与 `README.zh.md`）采用上游 `modelCatalogEnabled: false` 默认值与注释，同时保留本仓库 `https://api.aidaxuesheng.com/app/v3/api/ai/frontend_config` OEM 端点；AI学伴 图标、标语、域名族与全部 `sdkwork` 自定义组件不受影响。
-* **同步核验与锚点**：核对 upstream `dsh-v0.4.1-alpha.1` release notes，上游核心能力（自动权限审查、会话模式简化、本地化失败详情、子智能体模型选择、Cordis `ctx.use()` 生命周期迁移、`pi-ai` 1.12.0、`writeText`/`writeBytes` 显式创建模式、桌面与 Linux 沙箱修复、`deepseekAccount` 接口分拆、Markdown 编辑器、Blob 预览，以及本轮构建期模型种子默认保留与子模块推进）均已合入；`scripts/sync-upstream.sh verify` 全项通过（上游未触碰文件与上游字节一致、OEM 门禁与 549 个版本族全绿）；同步锚点推进到 `32895235aa` / `birdcoder-v0.4.1-alpha.1`；本 CHANGELOG 仅保留当前版本 `0.4.1-alpha.1`，不叠加历史版本条目。
+* **第四轮增量冲突裁决与本地保留**：先确认本地工作树与 `origin/main` 一致（`e9036caeb6`），再以真实双父 merge `8f773b7a2f` 合入 `32895235aa..c3473593fc` 的 13 个上游提交；19 处冲突逐项双向合并——`brands/aidaxuesheng.json` / `aidaxuesheng.oem.json` 保持 **AI学伴** 显示名、`displayNames`、`aidaxuesheng` ASCII 身份与 SDKWork 厂商，吸纳上游 `demo` 环境与 `companyName` 字段；`brand-manifest.mjs` / `.d.mts` 保留本地化显示名与嵌入式出厂清单并吸纳身份/端口集合校验；`dev.ts` 保留每条通道独立的 home / runtime / web 快照与文档路径，吸纳非出厂品牌的状态根目录、`DSH_OEM_CONFIG` 与品牌端口派生；`oem-packaging-context.mjs` 吸纳 `validateBrandSet` 并保持 `aidaxuesheng.com` 绑定出厂品牌；`electron-builder-config.mjs` 保留本地化安装器文案与 `beforePack` 守卫并合并上游 `beforeBuild` 包装与 fixture 条件；`openmausbot/index.ts` 合并品牌 home 与非出厂品牌目录名；测试 fixture 保持 `aidaxuesheng` / `19400` 期望并吸纳新断言；IAM 双语 README 合并 Web OAuth 全页重定向文档并保留 `clientId: aidaxuesheng` 与 `aidaxuesheng://auth/callback`，配对哈希已重算。AI学伴 图标、标语、域名族与全部 `sdkwork` 自定义组件不受影响。
+* **同步核验与锚点**：核对 upstream `dsh-v0.4.1-alpha.1` release notes，上游核心能力（自动权限审查、会话模式简化、本地化失败详情、子智能体模型选择、Cordis `ctx.use()` 生命周期迁移、`pi-ai` 1.12.0、`writeText`/`writeBytes` 显式创建模式、桌面与 Linux 沙箱修复、`deepseekAccount` 接口分拆、Markdown 编辑器、Blob 预览，以及本轮品牌/端口集合校验、IAM Web OAuth、模型提供方模态、Windows installer 与发布资产防陈旧）均已合入；`scripts/sync-upstream.sh verify` 全项通过（上游未触碰文件与上游字节一致、OEM 门禁与 549 个版本族全绿）；同步锚点推进到 `c3473593fc` / `birdcoder-v0.4.1-alpha.1`；本 CHANGELOG 仅保留当前版本 `0.4.1-alpha.1`，不叠加历史版本条目。
 * **校验说明**：优先保证上游代码与 fork 功能完整合入，编译与测试差异在合并完成后按既有迭代流程收敛。
