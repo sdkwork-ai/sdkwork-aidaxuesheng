@@ -54,3 +54,17 @@
 * **第五轮增量冲突裁决与本地保留**：本地工作树与 `origin/main` 一致（`bf12de0df5`），以真实双父 merge `abf9e4c393` 合入 `c3473593fc..a578e0d708` 的 14 个上游提交；15 处冲突逐项双向合并——按上游删除移除 `apps/desktop/etc/env.cloud.production.env`、`apps/web/etc/env.cloud.production.env` 与 `etc/oem/aidaxuesheng/` 下的两条生产环境文件，远程访问改由所选 OEM 部署的 `ctx.oem.sdkwork.iamBaseUrl` 解析；`etc/oem/birdcoder/config/aidaxuesheng.com/aidaxuesheng.com.manifest.json` 保留本仓库 `api.aidaxuesheng.com` / **AI学伴** 环境文件对应哈希；`ui-sdkwork-capabilities` 吸纳上游 `classifyKnowledgeFailure` 重构、多选提示、禁止访问文案、专家行 `Promise.resolve` 渲染及扩展测试，保留本仓库「连接器 / 专家中心 / 资料库」本地化文案与检索键并重算双语配对哈希；`ui-sdkwork-markets` 专家入口测试采用上游先开面板断言；`ui-sdkwork-model-price-group` 测试移除过时 `iam` 依赖并保持 `https://api.aidaxuesheng.com` OEM 端点；`plugins/ds-harness-remote` 随上游推进至 `4103a007` 并快进子模块工作树。AI学伴 图标、标语、域名族与全部 `sdkwork` 自定义组件不受影响。
 * **同步核验与锚点**：核对 upstream `dsh-v0.4.1-alpha.1` release notes，上游核心能力（自动权限审查、会话模式简化、本地化失败详情、子智能体模型选择、Cordis `ctx.use()` 生命周期迁移、`pi-ai` 1.12.0、`writeText`/`writeBytes` 显式创建模式、桌面与 Linux 沙箱修复、`deepseekAccount` 接口分拆、Markdown 编辑器、Blob 预览，以及本轮品牌/端口集合校验、IAM Web OAuth、模型提供方模态、Windows installer 与发布资产防陈旧、SDKWork 插件契约清理、专家/知识库交互与 OEM 远程访问路由）均已合入；`scripts/sync-upstream.sh verify` 全项通过（上游未触碰文件与上游字节一致、OEM 门禁与 549 个版本族全绿）；同步锚点推进到 `a578e0d708` / `birdcoder-v0.4.1-alpha.1`；本 CHANGELOG 仅保留当前版本 `0.4.1-alpha.1`，不叠加历史版本条目。
 * **校验说明**：优先保证上游代码与 fork 功能完整合入，编译与测试差异在合并完成后按既有迭代流程收敛。
+
+### 上游增量同步要点（`a578e0d708` → `30da64afe9`，2 个提交）
+
+* **IAM 统一会话兑换契约**（`d2054815c6`）：桌面端浏览器登录回调通过生成的 IAM app SDK 完成统一会话兑换；新增 `scripts/verify-sdkwork-iam-session-exchange.mjs` 依赖契约门禁，校验 pin 的 `sdkwork-iam` 桌面认证与 app SDK 已绑定 `oauth.sessionExchanges.create` 且不再引用已退役的 `desktopSessions`，并接入 `scripts/build.ts` 构建门禁图（`sdkwork-iam-session-exchange`，与 `better-sidebar` / `ds-harness-remote` / `sdkwork-mcp-connector` 同级）；`sdkwork-sources.manifest.json` 与 `agent.workflow.json` 的 `sdkwork-iam` pin 推进至 `fc8dbddb`，`package.json` 新增 `verify-sdkwork-iam-session-exchange` 脚本。
+* **打包依赖 pin 保鲜规范**（`30da64afe9`）：`AGENTS.md` 新增「Packaged SDKWork sibling dependencies (build-stable contract)」章节，明确 CI 与发布打包只使用 `scripts/sdkwork-sources.manifest.json` 与 `agent.workflow.json` 中 pin 的兄弟库提交、不消费维护者本地较新检出，要求生产包具备可执行的依赖契约门禁（缺能力或残留退役能力时 fail-closed），并在 pin 变更后以 `pnpm run verify-sdkwork-dependencies` 与对应包契约门禁复核。
+
+### 本仓库（sdkwork-aidaxuesheng）本轮同步更新（`a578e0d708` → `30da64afe9`）
+
+* **同步范围**：先提交并推送本地 `docs: add SDK integration documentation and open-source baseline`（`e21d9c5064`），再以真实双父 merge `cc1b1e6340` 合入 `a578e0d708..30da64afe9`；上游两条提交消息、注释与文档原文完整保留，无 squash/rebase/cherry-pick，合并过程无冲突。
+* **品牌与自有组件**：**AI学伴** 产品名、品牌 key `aidaxuesheng`、桌面 ASCII 身份 `aidaxuesheng` / `com.aidaxuesheng.app`、`aidaxuesheng.com` 域名族、`aidaxuesheng://auth/callback` OAuth 回调、AI学伴 图标与标语，以及全部 `ui-sdkwork-*` / `sdkwork-*` 自定义组件均未被上游覆盖；`oidc` / 上游 `AGENTS.md` 只追加章节，未替换本仓库 OEM 规范。
+* **兄弟库依赖 pin 全面推进**：`agent.workflow.json` 与 `scripts/sdkwork-sources.manifest.json` 中 38 个有新提交的 SDKWork 兄弟库 pin 全部更新至各自远端 `main` 最新提交（与本地 `../sdkwork-*` 最新 `main` 检出保持一致），其余 6 个确认已是最新；`verify-sdkwork-iam-session-exchange` 契约门禁通过。
+* **子模块**：`plugins/ds-harness-remote`（`4103a007`）、`plugins/dsh-better-sidebar`（`ede7f7dc`）、`plugins/dsh-ui-usage-billing`（`8ca26b1b`）、`plugins/sdkwork-OpenMausBot`（`93900490`）均与各自远端 `main` 最新提交一致，无未推送提交。
+* **版本一致性**：`verify-version-sync` 校验 549 个 release 成员全部统一为 `0.4.1-alpha.1`，一方自定义插件 `@sdkwork/dsh-mcp-connector` 同为 `0.4.1-alpha.1`。
+* **同步锚点与变更日志**：锚点推进至 `30da64afe9` / `birdcoder-v0.4.1-alpha.1`；本 CHANGELOG 仅保留当前版本 `0.4.1-alpha.1` 小节，不叠加历史版本条目。
