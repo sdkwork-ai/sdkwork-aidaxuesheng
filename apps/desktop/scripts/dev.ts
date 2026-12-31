@@ -204,10 +204,9 @@ function installedHarnessHomes(): string[] {
  * State root of one source lane, scoped to the brand this checkout builds as so
  * another brand's lane never shares its home, browser data or runtime project.
  * @param brand - Brand this checkout runs as.
- * @param lane - Lane whose state root is resolved.
- * @returns Absolute lane state directory.
+ * @returns Absolute brand-scoped build root; `developmentLaneDirectories` appends the lane.
  */
-function developmentLaneRoot(brand: DesktopBrand, lane: DevelopmentLane): string {
+function developmentLaneRoot(brand: DesktopBrand): string {
   return brand.key === DEFAULT_BRAND_KEY ? BUILD_ROOT : join(BUILD_ROOT, brand.key)
 }
 
@@ -471,7 +470,7 @@ async function launchDevelopment(
   lane: DevelopmentLaneName,
   options: DevelopmentArguments,
 ): Promise<void> {
-  const directories = developmentLaneDirectories(developmentLaneRoot(resolveBrand(process.env), lane), lane)
+  const directories = developmentLaneDirectories(developmentLaneRoot(resolveBrand(process.env)), lane)
   const webEnvironment = developmentLaneWebEnvironment(lane)
   const launcherLock = await acquireDevelopmentLauncherLock({ lane, stateRoot: directories.stateRoot })
   try {
