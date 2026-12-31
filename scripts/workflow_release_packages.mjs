@@ -706,13 +706,17 @@ async function verifyLocalBuildAndWeb(timeoutMinutes) {
     stdio: ['ignore', buildLogHandle, buildLogHandle],
     shell: process.platform === 'win32',
     timeout: Math.max(timeoutMinutes, 60) * 60 * 1000,
-    // Match the release workflows' TypeScript 6 compiler selection (the
-    // repository's DSH_LEGACY_TYPESCRIPT_COMPILER variable is '1'), so a local
-    // verification build checks the same compiler face CI packages.
+    // Match the release workflows' compiler selection: CI leaves
+    // DSH_LEGACY_TYPESCRIPT_COMPILER unset, so `resolveCompilerSelection` picks
+    // typescript7 there (the native compiler). Local verification must compile
+    // with the same implementation or a TS7-only resolution failure (for
+    // example a paths override that drops a sibling mapping) reaches the
+    // runner undetected. An explicit DSH_TYPESCRIPT_COMPILER still wins.
     env: {
       ...process.env,
       CODEBUDDY_SAFE_DELETE_ENABLED: '0',
-      DSH_LEGACY_TYPESCRIPT_COMPILER: process.env.DSH_LEGACY_TYPESCRIPT_COMPILER ?? '1',
+      DSH_LEGACY_TYPESCRIPT_COMPILER: process.env.DSH_LEGACY_TYPESCRIPT_COMPILER ?? '',
+      DSH_TYPESCRIPT_COMPILER: process.env.DSH_TYPESCRIPT_COMPILER ?? 'typescript7',
     },
   })
   closeSync(buildLogHandle)

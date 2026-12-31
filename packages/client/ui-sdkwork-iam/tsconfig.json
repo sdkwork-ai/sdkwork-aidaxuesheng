@@ -34,6 +34,8 @@
       "@deepseek-ai/dsh-settings": ["../../../../packages/settings/settings/src"],
       "@sdkwork/auth-pc-react": ["./sdkwork-types/auth-pc-react.d.ts"],
       "@sdkwork/iam-app-sdk": ["./sdkwork-types/iam-app-sdk.d.ts"],
+      "@sdkwork/utils": ["../../../../sdkwork-utils/packages/sdkwork-utils-typescript/src/index.ts"],
+      "@sdkwork/utils/*": ["../../../../sdkwork-utils/packages/sdkwork-utils-typescript/src/*"],
       "@sdkwork/i18n-pc-react": ["./sdkwork-types/i18n-pc-react.d.ts"],
       "@sdkwork/membership-app-sdk": ["./sdkwork-types/membership-app-sdk.d.ts"],
       "@sdkwork/sdk-common": ["./sdkwork-types/sdk-common.d.ts"]
