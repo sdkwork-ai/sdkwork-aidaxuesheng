@@ -49,7 +49,7 @@ import {
   IconDataOutlineRegular, IconFollowsystemOutlineRegular, IconInfoOutlineRegular,
   IconLightOutlineRegular, IconPanelLeftOutlineRegular, IconPersonalizationOutlineRegular,
   IconQuestionOutlineRegular, IconRefreshOutlineRegular, IconSettingsOutlineRegular,
-  IconSkillOutlineRegular, IconUserOutlineRegular,
+  IconShieldOutlineRegular, IconSkillOutlineRegular, IconUserOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { IconCoinOutline16, IconCrownOutline16, IconLogoutOutline14, IconPowerOutline14 } from './sdkwork-icons.tsx'
 import { IconCheckOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'

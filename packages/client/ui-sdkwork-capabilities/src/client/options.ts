@@ -29,19 +29,6 @@ const KNOWLEDGE_GROUPS = {
 export const ALL_KNOWLEDGE_ID = '__sdkwork_all_knowledge__'
 
 /**
- * Build the fixed expert-adding entries offered by the composer's Experts row.
- * @param t - namespace translator.
- * @returns the three expert entries: guided creation, cloud market, My experts.
- */
-export function expertOptions(t: CapabilityTranslator): readonly SelectOption[] {
-  return [
-    { id: 'create', label: t('expert.option.create'), detail: t('expert.option.create.detail') },
-    { id: 'market', label: t('expert.option.market'), detail: t('expert.option.market.detail') },
-    { id: 'mine', label: t('expert.option.mine'), detail: t('expert.option.mine.detail') },
-  ]
-}
-
-/**
  * Escape one literal skill name for a gesture pattern.
  * @param name - skill name.
  * @returns the name with regular-expression metacharacters escaped.
