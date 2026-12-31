@@ -2,10 +2,10 @@
   "$comment": "Upstream sync anchor. Written by scripts/sync-upstream.sh anchor; commit it with the merge so the next incremental sync starts here. The two lists below are curated decisions, not generated output: read them before adjudicating any conflict (a path entry ending in / covers its whole subtree).",
   "upstream": "https://github.com/sdkwork-ai/sdkwork-birdcoder2.git",
   "branch": "main",
-  "lastSyncedSha": "c3473593fc66941c7aa48e1b7e4472f3c04ebbbc",
+  "lastSyncedSha": "a578e0d708729333326f2f9b7ad77b9b93f45564",
   "lastSyncedTag": "birdcoder-v0.4.1-alpha.1",
-  "lastMergeCommit": "8f773b7a2f0496d1e6d9b762dcbce0b42b3d1653",
-  "recordedAt": "2026-12-31T10:00:02Z",
+  "lastMergeCommit": "abf9e4c393e23073fc9096b39ad6837543d2554c",
+  "recordedAt": "2026-12-31T14:39:09Z",
   "keptByFork": [
     {
       "path": "packages/host/apiproxy/",
