@@ -38,7 +38,7 @@ import { readUpdatePreferences } from './updater-host.ts'
 import { registerUpdaterBridge, type UpdaterHost, type UpdaterState } from './updater-bridge.ts'
 export { createUpdaterHost, toUpdaterState } from './updater-host.ts'
 export type { UpdateCoordinatorLike } from './updater-host.ts'
-import { resolveBotBrandProfile, type BotBrandProfile, type ShellBrandFacts } from './profile.ts'
+import { BIRDCODER_BRAND, resolveBotBrandProfile, type BotBrandProfile, type ShellBrandFacts } from './profile.ts'
 import { OpenMausBotView } from './view.ts'
 
 /**
@@ -225,8 +225,12 @@ export class OpenMausBotRuntime {
         separate: !options.packaged,
         // A packaged shell keeps the workspace in its own brand home, so two
         // installed brands neither contend for the lease nor read one another's
-        // bots and provider rows.
+        // bots and provider rows. A non-shipped brand also gets its own directory
+        // name inside that home (or inside userData when no brand facts exist).
         ...(this.profile.homeDirName === undefined ? {} : { brandHome: join(homedir(), this.profile.homeDirName) }),
+        ...(options.packaged && this.profile.key !== BIRDCODER_BRAND.key
+          ? { name: `openmausbot-${this.profile.key}` }
+          : {}),
       })
     this.applicationResources = resources
     this.server = resources === undefined || this.dataDirectory === undefined ? undefined : new OpenMausBotServer({

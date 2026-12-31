@@ -16,6 +16,7 @@ import {
   brandManifestPath,
   readBrandManifest,
   validateBrandOemProfile,
+  validateBrandSet,
 } from './brand-manifest.mjs'
 
 /**
@@ -112,7 +113,9 @@ export function resolveOemPackagingSelection({ root, env = process.env, domain }
       + `which selects binding ${JSON.stringify(key)}`,
     )
   }
-  const manifestPath = brandManifestPath({ ...env, DSH_BRAND: brandKey }, join(root, 'brands'))
+  const brandsDirectory = join(root, 'brands')
+  if (existsSync(brandsDirectory)) validateBrandSet(brandsDirectory)
+  const manifestPath = brandManifestPath({ ...env, DSH_BRAND: brandKey }, brandsDirectory)
   if (!existsSync(manifestPath)) {
     throw new Error(
       `desktop package: OEM domain ${JSON.stringify(requested)} selects binding ${JSON.stringify(key)}, `

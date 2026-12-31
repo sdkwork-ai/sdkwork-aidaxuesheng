@@ -117,6 +117,28 @@ describe('desktop OEM packaging context', () => {
     expect(() => resolveOemPackagingSelection({ root: wrongKey, env: {}, domain: 'acme.example' })).toThrow(/selects binding/u)
   })
 
+  it('refuses a brand set whose installed identities or port blocks collide', () => {
+    const root = createWorkspace()
+    // A second manifest claiming the same port block and home as acme.
+    writeJson(join(root, 'brands', 'other.json'), {
+      ...BRAND,
+      key: 'other',
+      displayName: 'Other Harness',
+      releaseRepository: 'other/harness',
+      desktop: { ...BRAND.desktop, appId: 'com.other.harness', protocol: 'other', commandName: 'other', executableName: 'other' },
+    })
+    expect(() => resolveOemPackagingSelection({ root, env: {}, domain: 'acme.example' }))
+      .toThrow(/collide/u)
+  })
+
+  it('resolves every release-enabled binding in the repository catalog', () => {
+    const repositoryRoot = join(import.meta.dirname, '..', '..', '..')
+    for (const [domain, key] of [['birdcoder.com', 'birdcoder'], ['aidaxuesheng.com', 'aidaxuesheng']] as const) {
+      const selection = resolveOemPackagingSelection({ root: repositoryRoot, env: {}, domain })
+      expect(selection).toMatchObject({ domain, key, brandKey: key })
+    }
+  })
+
   it('reports a missing OEM build-context tool before writing anything', () => {
     const root = createWorkspace()
     expect(() => prepareOemBuildContext({ root, domain: 'acme.example', check: true })).toThrow(/missing OEM build-context tool/u)

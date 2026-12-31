@@ -23,7 +23,6 @@ import {
   type DevelopmentLaneDirectories,
   type DevelopmentLaneName,
 } from './development-identity.ts'
-import { resolveBrand } from './brand-manifest.mjs'
 import { buildNativePackage, nativeBuildEnvironment, nativePackageBuildAt, type NativePackageBuild } from './native-package-builds.mjs'
 import { prepareDevelopmentElectron } from './development-electron.ts'
 import { isFocusPatchSupported } from '../packaging/electron-focus-patch/patch.ts'
@@ -32,6 +31,7 @@ import { prepareDevelopmentOpenMausBot } from './prepare-development-openmausbot
 import { KEEP_INHERITED_SDKWORK_ENV, developmentLaunchEnvironment } from './development-sdkwork-env.ts'
 import { selectDevelopmentHome } from './development-home.ts'
 import { UPSTREAM_DSH_HOME_DIR_NAME, brandHomePath, resolveRuntimeBrand } from '../src/brand.ts'
+import { DEFAULT_BRAND_KEY, readBrands, resolveBrand, type DesktopBrand } from './brand-manifest.mjs'
 import { applyDevelopmentGateway, resolveDevelopmentGateway } from './development-gateway.ts'
 import { parseDevelopmentArguments, type DevelopmentArguments } from './development-arguments.ts'
 import { assertDevelopmentLanePortFree } from './development-ports.ts'
@@ -192,7 +192,36 @@ async function runElectron(
  */
 function installedHarnessHomes(): string[] {
   const brand = resolveRuntimeBrand({ env: process.env })
-  return [brandHomePath(brand), join(homedir(), UPSTREAM_DSH_HOME_DIR_NAME)]
+  const homes = [brandHomePath(brand), join(homedir(), UPSTREAM_DSH_HOME_DIR_NAME)]
+  for (const candidate of readBrands()) {
+    const home = brandHomePath(candidate)
+    if (!homes.includes(home)) homes.push(home)
+  }
+  return homes
+}
+
+/**
+ * State root of one source lane, scoped to the brand this checkout builds as so
+ * another brand's lane never shares its home, browser data or runtime project.
+ * @param brand - Brand this checkout runs as.
+ * @param lane - Lane whose state root is resolved.
+ * @returns Absolute lane state directory.
+ */
+function developmentLaneRoot(brand: DesktopBrand, lane: DevelopmentLane): string {
+  return brand.key === DEFAULT_BRAND_KEY ? BUILD_ROOT : join(BUILD_ROOT, brand.key)
+}
+
+/**
+ * Deployment profile of a non-shipped brand for a source launch.
+ * The shipped brand keeps its built-in defaults; another brand must use its
+ * own origins and login identity from `brands/<key>.oem.json`.
+ * @param brand - Brand this checkout runs as.
+ * @returns Absolute profile path, or undefined when the brand has none.
+ */
+function developmentOemProfile(brand: DesktopBrand): string | undefined {
+  if (brand.key === DEFAULT_BRAND_KEY) return undefined
+  const profile = join(REPOSITORY_ROOT, 'brands', `${brand.key}.oem.json`)
+  return existsSync(profile) ? profile : undefined
 }
 
 /** Workspace packages declaring `dsh.native`; development loads them in place, so they build in their own directories. */
@@ -268,6 +297,7 @@ async function launchElectron(
   const environment: NodeJS.ProcessEnv = {
     ...sdkworkEnvironment,
     DSH_HOME: laneHome.home,
+    DSH_OEM_CONFIG: process.env.DSH_OEM_CONFIG ?? developmentOemProfile(brand),
     // The shell loads the runtime project of this lane, not a shared
     // `.desktop-build/development/project` one: preparing a project replaces it,
     // and a lane that replaced the directory a running lane serves from would
@@ -441,7 +471,7 @@ async function launchDevelopment(
   lane: DevelopmentLaneName,
   options: DevelopmentArguments,
 ): Promise<void> {
-  const directories = developmentLaneDirectories(BUILD_ROOT, lane)
+  const directories = developmentLaneDirectories(developmentLaneRoot(resolveBrand(process.env), lane), lane)
   const webEnvironment = developmentLaneWebEnvironment(lane)
   const launcherLock = await acquireDevelopmentLauncherLock({ lane, stateRoot: directories.stateRoot })
   try {

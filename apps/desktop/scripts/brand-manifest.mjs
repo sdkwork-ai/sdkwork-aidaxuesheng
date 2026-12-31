@@ -639,15 +639,58 @@ export function readBrands(directory = BRAND_DIRECTORY) {
 }
 
 /**
+ * Installed identity fields two brands would contend for.
+ *
+ * A packaged application owns every value in this table in its own right: the
+ * home directory, Electron product name and application id, executable, URL
+ * scheme, desktop command, Windows registry/mutex name, updater cache,
+ * artifact prefix and release repository. Two brands sharing any one of them
+ * overwrite each other's data, take over each other's protocol handler, or
+ * publish into one update stream.
+ * @param {readonly DesktopBrand[]} brands - Manifests that end up installed on one machine.
+ * @returns {string[]} One message per colliding pair and field, naming both brands.
+ */
+export function brandIdentityCollisions(brands) {
+  /** @type {Array<[string, (brand: DesktopBrand) => string | undefined]>} */
+  const fields = [
+    ['key', brand => brand.key],
+    ['home.dirName', brand => brand.home.dirName],
+    ['desktop.appId', brand => brand.desktop.appId],
+    ['desktop.productName', brand => brand.desktop.productName],
+    ['desktop.executableName', brand => brand.desktop.executableName],
+    ['desktop.protocol', brand => brand.desktop.protocol],
+    ['desktop.commandName', brand => brand.desktop.commandName],
+    ['desktop.registryKey', brand => brand.desktop.registryKey],
+    ['desktop.updaterCacheDirName', brand => brand.desktop.updaterCacheDirName],
+    ['desktop.artifactPrefix', brand => brand.desktop.artifactPrefix],
+    ['releaseRepository', brand => brand.releaseRepository],
+  ]
+  const collisions = []
+  for (const [index, first] of brands.entries()) {
+    for (const second of brands.slice(index + 1)) {
+      for (const [field, read] of fields) {
+        const left = read(first)
+        const right = read(second)
+        if (left === undefined || right === undefined) continue
+        if (left.toLowerCase() !== right.toLowerCase()) continue
+        collisions.push(`${first.key} and ${second.key} share ${field} ${JSON.stringify(left)}; `
+          + 'two installed brands must own disjoint installed identities')
+      }
+    }
+  }
+  return collisions
+}
+
+/**
  * Port blocks two brands would contend for.
  *
  * Each brand claims {@link BRAND_PORT_BLOCK} consecutive loopback ports, so two
  * brands collide unless their first ports differ by at least that many. The
- * repository cannot check this per manifest — only the manifests that will share a
- * machine can — so packaging and the OEM merge gate call this with every manifest
+ * repository cannot check this per manifest - only the manifests that will share a
+ * machine can - so packaging and the OEM merge gate call this with every manifest
  * the repository ships.
  * @param {readonly DesktopBrand[]} brands - Manifests that end up installed on one machine.
- * @returns {string[]} One message per colliding pair, naming both blocks and the first colliding port.
+ * @returns {string[]} One message per colliding pair, naming both blocks.
  */
 export function brandPortCollisions(brands) {
   const last = (brand) => brand.desktop.webPort + BRAND_PORT_BLOCK - 1
@@ -661,4 +704,29 @@ export function brandPortCollisions(brands) {
     }
   }
   return collisions
+}
+
+/**
+ * Every installed-identity and loopback-port collision in a brand set.
+ * @param {readonly DesktopBrand[]} brands - Manifests that end up installed on one machine.
+ * @returns {string[]} Identity collisions followed by port-block collisions.
+ */
+export function brandSetCollisions(brands) {
+  return [...brandIdentityCollisions(brands), ...brandPortCollisions(brands)]
+}
+
+/**
+ * Validate a directory of brand manifests as one installable set.
+ *
+ * @param {string} [directory] - Directory holding `<key>.json` manifests; defaults to the repository's `brands/`.
+ * @returns {DesktopBrand[]} The validated manifests.
+ * @throws {Error} when any manifest is invalid or two brands share an installed identity or port block.
+ */
+export function validateBrandSet(directory = BRAND_DIRECTORY) {
+  const brands = readBrands(directory)
+  const collisions = brandSetCollisions(brands)
+  if (collisions.length > 0) {
+    throw new Error(`brand: brand manifests in ${directory} collide: ${collisions.join('; ')}`)
+  }
+  return brands
 }

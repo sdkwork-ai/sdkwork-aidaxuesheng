@@ -505,7 +505,11 @@ export function createElectronBuilderConfig(
     npmRebuild: false,
     electronDist: buildPaths.electron,
     electronFuses: { runAsNode: true },
-    beforeBuild: prepareWindowsInstallerResources,
+    beforeBuild: async () => {
+      await prepareWindowsInstallerResources()
+      // A falsy result tells electron-builder to omit its production node_modules collection.
+      return true
+    },
     files: [
       // FORK DIVERGENCE: upstream lists every preload entry by name; the fork
       // ships `lib/*.js` and `lib/*.cjs` instead so a new preload never needs a
@@ -596,7 +600,7 @@ export function createElectronBuilderConfig(
       writeUpdateInfo: true,
     },
     beforePack: async context => {
-      if (packagesWindows) await prepareWindowsInstallerResources()
+      if (packagesWindows && preparedRuntime === undefined) await prepareWindowsInstallerResources()
       await verifySharedTextureAddons(fileURLToPath(new URL('..', import.meta.url)), { platform: resolvedPlatform, arch: resolvedArch })
       const office = await officePackageDirectories(buildPaths.dsh, { platform: resolvedPlatform, arch: resolvedArch })
       const patterns = office.map(directory => `**/${relative(buildPaths.dsh, directory).split(sep).join('/')}/**/*`)

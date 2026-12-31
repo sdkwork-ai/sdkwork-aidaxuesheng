@@ -11,9 +11,9 @@ import { expect, it, onTestFinished } from 'vitest'
 // The package's `./src/*` subpath keeps this spec on the resolver's source, so it
 // does not need the OEM package's build output to be current.
 import { readOemConfig } from '@deepseek-ai/dsh-sdkwork-oem/src/config.ts'
-import { parseBrandManifest } from '../scripts/brand-manifest.mjs'
+import { BRAND_DIRECTORY, parseBrandManifest } from '../scripts/brand-manifest.mjs'
 import type { BrandHomeFileSystem } from '../src/brand.ts'
-import { applyBrandBootstrap, applyBrandHome, resolveRuntimeBrand } from '../src/brand.ts'
+import { applyBrandBootstrap, applyBrandHome, hostWebPort, HOST_WEB_PORT_ENV, resolveRuntimeBrand } from '../src/brand.ts'
 
 /** The brand this checkout ships. */
 const SHIPPED = parseBrandManifest({
@@ -59,6 +59,14 @@ it('keeps an explicit DSH_HOME and creates no home', () => {
   expect(result).toEqual({ home: join(home, 'elsewhere'), source: 'env' })
   expect(files.created).toEqual([])
   expect(existsSync(join(home, '.aidaxuesheng'))).toBe(false)
+})
+
+it('hands the Host the brand loopback port unless the launch names one explicitly', () => {
+  expect(hostWebPort(SHIPPED, {})).toBe('19400')
+  expect(hostWebPort(SHIPPED, { [HOST_WEB_PORT_ENV]: '  ' })).toBe('19400')
+  expect(hostWebPort(SHIPPED, { [HOST_WEB_PORT_ENV]: '19401' })).toBe('19401')
+  // A malformed explicit value reaches the Host so its own validation names it.
+  expect(hostWebPort(SHIPPED, { [HOST_WEB_PORT_ENV]: 'http' })).toBe('http')
 })
 
 it('creates an empty brand home on the first packaged launch and leaves the upstream home alone', () => {
@@ -231,6 +239,28 @@ it('gives each brand its own OAuth login identity and refuses the other brand\'s
   }))
   expect(() => readOemConfig(profilePath, 'production', env.DSH_BRAND_PROTOCOL, env.DSH_BRAND_APP_ID))
     .toThrow(/sdkwork\.iamRedirectUri/)
+})
+
+it('resolves the aidaxuesheng profile for every lifecycle with its own brand endpoints and login identity', () => {
+  const profile = join(BRAND_DIRECTORY, 'aidaxuesheng.oem.json')
+  for (const environment of ['development', 'testing', 'staging', 'demo', 'production'] as const) {
+    const config = readOemConfig(profile, environment, 'aidaxuesheng', 'com.aidaxuesheng.app')
+    expect(config.brand.name).toBe('爱大学生')
+    expect(config.sdkwork.iamClientId).toBe('aidaxuesheng')
+    expect(config.sdkwork.iamRedirectUri).toBe('aidaxuesheng://auth/callback')
+    expect(new URL(config.sdkwork.iamBaseUrl).hostname.endsWith('aidaxuesheng.com')).toBe(true)
+    expect(new URL(config.sdkwork.iamAuthorizeBaseUrl).hostname.endsWith('aidaxuesheng.com')).toBe(true)
+    expect(new URL(config.deepseek.platformOrigin).hostname.endsWith('aidaxuesheng.com')).toBe(true)
+    expect(new URL(config.deepseek.inferenceOrigin).hostname.endsWith('aidaxuesheng.com')).toBe(true)
+  }
+  // A profile cannot pair another brand's callback with this brand's own home.
+  const foreign = join(operatingSystemHome(), 'aidaxuesheng.oem.json')
+  writeFileSync(foreign, JSON.stringify({
+    brand: { name: '爱大学生' },
+    sdkwork: { iamClientId: 'aidaxuesheng', iamRedirectUri: 'birdcoder://auth/callback' },
+  }))
+  expect(() => readOemConfig(foreign, 'production', 'aidaxuesheng', 'com.aidaxuesheng.app'))
+    .toThrow(/sdkwork\.iamRedirectUri/u)
 })
 
 it('renders the installed CLI launchers for a brand command and home', async () => {

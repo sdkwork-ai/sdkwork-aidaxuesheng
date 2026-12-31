@@ -189,10 +189,17 @@ export function validateBrandOemProfile(brand: DesktopBrand, manifestPath: strin
 /**
  * Read every brand manifest in one directory.
  * @param directory - Directory holding `<key>.json` manifests; defaults to the repository's `brands/`.
- * @returns Manifests sorted by file name; `<key>.oem.json` profiles are skipped.
+ * @returns Manifests sorted by file name; `<key>.oem.json` deployment profiles are skipped.
  * @throws Error when a manifest cannot be read, parsed or validated.
  */
 export function readBrands(directory?: string): DesktopBrand[]
+
+/**
+ * Installed identity fields two brands would contend for.
+ * @param brands - Manifests that end up installed on one machine.
+ * @returns One message per colliding pair and field, naming both brands.
+ */
+export function brandIdentityCollisions(brands: readonly DesktopBrand[]): string[]
 
 /**
  * Port blocks two brands would contend for.
@@ -200,3 +207,18 @@ export function readBrands(directory?: string): DesktopBrand[]
  * @returns One message per colliding pair, naming both blocks.
  */
 export function brandPortCollisions(brands: readonly DesktopBrand[]): string[]
+
+/**
+ * Every installed-identity and loopback-port collision in a brand set.
+ * @param brands - Manifests that end up installed on one machine.
+ * @returns Identity collisions followed by port-block collisions.
+ */
+export function brandSetCollisions(brands: readonly DesktopBrand[]): string[]
+
+/**
+ * Validate a directory of brand manifests as one installable set.
+ * @param directory - Directory holding `<key>.json` manifests; defaults to the repository's `brands/`.
+ * @returns The validated manifests.
+ * @throws Error when any manifest is invalid or two brands share an installed identity or port block.
+ */
+export function validateBrandSet(directory?: string): DesktopBrand[]
