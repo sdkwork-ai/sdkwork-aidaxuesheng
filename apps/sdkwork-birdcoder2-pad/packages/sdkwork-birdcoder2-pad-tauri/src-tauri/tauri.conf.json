@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "BirdCoder2 Pad",
   "version": "0.1.0",
-  "identifier": "com.sdkwork.birdcoder2.pad",
+  "identifier": "com.sdkwork.daxuedazi.pad",
   "build": {
     "frontendDist": "../../../dist",
     "devUrl": "http://127.0.0.1:1420"

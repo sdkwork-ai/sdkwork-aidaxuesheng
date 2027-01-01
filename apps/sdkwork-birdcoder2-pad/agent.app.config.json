@@ -15,8 +15,8 @@
     "appType": "APP_REACT",
     "versionSource": "package.json",
     "identifiers": {
-      "packageName": "com.sdkwork.birdcoder2.pad",
-      "bundleId": "com.sdkwork.birdcoder2.pad"
+      "packageName": "com.sdkwork.daxuedazi.pad",
+      "bundleId": "com.sdkwork.daxuedazi.pad"
     }
   },
   "backend": {

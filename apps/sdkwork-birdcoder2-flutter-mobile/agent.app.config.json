@@ -16,8 +16,8 @@
     "appType": "APP_FLUTTER",
     "versionSource": "pubspec.yaml",
     "identifiers": {
-      "packageName": "com.sdkwork.birdcoder2.mobile",
-      "bundleId": "com.sdkwork.birdcoder2.mobile"
+      "packageName": "com.sdkwork.daxuedazi.mobile",
+      "bundleId": "com.sdkwork.daxuedazi.mobile"
     }
   },
   "backend": {
