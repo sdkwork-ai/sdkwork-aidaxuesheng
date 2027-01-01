@@ -69,12 +69,12 @@
     {
       "name": "sdkwork-knowledgebase",
       "url": "https://github.com/sdkwork-ai/sdkwork-knowledgebase.git",
-      "commit": "11cea00456a1f5fc99b02424c18ac2ba64a83c5a"
+      "commit": "8ab92affb4fa18773fcc334764487cb621929874"
     },
     {
       "name": "sdkwork-drive",
       "url": "https://github.com/sdkwork-ai/sdkwork-drive.git",
-      "commit": "c3ac60de5c571e7577672ca865bdc0ebd1358e43"
+      "commit": "953bcaccc4c03ee8077bed57e5bdfe6fcdd7f2f1"
     },
     {
       "name": "sdkwork-course",

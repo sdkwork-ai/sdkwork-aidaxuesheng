@@ -263,7 +263,7 @@
     {
       "id": "sdkwork-drive",
       "repository": "sdkwork-ai/sdkwork-drive",
-      "ref": "c3ac60de5c571e7577672ca865bdc0ebd1358e43",
+      "ref": "953bcaccc4c03ee8077bed57e5bdfe6fcdd7f2f1",
       "refInput": "SDKWORK_DRIVE_REF",
       "tokenSecret": "SDKWORK_RELEASE_TOKEN"
     },
@@ -298,7 +298,7 @@
     {
       "id": "sdkwork-knowledgebase",
       "repository": "sdkwork-ai/sdkwork-knowledgebase",
-      "ref": "11cea00456a1f5fc99b02424c18ac2ba64a83c5a",
+      "ref": "8ab92affb4fa18773fcc334764487cb621929874",
       "refInput": "SDKWORK_KNOWLEDGEBASE_REF",
       "tokenSecret": "SDKWORK_RELEASE_TOKEN"
     },
