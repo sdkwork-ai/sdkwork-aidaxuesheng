@@ -1,3 +1,4 @@
+import { PROVIDER_BASE_URLS } from './generated/providerBaseUrls.generated.mjs';
 // One-off helper: update every sdkwork-sources.manifest.json commit to the
 // repository's current main branch head. Usage: node scripts/update-sources-manifest-main.mjs
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -8,7 +9,7 @@ const rows = [...manifest.repositories, ...(manifest.rustRepositories ?? [])]
 const failures = []
 
 for (const row of rows) {
-  const api = `https://api.github.com/repos/sdkwork-ai/${row.name}/branches/main`
+  const api = `${PROVIDER_BASE_URLS.GITHUB_API_BASE}/repos/sdkwork-ai/${row.name}/branches/main`
   const headers = { 'User-Agent': 'sdkwork-manifest-sync' }
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
   for (let attempt = 1; attempt <= 3; attempt++) {
