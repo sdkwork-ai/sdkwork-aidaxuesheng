@@ -16,6 +16,100 @@ import type { DesktopRuntimeDescriptor } from '../src/runtime-tree.ts'
 
 const OFFICE_SKILLS = ['office']
 
+const LINKED_PLUGIN_MODULES = new Set([
+  'dsh-better-sidebar',
+  'ds-harness-remote',
+  '@kenz1117/dsh-ui-usage-billing',
+  '@sdkwork/dsh-mcp-connector',
+])
+
+const DESKTOP_BUNDLE_NAMES = [
+  '@deepseek-ai/dsh-base',
+  '@deepseek-ai/dsh-web-app',
+  '@deepseek-ai/dsh-desktop-host',
+] as const
+
+/** One live Loader entry returned by the packaged-runtime smoke plugin. */
+export interface PackagedPluginActivation {
+  readonly moduleName: string
+  readonly enabled: boolean
+  readonly fiberPhase: string | null
+  readonly diagnostic?: string
+}
+
+/** One installed Desktop bundle row returned by the packaged-runtime smoke plugin. */
+export interface PackagedBundleActivation {
+  readonly name: string
+  readonly error?: string
+  readonly rows: readonly { readonly moduleName: string; readonly entryId?: string }[]
+}
+
+/** Live Loader and installed bundle inventory captured inside the packaged Host. */
+export interface PackagedPluginInventory {
+  readonly plugins: readonly PackagedPluginActivation[]
+  readonly bundles: readonly PackagedBundleActivation[]
+}
+
+function isPackagedForkPlugin(moduleName: string): boolean {
+  return moduleName.includes('sdkwork') || LINKED_PLUGIN_MODULES.has(moduleName)
+}
+
+/**
+ * Derive the SDKWork and linked submodule plugin rows the live installed Desktop bundles promise to load.
+ *
+ * Rows the composition deliberately keeps switched off (such as the disabled
+ * `ui-sdkwork-git-pullrequest` placeholder) appear in the bundle patch but have
+ * only disabled Loader entries, so they are not promised. A module with no live
+ * entry at all stays required: the smoke must report an unmounted row instead
+ * of silently skipping it.
+ * @param bundles - Bundle inventory read by the packaged Host, including live row ids.
+ * @param plugins - Live Loader inventory returned by `pluginManager.listPlugins()`.
+ * @returns Fork module names that must be enabled and active, in deterministic order.
+ */
+export function expectedPackagedForkPluginModules(
+  bundles: readonly PackagedBundleActivation[],
+  plugins: readonly PackagedPluginActivation[],
+): string[] {
+  const modules = new Set<string>(LINKED_PLUGIN_MODULES)
+  const enabled = new Set(plugins.filter(entry => entry.enabled).map(entry => entry.moduleName))
+  const disabled = new Set(plugins.filter(entry => !entry.enabled).map(entry => entry.moduleName))
+  for (const name of DESKTOP_BUNDLE_NAMES) {
+    const bundle = bundles.find(candidate => candidate.name === name)
+    if (bundle === undefined) throw new Error(`desktop runtime: installed bundle inventory omits ${name}`)
+    if (bundle.error !== undefined) throw new Error(`desktop runtime: installed bundle ${name} failed: ${bundle.error}`)
+    for (const row of bundle.rows) {
+      if (!isPackagedForkPlugin(row.moduleName)) continue
+      if (disabled.has(row.moduleName) && !enabled.has(row.moduleName)) continue
+      modules.add(row.moduleName)
+    }
+  }
+  return [...modules].sort()
+}
+
+/**
+ * Require every promised fork plugin to be enabled and active in the live Host, not merely installed.
+ * @param entries - Live Loader inventory returned by `pluginManager.listPlugins()`.
+ * @param expected - Enabled fork module names derived from the installed bundle patches.
+ */
+export function assertPackagedForkPluginsActive(
+  entries: readonly PackagedPluginActivation[], expected: readonly string[],
+): void {
+  const inactive = expected.flatMap((moduleName) => {
+    const matches = entries.filter(entry => entry.moduleName === moduleName)
+    const enabled = matches.filter(entry => entry.enabled)
+    if (enabled.length > 0 && enabled.every(entry => entry.fiberPhase === 'active')) return []
+    return [{
+      moduleName,
+      states: matches.map(({ enabled, fiberPhase, diagnostic }) => ({
+        enabled, fiberPhase, ...diagnostic === undefined ? {} : { diagnostic },
+      })),
+    }]
+  })
+  if (inactive.length > 0) {
+    throw new Error(`desktop runtime: packaged SDKWork and linked plugins did not activate: ${JSON.stringify(inactive)}`)
+  }
+}
+
 /**
  * Client budget for one Office call in the packaging smoke.
  *
@@ -193,6 +287,29 @@ export function apply(ctx) {
   if (!(ctx instanceof Context)) throw new Error('desktop runtime: external plugin loaded another Cordis instance')
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/desktop-smoke',
     handler(_request, response) { response.end('plugin route ready') } }))
+  ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/desktop-smoke-plugins',
+    async handler(_request, response) {
+      try {
+        const [entries, bundles] = await Promise.all([
+          ctx.pluginManager.listPlugins(),
+          ctx.pluginManager.listBundles({ names: ${JSON.stringify(DESKTOP_BUNDLE_NAMES)} }),
+        ])
+        response.end(JSON.stringify({
+          plugins: entries.map(({ moduleName, enabled, fiberPhase, diagnostic }) => ({
+            moduleName, enabled, fiberPhase, ...diagnostic === undefined ? {} : { diagnostic },
+          })),
+          bundles: bundles.map(({ name, error, rows }) => ({
+            name, ...error === undefined ? {} : { error: error.code },
+            rows: rows.map(({ moduleName, entryId }) => ({
+              moduleName, ...entryId === undefined ? {} : { entryId },
+            })),
+          })),
+        }))
+      } catch (error) {
+        response.statusCode = 500
+        response.end(inspect(error, { depth: 5 }))
+      }
+    } }))
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/desktop-smoke-install',
     async handler(_request, response) {
       try {
@@ -287,6 +404,14 @@ export function apply(ctx) {
     }
     const pluginResponse = await fetch(new URL('/desktop-smoke', ready.url), { headers: { cookie } })
     if (await pluginResponse.text() !== 'plugin route ready') throw new Error('desktop runtime: plugin HTTP route failed')
+    const plugins = await fetch(new URL('/desktop-smoke-plugins', ready.url), {
+      headers: { cookie }, signal: AbortSignal.timeout(120_000),
+    })
+    if (!plugins.ok) throw new Error(`desktop runtime: plugin inventory failed: ${await plugins.text()}`)
+    const inventory = await plugins.json() as PackagedPluginInventory
+    const expectedPlugins = expectedPackagedForkPluginModules(inventory.bundles, inventory.plugins)
+    assertPackagedForkPluginsActive(inventory.plugins, expectedPlugins)
+    console.log(`desktop runtime: ${expectedPlugins.length} SDKWork and linked plugins active`)
     const installation = await fetch(new URL('/desktop-smoke-install', ready.url), {
       headers: { cookie }, signal: AbortSignal.timeout(120_000),
     })
