@@ -4,14 +4,14 @@
   "workflowRole": "fork-upstream",
   "app": {
     "id": "sdkwork-birdcoder2",
-    "name": "BirdCoder",
-    "repository": "sdkwork-ai/sdkwork-birdcoder2",
+    "name": "AI学伴",
+    "repository": "sdkwork-ai/sdkwork-aidaxuesheng",
     "sourcePath": ".",
     "configPath": "agent.app.config.json"
   },
   "release": {
-    "artifactPrefix": "BirdCoder",
-    "defaultVersion": "0.4.0-alpha.1",
+    "artifactPrefix": "aidaxuesheng",
+    "defaultVersion": "0.4.0-rc.1",
     "changelog": {
       "source": "auto",
       "maxCommitSubjects": 50
