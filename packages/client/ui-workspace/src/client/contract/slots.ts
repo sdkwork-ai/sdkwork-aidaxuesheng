@@ -433,6 +433,13 @@ export type WorkspaceBrowserInjected = {
   searchResultLimit: number
   /** Open the Session rename dialog (a row title double-click); the rename action entry raises the same request. */
   requestSessionRename: (sessionId: SessionId, currentTitle: string) => void
+  /**
+   * Ask for the delete confirmation of a Session (fork rowMenus seam; the same
+   * request upstream's `session.delete` menu entry raises). FORK DIVERGENCE:
+   * the fork's plugin row-menu seam replaces the session menu wholesale, so the
+   * delete verb rides the owner props like pin, fork, and archive.
+   */
+  requestSessionDelete: (sessionId: SessionId) => void
   /** Tell the user an archived row cannot be opened (a click on it). */
   notifyArchivedNotOpenable: () => void
   /** Delete only a Host Workspace registration; directory and Session logs remain. */
@@ -502,6 +509,12 @@ export type RowToast =
   | { kind: 'defaultWorkspaceFailed' }
   | { kind: 'forkRequiresOpen'; sessionId: SessionId }
   | { kind: 'shortcutForkFailed'; reason: 'unavailable' | 'failed' }
+  /** A permanent Session deletion completed, or the Session was already gone. */
+  | { kind: 'sessionDeleted' }
+  /** A permanent Session deletion was refused because a member is still in use; nothing was deleted. */
+  | { kind: 'sessionDeleteBusy' }
+  /** A permanent Session deletion failed for any other reason. */
+  | { kind: 'sessionDeleteFailed' }
   /**
    * An explicit New Session request that failed. `message` is untranslated:
    * a Host refusal as `code: message` — the stable code stays in the copy so
@@ -586,6 +599,40 @@ export interface SessionArchiveConfirmInjected {
   stopAndArchiveSession: (sessionId: SessionId) => Promise<void>
 }
 
+/** Delete action share (menu row): the row only raises the confirmation; the dialog entry answers it. */
+export interface DeleteSessionInjected {
+  /** Ask for the delete confirmation of a Session. */
+  requestSessionDelete: (sessionId: SessionId) => void
+}
+
+/** A permanent deletion the delete action asked to confirm. */
+export interface SessionDeleteConfirmRequest {
+  /** Session to delete with its subagents and side conversations. */
+  sessionId: SessionId
+  /** The Session's trimmed title, empty when it has none; the dialog names it as its row does. */
+  title: string
+  /** Whether the Session is blank, which its row labels as a new Session. */
+  blank: boolean
+  /** Whether the Session is a side conversation; the dialog then names it as one and states that its source Session stays. */
+  sideConversation: boolean
+}
+
+/**
+ * Delete confirmation share: the pending request, its settlement, and the
+ * deletion the dialog starts. The dialog closes as soon as the deletion
+ * starts; its outcome is reported by a notice.
+ */
+export interface SessionDeleteConfirmInjected {
+  hooks: {
+    /** The confirmation asked for, until the dialog consumes or cancels it. */
+    deleteRequest: HostObservable<SessionDeleteConfirmRequest | null>
+  }
+  /** Consume or cancel the pending confirmation. */
+  settleSessionDelete: () => void
+  /** Start the permanent deletion of a Session; the outcome raises a notice. */
+  deleteSession: (sessionId: SessionId) => void
+}
+
 /** Fork action share. */
 export interface ForkSessionInjected {
   /** Fork a Session at its last completed turn; the child arrives through the Host list. */
@@ -657,6 +704,13 @@ export type SessionArchiveConfirmProps =
   & PropsLocale<'workspace'>
   & Omit<SessionArchiveConfirmInjected, 'hooks'>
   & PropsHooks<SessionArchiveConfirmInjected['hooks']>
+
+/** Props of the delete confirmation entry in `shell.overlay`. */
+export type SessionDeleteConfirmProps =
+  PropsRuntime<'shell.overlay'>
+  & PropsLocale<'workspace'>
+  & Omit<SessionDeleteConfirmInjected, 'hooks'>
+  & PropsHooks<SessionDeleteConfirmInjected['hooks']>
 
 /** Props of the existing overlay's keyed notice dispatcher. */
 export type RowToastProps =

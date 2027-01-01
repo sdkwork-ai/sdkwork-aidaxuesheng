@@ -1392,7 +1392,7 @@ Source: [`packages/interaction/tool-sdkwork-knowledge/src/index.ts`](../packages
 
 ### `sdkwork_knowledge_search`
 
-Search the signed-in user's SDKWork Knowledge Bases with RAG. When the user attaches knowledge bases to this conversation from the composer's Knowledge picker, each user question already includes an automatically retrieved RAG context with its cited files; use it and cite those files. Call this tool for a more specific or follow-up query, or when you need more passages. Omit `spaceIds` to search the knowledge bases attached to this conversation; set `all: true` to search every knowledge base the signed-in user can access; pass `spaceIds` to search named knowledge bases, which you can discover with `sdkwork_knowledge_write` action `list_spaces`. Every result carries ranked passages and the citation of the file each passage came from (title, documentId, spaceId, sourceUri, locator). In your final answer, name each file you used with its title and document id and never invent a source or an id. If no knowledge base is attached the tool reports NO_KNOWLEDGE_SCOPE; ask the user to attach one from the Knowledge picker instead of guessing.
+Search the signed-in user's SDKWork Knowledge Bases. RAG spaces return ranked passages with the citation of the file each passage came from; OKF-bundle spaces return a space-attributed knowledge answer instead of passages; external spaces cannot be queried directly and are reported in `warnings`. When the user attaches knowledge bases to this conversation from the composer's Knowledge picker, each user question already includes an automatically retrieved knowledge context; use it and cite its sources. Call this tool for a more specific or follow-up query, or when you need more passages. Omit `spaceIds` to search the knowledge bases attached to this conversation; set `all: true` to search every knowledge base the signed-in user can access; pass `spaceIds` to search named knowledge bases, which you can discover with `sdkwork_knowledge_write` action `list_spaces`. Every RAG passage names the file it came from (title, documentId, spaceId, sourceUri, locator); every OKF answer names its space. In your final answer, name each file you used with its title and document id and attribute OKF answers to their space; never invent a source, an id, or an answer. If no knowledge base is attached the tool reports NO_KNOWLEDGE_SCOPE; ask the user to attach one from the Knowledge picker instead of guessing.
 
 ```json
 {
@@ -3361,7 +3361,7 @@ Source: [`packages/web/tool-web/src/index.ts`](../packages/web/tool-web/src/inde
 
 ### `web_search`
 
-Search the web for current information. Returns an optional summary answer and a list of source URLs.
+Search the web for current information or images. Returns an optional summary answer and a list of source URLs.
 
 ```json
 {
@@ -3369,15 +3369,53 @@ Search the web for current information. Returns an optional summary answer and a
   "properties": {
     "queries": {
       "type": "array",
-      "description": "1–10 search queries; their results are merged.",
+      "description": "1–10 search queries; their results are merged. Required unless image is set. A search by an existing image takes at most one query, which narrows the match.",
       "items": {
         "type": "string"
       }
+    },
+    "type": {
+      "type": "string",
+      "description": "What to return: web pages (default) or images with their source pages.",
+      "enum": [
+        "web",
+        "image"
+      ]
+    },
+    "image": {
+      "type": "object",
+      "description": "An existing image to search by: finds the pages it appears on and similar images. Omit it to find images from a text description; set type to \"image\" for that.",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "An http(s) image URL, or an image in this conversation: its sha256 id or the read-only path shown with it."
+        },
+        "region": {
+          "type": "object",
+          "description": "Search with only this part of the image. Bounds are fractions of the image width and height, from 0 at the left and top edges to 1 at the right and bottom edges; an omitted bound keeps that edge.",
+          "additionalProperties": false,
+          "properties": {
+            "x_min": {
+              "type": "number"
+            },
+            "y_min": {
+              "type": "number"
+            },
+            "x_max": {
+              "type": "number"
+            },
+            "y_max": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "required": [
+        "source"
+      ]
     }
-  },
-  "required": [
-    "queries"
-  ]
+  }
 }
 ```
 

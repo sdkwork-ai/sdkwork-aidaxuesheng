@@ -1396,7 +1396,7 @@ Agent 成功加载 Office 技能后，从下一步起向其声明这些工具；
 
 ### `sdkwork_knowledge_search`
 
-用 RAG 检索当前登录用户的 SDKWork 知识库。用户从输入框的「知识库」选择器为会话关联知识库后，每个用户问题都会自动带有已检索的 RAG 上下文及引用文件；请使用它并标注这些文件。需要更具体或后续的查询、或需要更多片段时调用本工具。省略 `spaceIds` 即检索本会话关联的知识库；`all: true` 检索当前登录用户可访问的全部知识库；传入 `spaceIds` 检索指定知识库，可先用 `sdkwork_knowledge_write` 的 `list_spaces` 动作发现 id。每条结果都带有排序后的片段及片段来源文件的引用（title、documentId、spaceId、sourceUri、locator）。在最终回答中，以标题和文档 id 点名每个使用过的文件，切勿编造来源或 id。若尚未关联知识库，工具会报告 NO_KNOWLEDGE_SCOPE；此时请用户从输入框的「知识库」选择器关联，而不是猜测。
+检索当前登录用户的 SDKWork 知识库。RAG 空间返回排序后的片段及每段来源文件的引用；OKF-bundle 空间返回按空间归属的知识答案而非片段；external 空间无法直接查询，会记录在 `warnings` 中。用户从输入框的「知识库」选择器为会话关联知识库后，每个用户问题都会自动带有已检索的知识上下文；请使用它并标注这些来源。需要更具体或后续的查询、或需要更多片段时调用本工具。省略 `spaceIds` 即检索本会话关联的知识库；`all: true` 检索当前登录用户可访问的全部知识库；传入 `spaceIds` 检索指定知识库，可先用 `sdkwork_knowledge_write` 的 `list_spaces` 动作发现 id。每个 RAG 片段都会标明其来源文件（title、documentId、spaceId、sourceUri、locator）；每个 OKF 答案都会标明其空间。在最终回答中，以标题和文档 id 点名每个使用过的文件，并将 OKF 答案归属到对应空间；切勿编造来源、id 或答案。若尚未关联知识库，工具会报告 NO_KNOWLEDGE_SCOPE；此时请用户从输入框的「知识库」选择器关联，而不是猜测。
 
 ```json
 {
@@ -3367,7 +3367,7 @@ todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为
 
 ### `web_search`
 
-在 Web 上搜索最新信息。返回可选的摘要答案和来源 URL 列表。
+在 Web 上搜索最新信息或图片。返回可选的摘要答案和来源 URL 列表。
 
 ```json
 {
@@ -3375,15 +3375,53 @@ todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为
   "properties": {
     "queries": {
       "type": "array",
-      "description": "1–10 search queries; their results are merged.",
+      "description": "1–10 search queries; their results are merged. Required unless image is set. A search by an existing image takes at most one query, which narrows the match.",
       "items": {
         "type": "string"
       }
+    },
+    "type": {
+      "type": "string",
+      "description": "What to return: web pages (default) or images with their source pages.",
+      "enum": [
+        "web",
+        "image"
+      ]
+    },
+    "image": {
+      "type": "object",
+      "description": "An existing image to search by: finds the pages it appears on and similar images. Omit it to find images from a text description; set type to \"image\" for that.",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "An http(s) image URL, or an image in this conversation: its sha256 id or the read-only path shown with it."
+        },
+        "region": {
+          "type": "object",
+          "description": "Search with only this part of the image. Bounds are fractions of the image width and height, from 0 at the left and top edges to 1 at the right and bottom edges; an omitted bound keeps that edge.",
+          "additionalProperties": false,
+          "properties": {
+            "x_min": {
+              "type": "number"
+            },
+            "y_min": {
+              "type": "number"
+            },
+            "x_max": {
+              "type": "number"
+            },
+            "y_max": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "required": [
+        "source"
+      ]
     }
-  },
-  "required": [
-    "queries"
-  ]
+  }
 }
 ```
 

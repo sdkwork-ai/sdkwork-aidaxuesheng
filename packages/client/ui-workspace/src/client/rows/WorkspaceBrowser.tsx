@@ -245,6 +245,7 @@ function workspaceGroupHalf(e: { clientY: number; currentTarget: HTMLElement }):
 type SessionTreeProps = Pick<
   WorkspaceBrowserProps,
   'useSessionStatus' | 'startSession' | 'open' | 'forkSession' | 'pinSession' | 'unpinSession'
+  | 'requestSessionDelete'
   | 'renderFactorySlot' | 'useContextMenuTarget' | 'useContextMenuOpener' | 'useContextMenu'
   | 'insertWorkspaceBefore' | 't' | 'usePanelInfo'
   | 'useSessionAccess' | 'useWorkspaceAccess'
@@ -261,6 +262,8 @@ type SessionTreeProps = Pick<
   onDeleteRequest: (workspaceId: WorkspaceId, displayTitle: string) => void
   /** Always-mounted Session list snapshot. */
   list: SessionListState
+  /** The Host's Session storage supports permanent deletion (fork rowMenus seam). */
+  sessionDeleteCapable: boolean
   /** Host account home for POSIX hover-path abbreviation. */
   home?: string | undefined
   /**
@@ -358,6 +361,7 @@ function SessionTree({
   rowState,
   workspaceReady, animationResetKey, usePanelInfo, useSessionAccess, useWorkspaceAccess,
   onRenameRequest, onDeleteRequest, onSessionRenameRequest, onSessionArchive,
+  requestSessionDelete, sessionDeleteCapable,
   renderSlot, renderFactorySlot, useContextMenuTarget, useContextMenu,
   insertWorkspaceBefore,
   nestWorkspaces, groupExpansion, setGroupExpanded,
@@ -662,6 +666,8 @@ function SessionTree({
               renderSlot={renderSlot}
               onFork={forkSession}
               onArchive={onSessionArchive}
+              onDelete={requestSessionDelete}
+              sessionDeleteCapable={sessionDeleteCapable}
               onPin={pinSession}
               onUnpin={unpinSession}
               renderFactorySlot={renderFactorySlot} useContextMenu={useContextMenu}
@@ -726,7 +732,7 @@ function SessionTree({
 /** The flat "In one list" body: every session is one draggable top-level row. */
 function FlatList({
   list, sessionIds, rowState, onLeaveArchivedOnly, useSessionStatus, useSessionAccess, open, forkSession, pinSession, unpinSession,
-  onSessionRenameRequest, onSessionArchive,
+  onSessionRenameRequest, onSessionArchive, requestSessionDelete, sessionDeleteCapable,
   renderSlot, renderFactorySlot, useContextMenuTarget, useContextMenu, usePanelInfo, setSessionOrder, rowMenus,
   workspaceReady, animationResetKey,
   revealSessionId, onSessionRevealed, home, t,
@@ -740,6 +746,8 @@ function FlatList({
   | 'unpinSession'
   | 'onSessionRenameRequest'
   | 'onSessionArchive'
+  | 'requestSessionDelete'
+  | 'sessionDeleteCapable'
   | 'renderSlot'
   | 'renderFactorySlot' | 'useContextMenuTarget' | 'useContextMenu'
   | 'usePanelInfo'
@@ -806,6 +814,8 @@ function FlatList({
               renderSlot={renderSlot}
               onFork={forkSession}
               onArchive={onSessionArchive}
+              onDelete={requestSessionDelete}
+              sessionDeleteCapable={sessionDeleteCapable}
               onPin={pinSession}
               onUnpin={unpinSession}
               renderFactorySlot={renderFactorySlot} useContextMenu={useContextMenu}
@@ -867,6 +877,7 @@ function SearchResults({
   workspaces,
   archivedSessionIds,
   archivedFilter,
+  deletingSessionIds,
   query,
   remote,
   resultLimit,
@@ -883,6 +894,8 @@ function SearchResults({
   archivedSessionIds: readonly SessionNode['id'][]
   /** Search matches follow the archived filter selected for the list. */
   archivedFilter: ArchivedFilter
+  /** Sessions being permanently deleted; search never shows them. */
+  deletingSessionIds: readonly SessionNode['id'][]
   /** Unarchive an archived result row in place. */
   onUnarchive: (id: SessionNode['id']) => void
   query: string
@@ -900,14 +913,15 @@ function SearchResults({
   // The Session list republishes while replies run; each republish updates the
   // previous index so unchanged titles, labels, and ids keep their preparation.
   const [built, setBuilt] = useState(() => ({
-    list, workspaces, archivedSessionIds, archivedFilter,
-    index: sessionSearchIndex(list, workspaces, archivedSessionIds, archivedFilter),
+    list, workspaces, archivedSessionIds, archivedFilter, deletingSessionIds,
+    index: sessionSearchIndex(list, workspaces, archivedSessionIds, archivedFilter, deletingSessionIds),
   }))
   let index = built.index
   if (built.list !== list || built.workspaces !== workspaces
-    || built.archivedSessionIds !== archivedSessionIds || built.archivedFilter !== archivedFilter) {
-    index = sessionSearchIndex(list, workspaces, archivedSessionIds, archivedFilter, built.index)
-    setBuilt({ list, workspaces, archivedSessionIds, archivedFilter, index })
+    || built.archivedSessionIds !== archivedSessionIds || built.archivedFilter !== archivedFilter
+    || built.deletingSessionIds !== deletingSessionIds) {
+    index = sessionSearchIndex(list, workspaces, archivedSessionIds, archivedFilter, deletingSessionIds, built.index)
+    setBuilt({ list, workspaces, archivedSessionIds, archivedFilter, deletingSessionIds, index })
   }
   const local = useMemo(() => matchSessionMetadata(index, query), [index, query])
   const results = useMemo(
@@ -1011,6 +1025,7 @@ export function WorkspaceBrowser({
   startSession,
   open,
   requestSessionRename,
+  requestSessionDelete,
   notifyArchivedNotOpenable,
   useWorkspaceActionRequest, settleWorkspaceAction,
   requestWorkspaceAction,
@@ -1062,6 +1077,7 @@ export function WorkspaceBrowser({
   // Ordering remains live while the rail or search replaces the list body.
   const list = useSessions(state => state)
   const storedWorkspaces = useWorkspaces(state => state.items)
+  const sessionDeleteCapable = useWorkspaces(state => state.capabilities.sessionDelete)
   // The resolved name, not `t`, is the memo dependency: the bound seat keeps
   // its identity across a language switch.
   const defaultWorkspaceName = t('workspace.defaultName')
@@ -1076,6 +1092,7 @@ export function WorkspaceBrowser({
   const workspaceStreamState = useWorkspaces(state => state.state)
   const archivedSessionIds = useWorkspaces(state => state.archivedSessionIds)
   const pinnedSessionIds = useWorkspaces(state => state.pinnedSessionIds)
+  const deletingSessionIds = useWorkspaces(state => state.deletingSessionIds)
   // Live occupancy of this surface's directory-flow hole (the same source the
   // flow reads): a composition without a picking affordance can add nothing.
   const directoryFlowAvailable = useDirectoryFlow(occupied => occupied)
@@ -1114,8 +1131,8 @@ export function WorkspaceBrowser({
     [archivedSessionIds, pinnedSessionIds],
   )
   const rowState = useMemo<SessionRowState>(
-    () => ({ ...orderState, archivedFilter }),
-    [orderState, archivedFilter],
+    () => ({ ...orderState, deletingSessionIds, archivedFilter }),
+    [orderState, deletingSessionIds, archivedFilter],
   )
   const flatMemberIds = useMemo(() => sessionMemberIds(list), [list])
   const orderedWorkspaces = useMemo(() => workspaces.map((workspace) => {
@@ -1588,6 +1605,7 @@ export function WorkspaceBrowser({
             workspaces={workspaces}
             archivedSessionIds={archivedSessionIds}
             archivedFilter={archivedFilter}
+            deletingSessionIds={deletingSessionIds}
             query={normalizedQuery}
             remote={remoteSearch}
             resultLimit={page.limit}
@@ -1615,6 +1633,8 @@ export function WorkspaceBrowser({
               unpinSession={unpinSession}
               onSessionRenameRequest={requestSessionRename}
               onSessionArchive={onSessionArchive}
+              requestSessionDelete={requestSessionDelete}
+              sessionDeleteCapable={sessionDeleteCapable}
               renderSlot={renderSlot}
               renderFactorySlot={renderFactorySlot} useContextMenu={useContextMenu}
               useContextMenuTarget={useContextMenuTarget}
@@ -1638,6 +1658,8 @@ export function WorkspaceBrowser({
               onDeleteRequest={onWorkspaceDeleteRequest}
               onSessionRenameRequest={requestSessionRename}
               onSessionArchive={onSessionArchive}
+              requestSessionDelete={requestSessionDelete}
+              sessionDeleteCapable={sessionDeleteCapable}
               forkSession={forkSession}
               pinSession={pinSession}
               unpinSession={unpinSession}
