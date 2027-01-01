@@ -125,6 +125,71 @@ describe('mcpConnectorPanel', () => {
     expect(source.getSnapshot()).toBeNull()
   })
 
+  it('retries a response that did not come from the connector route until it answers', async () => {
+    vi.useFakeTimers()
+    // Before the connector row registers its routes, a POST falls through to
+    // the frontend fallback resource, which answers 405 with no JSON body.
+    let attempts = 0
+    const fetchMock = host(async () => {
+      attempts += 1
+      if (attempts < 3) return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } })
+      return answer({ ok: true })
+    })
+    const source = createMcpConnectorPanelSource()
+    const listener = vi.fn()
+    source.subscribe(listener)
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(source.getSnapshot()).toEqual({ src: MCP_CONNECTOR_SURFACE_PATH })
+    expect(listener).toHaveBeenCalledTimes(1)
+    source.dispose()
+  })
+
+  it('retries an authentication refusal that is not the connector route answering', async () => {
+    vi.useFakeTimers()
+    let attempts = 0
+    const fetchMock = host(async () => {
+      attempts += 1
+      if (attempts < 2) return new Response('authentication unavailable', { status: 503 })
+      return answer({ ok: true })
+    })
+    const source = createMcpConnectorPanelSource()
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(source.getSnapshot()).toEqual({ src: MCP_CONNECTOR_SURFACE_PATH })
+    source.dispose()
+  })
+
+  it('keeps the notice when the connector route never mounts past the retry window', async () => {
+    vi.useFakeTimers()
+    const fetchMock = host(async () => new Response(null, { status: 405 }))
+    const source = createMcpConnectorPanelSource()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(fetchMock).toHaveBeenCalledTimes(20)
+    expect(source.getSnapshot()).toBeNull()
+    source.dispose()
+  })
+
+  it('asks again when a subscriber arrives after the notice settled', async () => {
+    vi.useFakeTimers()
+    let mounted = false
+    const fetchMock = host(async () => mounted
+      ? answer({ ok: true })
+      : new Response(null, { status: 405 }))
+    const source = createMcpConnectorPanelSource()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(source.getSnapshot()).toBeNull()
+    const settledCalls = fetchMock.mock.calls.length
+    mounted = true
+    const listener = vi.fn()
+    source.subscribe(listener)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(fetchMock.mock.calls.length).toBe(settledCalls + 1)
+    expect(source.getSnapshot()).toEqual({ src: MCP_CONNECTOR_SURFACE_PATH })
+    expect(listener).toHaveBeenCalledTimes(1)
+    source.dispose()
+  })
+
   it('retries a rejected probe until the Host generation answers', async () => {
     vi.useFakeTimers()
     let attempts = 0

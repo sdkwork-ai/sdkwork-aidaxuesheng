@@ -2,7 +2,7 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { BRAND_DIRECTORY, readBrandManifest } from '../scripts/brand-manifest.mjs'
-import { developmentLanePorts, lanePortInUseError, probeLoopbackPort } from '../scripts/development-ports.ts'
+import { developmentLanePorts, lanePortInUseError, probeLoopbackPort, resolveDevelopmentLaneWebPort } from '../scripts/development-ports.ts'
 
 describe('lanePortInUseError', () => {
   it('names the lane, the port, and why the launch must not continue', () => {
@@ -54,6 +54,34 @@ describe('developmentLanePorts', () => {
     })
     expect(ports).toHaveLength(18)
     expect(new Set(ports).size).toBe(ports.length)
+  })
+})
+
+describe('resolveDevelopmentLaneWebPort', () => {
+  const brands = ['birdcoder', 'aidaxuesheng'].map(key => readBrandManifest(join(BRAND_DIRECTORY, `${key}.json`)))
+  const aidaxuesheng = brands.find(brand => brand.key === 'aidaxuesheng')!
+  const resolve = (environment: Record<string, string | undefined>) =>
+    resolveDevelopmentLaneWebPort({ brand: aidaxuesheng, lane: 'online', environment, brands })
+
+  it('takes the brand lane port when the environment names none', () => {
+    expect(resolve({})).toEqual({ port: 19402 })
+    expect(resolve({ DSH_DESKTOP_HOST_WEB_PORT: '' })).toEqual({ port: 19402 })
+  })
+
+  it('honours an explicit override outside every brand block', () => {
+    expect(resolve({ DSH_DESKTOP_HOST_WEB_PORT: '25402' })).toEqual({ port: 25402 })
+  })
+
+  it('refuses an inherited installed port a packaged application exports to its children', () => {
+    // The installed BirdCoder shell exports the port it serves into every child.
+    expect(resolve({ DSH_DESKTOP_HOST_WEB_PORT: '19387' })).toEqual({ port: 19402, refused: 19387 })
+    expect(resolve({ DSH_DESKTOP_HOST_WEB_PORT: '19400' })).toEqual({ port: 19402, refused: 19400 })
+    expect(resolve({ DSH_DESKTOP_HOST_WEB_PORT: '19395' })).toEqual({ port: 19402, refused: 19395 })
+  })
+
+  it('rejects a value that is not a port', () => {
+    expect(() => resolve({ DSH_DESKTOP_HOST_WEB_PORT: 'not-a-port' })).toThrow(/DSH_DESKTOP_HOST_WEB_PORT must be an integer/u)
+    expect(() => resolve({ DSH_DESKTOP_HOST_WEB_PORT: '70000' })).toThrow(/DSH_DESKTOP_HOST_WEB_PORT must be an integer/u)
   })
 })
 

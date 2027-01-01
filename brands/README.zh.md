@@ -73,7 +73,7 @@
 | `+3`-`+5` | `dev:desktop` 的 Main、Renderer 与 Host inspector | `19403`-`19405` | `19390`-`19392` |
 | `+6`-`+8` | `dev:desktop:online` 的 Main、Renderer 与 Host inspector | `19406`-`19408` | `19393`-`19395` |
 
-因此两个品牌的首端口至少相差九个端口。这不靠评审记住：`brandPortCollisions` 读取 `brands/` 下的每份清单，端口块重叠时打包直接失败；`verify-oem-identity` 在上游同步时以冲突的一对品牌与两段范围报错；`apps/desktop/tests/development-identity.spec.ts` 锁定出厂端口集合。只有当某次启动显式指定端口时，通道才会离开自己的端口块：`DSH_DESKTOP_HOST_WEB_PORT`、`DSH_DESKTOP_MAIN_INSPECT_PORT`、`DSH_DESKTOP_RENDERER_DEBUG_PORT` 与 `DSH_DESKTOP_HOST_INSPECT_PORT`。
+因此两个品牌的首端口至少相差九个端口。这不靠评审记住：`brandPortCollisions` 读取 `brands/` 下的每份清单，端口块重叠时打包直接失败；`verify-oem-identity` 在上游同步时以冲突的一对品牌与两段范围报错；`apps/desktop/tests/development-identity.spec.ts` 锁定出厂端口集合。只有当某次启动显式指定端口时，通道才会离开自己的端口块：`DSH_DESKTOP_HOST_WEB_PORT`、`DSH_DESKTOP_MAIN_INSPECT_PORT`、`DSH_DESKTOP_RENDERER_DEBUG_PORT` 与 `DSH_DESKTOP_HOST_INSPECT_PORT`。已安装的应用会把自己服务的端口作为 `DSH_DESKTOP_HOST_WEB_PORT` 导出给每个子进程，因此从它启动的终端里带着的是已安装应用的端口；启动器因而拒绝落在任何品牌端口块内的 `DSH_DESKTOP_HOST_WEB_PORT` 并绑定本通道自己的端口，只采纳位于全部端口块之外的取值。
 
 仍然运行上游未改动开发启动器的检出保留上游的固定端口；本端口块描述的是本仓库的清单与启动器，也正是门禁能够证明的部分。
 
@@ -110,7 +110,7 @@
 | `apps/desktop/package.json`（`productName`） | Electron 应用名，决定 userData、日志、单实例锁与 Windows 安装目录 | 保持 `aidaxuesheng`；打包配置会拒绝与出厂品牌不一致的取值 |
 | `apps/desktop/scripts/electron-builder-config.mjs` | `productName`、`extraMetadata.productName`、`executableName`、`artifactName`、protocols、app id 回退、更新缓存目录、`resources/brand.json`、端口块冲突拒绝，以及由 `displayNames` 派生的全部可见名称覆盖：`nsis.shortcutName`、`nsis.uninstallDisplayName`、`dmg.title`、macOS `CFBundleDisplayName` / `CFBundleName` / 麦克风用途说明、`linux.desktop` 的 `Name` 与 `Name[<lang>]`、版权行，以及逐语言安装器文案 | 保留每个品牌派生字段，同时接纳上游新增的打包字段；丢掉可见名称覆盖会让已安装的快捷方式、开始菜单、控制面板行、DMG 卷名与 macOS 应用名重新退回 ASCII 身份 |
 | `apps/desktop/cli/aidaxuesheng` + `aidaxuesheng.cmd` | 已安装启动器模板（`@BRAND_HOME@`、可执行名、命令名） | 保留这两个启动器；上游的 `dsh` 启动器属于另一个应用 |
-| `apps/desktop/scripts/dev.ts` + `apps/desktop/scripts/development-identity.ts` | 源码通道的 Web 与 inspector 端口（取自品牌端口块）以及对其他品牌导出到环境中的继承 `DSH_HOME` 的拒绝 | 保留该派生；写死的通道或 inspector 端口、被接管的 home 属于合并缺陷 |
+| `apps/desktop/scripts/dev.ts` + `apps/desktop/scripts/development-identity.ts` | 源码通道的 Web 与 inspector 端口（取自品牌端口块）、对其他品牌导出到环境中的继承 `DSH_HOME` 的拒绝，以及对落在任何品牌端口块内的继承 `DSH_DESKTOP_HOST_WEB_PORT` 的拒绝 | 保留该派生；写死的通道或 inspector 端口、被采纳的已安装端口、被接管的 home 属于合并缺陷 |
 | `apps/desktop/src/brand.ts` | 解析本次启动的品牌、拥有 `~/.<home.dirName>`、导出 `DSH_HOME`，并把品牌 Web 端口交给 Host；任何品牌都不读取、重命名或写入 `~/.dsh` | 保留该模块及其隔离分支；把它重新落到上游的启动流程改动上 |
 | `apps/desktop/src/main.ts` | 注册 `brand.desktop.protocol`、用 OEM 品牌命名关于面板、应用品牌窗口图标与托盘身份，并把 `desktop.webPort` 传给 Desktop Host | 在上游重构后的 `main.ts` 中保留这些调用点 |
 | `apps/desktop/src/locale.ts` 命令文案 | `cliCommand*` 文案写出出厂 `aidaxuesheng` 命令与终端调用方式 | 保留出厂命令拼写；其他品牌构建需重新拼写 |

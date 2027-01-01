@@ -112,7 +112,11 @@ fails an upstream sync with the colliding pair and both ranges, and
 `apps/desktop/tests/development-identity.spec.ts` pins the shipped set. A lane moves
 off its block only when a launch names the port: `DSH_DESKTOP_HOST_WEB_PORT`,
 `DSH_DESKTOP_MAIN_INSPECT_PORT`, `DSH_DESKTOP_RENDERER_DEBUG_PORT` and
-`DSH_DESKTOP_HOST_INSPECT_PORT`.
+`DSH_DESKTOP_HOST_INSPECT_PORT`. A packaged application exports the port it
+serves as `DSH_DESKTOP_HOST_WEB_PORT` into every child it spawns, so a terminal
+started from one carries an installed application's port; the launcher therefore
+refuses a `DSH_DESKTOP_HOST_WEB_PORT` inside any brand's block and binds the
+lane's own port, and honours only a value outside every block.
 
 A checkout that still runs upstream's unmodified development launcher keeps
 upstream's fixed ports; this block describes the manifests and the launcher in this
@@ -182,7 +186,7 @@ Everything listed here is OEM content: upstream owns the surrounding code, this 
 | `apps/desktop/package.json` (`productName`) | Electron application name behind userData, logs, the single-instance lock and the Windows install directory | Keep `aidaxuesheng`; the builder refuses a mismatch with the shipped brand |
 | `apps/desktop/scripts/electron-builder-config.mjs` | `productName`, `extraMetadata.productName`, `executableName`, `artifactName`, protocols, app-id fallback, updater cache directory, `resources/brand.json`, the port-block collision refusal, and every visible-name override derived from `displayNames`: `nsis.shortcutName`, `nsis.uninstallDisplayName`, `dmg.title`, macOS `CFBundleDisplayName` / `CFBundleName` / microphone description, the `Name` and `Name[<lang>]` entries of `linux.desktop`, the copyright line, and the per-language installer strings | Keep every brand-derived field and upstream's new builder fields; a merge that drops the display-name overrides makes the installed shortcut, Start menu, Control Panel row, DMG volume and macOS app name read the ASCII identity again |
 | `apps/desktop/cli/aidaxuesheng` + `aidaxuesheng.cmd` | Installed launcher templates (`@BRAND_HOME@`, executable name, command name) | Keep these launchers; upstream's `dsh` launcher belongs to another application |
-| `apps/desktop/scripts/dev.ts` + `apps/desktop/scripts/development-identity.ts` | The source lanes' Web and inspector ports from the brand block, and the refusal of an inherited `DSH_HOME` that another brand exports into the environment | Keep the derivation; a fixed lane or inspector port, or a taken-over home, is a merge defect |
+| `apps/desktop/scripts/dev.ts` + `apps/desktop/scripts/development-identity.ts` | The source lanes' Web and inspector ports from the brand block, the refusal of an inherited `DSH_HOME` that another brand exports into the environment, and the refusal of an inherited `DSH_DESKTOP_HOST_WEB_PORT` inside any brand's port block | Keep the derivation; a fixed lane or inspector port, an honoured installed port, or a taken-over home is a merge defect |
 | `apps/desktop/src/brand.ts` | Resolves the launch brand, owns `~/.<home.dirName>`, exports `DSH_HOME`, and hands the Host the brand Web port; no brand reads, renames or writes `~/.dsh` | Keep the module and its isolation branches; re-resolve it onto upstream's startup changes |
 | `apps/desktop/src/main.ts` | Registers `brand.desktop.protocol`, names the About panel from the OEM brand, applies the brand window icon and tray identity, and passes `desktop.webPort` to the Desktop Host | Keep these call sites inside upstream's restructured `main.ts` |
 | `apps/desktop/src/locale.ts` command copy | The `cliCommand*` strings name the shipped `aidaxuesheng` command and terminal invocation | Keep the shipped command spelling; other brand builds re-spell them |

@@ -34,7 +34,7 @@ import { UPSTREAM_DSH_HOME_DIR_NAME, brandHomePath, resolveRuntimeBrand } from '
 import { DEFAULT_BRAND_KEY, readBrands, resolveBrand, type DesktopBrand } from './brand-manifest.mjs'
 import { applyDevelopmentGateway, resolveDevelopmentGateway } from './development-gateway.ts'
 import { parseDevelopmentArguments, type DevelopmentArguments } from './development-arguments.ts'
-import { assertDevelopmentLanePortFree } from './development-ports.ts'
+import { assertDevelopmentLanePortFree, resolveDevelopmentLaneWebPort } from './development-ports.ts'
 import {
   acquireDevelopmentLauncherLock,
   claimDevelopmentLane,
@@ -283,9 +283,11 @@ async function launchElectron(
   // Every lane keeps its own Harness home, browser data, runtime project and
   // primary runtime, so neither the other lane nor the installed release of this
   // brand reads or rewrites what this launch serves.
-  // An installed brand serves `desktop.webPort`, this lane the next port, and the
-  // online lane the one after that.
-  const webPort = process.env.DSH_DESKTOP_HOST_WEB_PORT ?? String(lanePorts.web[lane])
+  // The claim already resolved the Web port: the brand's lane port, or an
+  // explicit override outside every brand's block (an inherited installed port is
+  // refused there). Holding the same value keeps the shell, the Host and the claim
+  // on one listener.
+  const webPort = String(laneState.port)
   const laneHome = developmentLaneHome({
     brand,
     environment: process.env,
@@ -490,7 +492,15 @@ async function launchDevelopment(
     // A previous window of this lane owns this brand's lane web port and its
     // instance record; claim it before building so a window closed into the tray
     // does not leave this launch without a window.
-    const lanePort = debugPort('DSH_DESKTOP_HOST_WEB_PORT', developmentLanePorts(resolveBrand(process.env)).web[lane])
+    const laneBrand = resolveBrand(process.env)
+    const resolvedLanePort = resolveDevelopmentLaneWebPort({
+      brand: laneBrand, lane, environment: process.env, brands: readBrands(),
+    })
+    if (resolvedLanePort.refused !== undefined) {
+      console.log(`desktop development: ignoring the inherited DSH_DESKTOP_HOST_WEB_PORT=${resolvedLanePort.refused}, `
+        + `which names an installed application's port; the ${lane} lane binds its own port ${resolvedLanePort.port}`)
+    }
+    const lanePort = resolvedLanePort.port
     const claimed = await claimDevelopmentLane({
       lane,
       port: lanePort,

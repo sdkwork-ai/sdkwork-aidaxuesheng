@@ -109,7 +109,10 @@ export const MCP_CONNECTOR_FRAME_TYPES = {
    * never reaches the page, because the host draws that surface itself.
    */
   hostCategory: 'mcp-connector:host-category',
-  /** Host frame → embedded page: open the add-connection dialog; retained for frame parsers, while the market header opens the connectors package dialogs. */
+  /**
+   * Host frame → embedded page: open the add-connection dialog; retained for
+   * frame parsers, while the market header opens the connectors package dialogs.
+   */
   hostAdd: 'mcp-connector:host-add',
   /** Host frame → embedded page: reload the shelf from the cloud catalog. */
   hostRefresh: 'mcp-connector:host-refresh',
@@ -197,10 +200,10 @@ export interface McpConnectorPanelSource extends HostObservable<McpConnectorPane
   dispose(): void
 }
 
-/** Delay between probe retries while the Host transport rejects the request. */
+/** Delay between probe retries while the connector route has not answered yet. */
 const MCP_CONNECTOR_PING_RETRY_DELAY_MS = 500
 
-/** Bounded probe attempts while the Host transport rejects; a received answer settles at once. */
+/** Bounded probe attempts while the route is not mounted or the Host is not ready; a definitive answer settles at once. */
 const MCP_CONNECTOR_PING_MAX_ATTEMPTS = 20
 
 /**
@@ -208,12 +211,21 @@ const MCP_CONNECTOR_PING_MAX_ATTEMPTS = 20
  *
  * The probe runs when the source is created and publishes the panel only
  * after the plugin's Host half answers. It starts as `undefined` so the tab can
- * draw its loading state, and settles to `null` when the probe is refused or
- * the Host stays unreachable. A received answer settles immediately: a refusal
- * means this deployment does not serve the panel. A rejected request means the
- * transport itself failed — at startup the Host generation is not ready yet,
- * so the probe retries with a bounded delay instead of latching the tab to
- * the unavailable notice for the page's whole life.
+ * draw its loading state, and settles to `null` when the connector route
+ * definitively refuses the probe or stays unavailable through the retry window.
+ *
+ * Only an answer from the connector's own JSON API settles the probe: `ok:
+ * true` publishes the panel, and `ok: false` is the mounted route refusing, so
+ * it publishes the notice at once. Everything else — a rejected request, the
+ * frontend fallback answering `405` before the connector row registers its
+ * routes, a `401`/`503` while Host authentication is starting, a `5xx`, or a
+ * non-JSON body — did not come from that route, so the probe retries with a
+ * bounded delay instead of latching the tab to the unavailable notice for the
+ * page's whole life. The connector row activates after this page's client
+ * plugin at startup, so the first probe commonly races its route registration.
+ *
+ * A tab opened after the notice settled asks again: the connector row may have
+ * finished mounting since the boot-time probe gave up.
  *
  * @returns the observable panel and the owner's disposal.
  */
@@ -224,6 +236,7 @@ export function createMcpConnectorPanelSource(): McpConnectorPanelSource {
   const controller = new AbortController()
   let disposed = false
   let snapshot: McpConnectorPanel | null | undefined
+  let probing = false
   const publish = (next: McpConnectorPanel | null | undefined): void => {
     if (disposed || snapshot === next) return
     snapshot = next
@@ -239,39 +252,63 @@ export function createMcpConnectorPanelSource(): McpConnectorPanelSource {
       resolve()
     }, MCP_CONNECTOR_PING_RETRY_DELAY_MS)
   })
-  void (async () => {
-    for (let attempt = 1; attempt <= MCP_CONNECTOR_PING_MAX_ATTEMPTS; attempt += 1) {
-      if (disposed) return
-      let response: Response
-      try {
-        response = await fetch(MCP_CONNECTOR_HOST_API_PATH, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ method: MCP_CONNECTOR_PING_METHOD, params: {} }),
-          signal: controller.signal,
-        })
-      } catch {
-        // The transport rejected the request (the Host generation is not
-        // ready yet at startup): retry within the bounded window instead of
-        // latching to the notice. Disposal or exhaustion settles the probe.
+  const probe = async (): Promise<void> => {
+    if (probing || disposed || snapshot === present) return
+    probing = true
+    try {
+      for (let attempt = 1; attempt <= MCP_CONNECTOR_PING_MAX_ATTEMPTS; attempt += 1) {
+        if (disposed) return
+        let response: Response
+        try {
+          response = await fetch(MCP_CONNECTOR_HOST_API_PATH, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ method: MCP_CONNECTOR_PING_METHOD, params: {} }),
+            signal: controller.signal,
+          })
+        } catch {
+          // The transport rejected the request (the Host generation is not
+          // ready yet at startup): retry within the bounded window instead of
+          // latching to the notice. Disposal or exhaustion settles the probe.
+          if (disposed) return
+          if (attempt === MCP_CONNECTOR_PING_MAX_ATTEMPTS) {
+            publish(null)
+            return
+          }
+          await waitBeforeRetry()
+          continue
+        }
+        const answer = await response.json().catch(() => undefined) as { ok?: unknown } | undefined
+        if (response.ok && answer?.ok === true) {
+          publish(present)
+          return
+        }
+        // The connector's own JSON refusal (`ok: false`, from its dispatcher or
+        // its host fence) is the mounted route saying no: settle on the notice.
+        if (answer !== null && typeof answer === 'object' && answer.ok === false) {
+          publish(null)
+          return
+        }
+        // Any other answer did not come from the connector route: the route is
+        // not mounted yet or the Host has not finished starting, so keep
+        // probing within the bounded window.
         if (disposed) return
         if (attempt === MCP_CONNECTOR_PING_MAX_ATTEMPTS) {
           publish(null)
           return
         }
         await waitBeforeRetry()
-        continue
       }
-      const answer = await response.json().catch(() => undefined) as { ok?: unknown } | undefined
-      if (response.ok && answer?.ok === true) publish(present)
-      else publish(null)
-      return
+    } finally {
+      probing = false
     }
-  })()
+  }
+  void probe()
   return {
     getSnapshot: () => snapshot,
     subscribe(listener) {
       listeners.add(listener)
+      if (snapshot === null) void probe()
       return () => { listeners.delete(listener) }
     },
     dispose() {

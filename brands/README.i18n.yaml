@@ -3,32 +3,32 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write brands/README.md
 /brand-manifests-oem:
-  en: afb62067526ac86c
+  en: 33bbfd7622ab7611
   zh: 24373a92b8e66d37
 /brand-manifests-oem/files:
-  en: fe1e0764e8b14d37
-  zh: 350189a59931c639
+  en: fdedd8e3c88dc0e5
+  zh: 691ed9e26f9a140e
 /brand-manifests-oem/selecting-a-brand:
-  en: a717cd6555f645ad
-  zh: 5894f4759840a207
+  en: aa25e569827c122d
+  zh: c28a5fdf43430ab1
 /brand-manifests-oem/fields:
-  en: a985d68a61f8537e
-  zh: 7ae49e300609a423
+  en: d57000efda95e05a
+  zh: f29d552fafcd00cb
 /brand-manifests-oem/ports:
-  en: 6c9ed4a5f61f6ba8
-  zh: adb06c6415fdded2
+  en: c01c4afcbdabab71
+  zh: aeac1381055afc43
 /brand-manifests-oem/harness-home:
-  en: dce0a4f1fe50d962
-  zh: 4d667df3494cb3f2
+  en: b69af8a500749cff
+  zh: b6caabeedc4138e3
 /brand-manifests-oem/adding-a-brand:
-  en: 4f20c67ee0c72436
-  zh: 8ed8cac555a480c8
+  en: 34077f23cfe20178
+  zh: 7567d129f3eadc86
 /brand-manifests-oem/oem-owned-surfaces:
-  en: 22a0ea85e03f162f
-  zh: 92b9e9de8812e130
+  en: 3c75358f68841752
+  zh: 348b98af0d7348f0
 /brand-manifests-oem/isolation-invariants:
-  en: 50dead2518de8214
-  zh: aaadd7786795b542
+  en: b9228893280d0ce1
+  zh: 31da59dfea5fbca3
 /brand-manifests-oem/not-brand-scoped-yet:
-  en: c5447bb079012012
-  zh: 7f7e4be313fe8bb4
+  en: e1201b0692e8e6f3
+  zh: 3cdb48e9c3cef20a

@@ -14,7 +14,7 @@
  */
 
 import { createServer } from 'node:net'
-import type { DesktopBrand } from './brand-manifest.mjs'
+import { BRAND_PORT_BLOCK, type DesktopBrand } from './brand-manifest.mjs'
 
 /** Loopback host every development Host binds. */
 const LOOPBACK_HOST = '127.0.0.1'
@@ -98,6 +98,57 @@ export async function probeLoopbackPort(port: number): Promise<boolean> {
     })
     server.listen({ port, host: LOOPBACK_HOST, exclusive: true })
   })
+}
+
+/**
+ * Web port one source lane binds, and the inherited value it refused, when any.
+ */
+export interface ResolvedLaneWebPort {
+  /** Port the lane binds. */
+  readonly port: number
+  /** Port an inherited `DSH_DESKTOP_HOST_WEB_PORT` named inside a brand block; undefined when accepted or absent. */
+  readonly refused?: number
+}
+
+/** Inputs of {@link resolveDevelopmentLaneWebPort}. */
+export interface ResolveDevelopmentLaneWebPortOptions {
+  /** Brand this checkout runs as. */
+  readonly brand: DesktopBrand
+  /** Lane whose Web port is resolved. */
+  readonly lane: DevelopmentLane
+  /** Launch environment; read for `DSH_DESKTOP_HOST_WEB_PORT`. */
+  readonly environment: Record<string, string | undefined>
+  /** Every brand this checkout ships, whose blocks name installed applications' ports. */
+  readonly brands: readonly DesktopBrand[]
+}
+
+/**
+ * Resolve the Web port one source lane binds.
+ *
+ * A packaged application exports the port it serves (`DSH_DESKTOP_HOST_WEB_PORT`)
+ * into every child process, so a terminal started from one carries that
+ * application's installed port. Adopting it would point this lane at the
+ * installed application's listener — a port this launch may not take, and the
+ * reason a second launch used to render the previous build — so a value inside
+ * any brand's port block is refused and the lane keeps the port its own brand
+ * gives it. A value outside every block stays an explicit override, as does an
+ * absent one.
+ * @param options - Brand, lane, launch environment and the shipped brand set.
+ * @returns the port this lane binds and the inherited value it refused.
+ * @throws When `DSH_DESKTOP_HOST_WEB_PORT` is set to something that is not a port.
+ */
+export function resolveDevelopmentLaneWebPort(options: ResolveDevelopmentLaneWebPortOptions): ResolvedLaneWebPort {
+  const lanePort = developmentLanePorts(options.brand).web[options.lane]
+  const configured = options.environment.DSH_DESKTOP_HOST_WEB_PORT
+  if (configured === undefined || configured === '') return { port: lanePort }
+  const port = Number(configured)
+  if (!Number.isSafeInteger(port) || port < 1 || port > 65_535) {
+    throw new Error('desktop development: DSH_DESKTOP_HOST_WEB_PORT must be an integer from 1 through 65535')
+  }
+  if (port === lanePort) return { port: lanePort }
+  const insideBrandBlock = options.brands.some(candidate => port >= candidate.desktop.webPort
+    && port < candidate.desktop.webPort + BRAND_PORT_BLOCK)
+  return insideBrandBlock ? { port: lanePort, refused: port } : { port }
 }
 
 /**
