@@ -186,7 +186,7 @@
     {
       "id": "sdkwork-cloudrouter",
       "repository": "sdkwork-ai/sdkwork-cloudrouter",
-      "ref": "969b0636569c7495f39a148693810c001e59bba9",
+      "ref": "bf8a2964b92f92cd1fa02c5d2f058f251474c0a3",
       "refInput": "SDKWORK_CLOUDROUTER_REF",
       "tokenSecret": "SDKWORK_RELEASE_TOKEN"
     },
