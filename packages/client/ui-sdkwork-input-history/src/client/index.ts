@@ -1,5 +1,5 @@
 /**
- * Input history plugin, browser half: records every accepted composer message
+ * Input history plugin, browser half: records every sent composer message
  * in this browser and makes the composer's ↑/↓ walk that ledger.
  *
  * The plugin owns three contributions, all registered through the documented
@@ -8,7 +8,8 @@
  * - a fixed-input observer (shortcuts service) that turns a bare, unconsumed
  *   arrow inside a composer into a recall step;
  * - a listener for `conversation/input-accepted`, the conversation plugin's
- *   typed event for the message the Host accepted.
+ *   typed event for a message that was actually sent (including Inbox messages
+ *   released after queueing).
  *
  * The ledger is browser-local (localStorage) and pruned against the configured
  * retention; nothing here reaches the Host or the model.

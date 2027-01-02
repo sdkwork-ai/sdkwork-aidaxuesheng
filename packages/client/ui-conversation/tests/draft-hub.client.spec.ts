@@ -3,13 +3,15 @@
 import { randomUUID } from 'node:crypto'
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { SessionEventLikeEntry } from '@deepseek-ai/dsh-api-session-controller/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { makeTranslate, TestSessions } from '@deepseek-ai/dsh-client-test-runtime'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { createUserMessage } from '@deepseek-ai/dsh-llm/src/message.ts'
+import { SessionSeq, type SessionId } from '@deepseek-ai/dsh-session/types'
 import { $nodesOfType } from 'lexical'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import type { DraftSnapshot } from '../src/client/contract/draft-editor.ts'
-import type { InputTriggerController } from '../src/client/contract/input.ts'
+import type { AcceptedComposerInput, InputTriggerController } from '../src/client/contract/input.ts'
 import { ReferenceChipNode } from '../src/client/input/editor/chip-node.tsx'
 import { TextRefNode } from '../src/client/input/editor/text-ref.ts'
 import { SessionInputShell } from '../src/client/input/facade.ts'
@@ -336,4 +338,50 @@ it('unsubscribes the lexicon and refuses the old binding after Session disposal'
   expect(b.shell.draftSnapshot).toBe(draft)
   expect(b.shell.requestDraftInitialization({ prompt: 'late edit', clearPreviousDraft: true })).toBe('blocked')
   expect(() => b.hub.requestDraftInitialization(b.binding, { prompt: 'late edit' })).toThrow('retained Session binding')
+})
+
+/** One durable human message event entry at the given Session sequence. */
+function userMessageEntry(text: string, seq: number): SessionEventLikeEntry {
+  return {
+    type: 'event',
+    event: {
+      type: 'user/message',
+      seq: SessionSeq(seq),
+      time: seq,
+      surfaceOp: 'append',
+      data: createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }),
+    },
+  }
+}
+
+it('records messages once they are durably sent and never backfills history pages', async () => {
+  const b = await storedSession(undefined)
+  const accepted: AcceptedComposerInput[] = []
+  b.ctx.on('conversation/input-accepted', (input) => { accepted.push(input) })
+  const shell = b.hub.shellFor(b.binding)
+  onTestFinished(() => { shell.dispose() })
+
+  await b.sessions.replaceEvents(b.id, [userMessageEntry('old history', 1)])
+  await b.sessions.prependEvents(b.id, [userMessageEntry('older page', 0)])
+  expect(accepted).toEqual([])
+
+  await b.sessions.appendEvent(b.id, userMessageEntry('queued final', 2))
+  expect(accepted).toMatchObject([{ sessionId: b.id, text: 'queued final' }])
+  expect(accepted[0]?.submittedAt).toEqual(expect.any(Number))
+
+  // A resync that reveals only already-recorded history reports nothing new.
+  await b.sessions.replaceEvents(b.id, [
+    userMessageEntry('older page', 0),
+    userMessageEntry('old history', 1),
+    userMessageEntry('queued final', 2),
+  ])
+  expect(accepted).toHaveLength(1)
+
+  // A resync that reveals a message sent while disconnected reports it once.
+  await b.sessions.replaceEvents(b.id, [
+    userMessageEntry('old history', 1),
+    userMessageEntry('queued final', 2),
+    userMessageEntry('sent offline', 3),
+  ])
+  expect(accepted.map(input => input.text)).toEqual(['queued final', 'sent offline'])
 })

@@ -80,26 +80,29 @@ export interface InputTriggerController {
   toggleSource(source: string, hit: InputTriggerHit, includeTriggerRoster?: boolean): void
 }
 
-// FORK DIVERGENCE: the fork's input-history plugin observes accepted ordinary
-// messages through this typed event. Keep the event name, payload, and the
-// post-settlement emission together across upstream merges.
-/** One ordinary composer message the Host accepted. */
+// FORK DIVERGENCE: the fork's input-history plugin observes sent ordinary
+// messages through this typed event, including Inbox messages released after
+// queueing or editing. Keep the event name, payload, and the post-send emission
+// together across upstream merges.
+/** One ordinary composer message that was actually sent. */
 export interface AcceptedComposerInput {
   /** Session that sent the message. */
   readonly sessionId: SessionId
   /** Message text as the user sent it (the composer's clipboard projection). */
   readonly text: string
-  /** Browser clock at acceptance, in epoch milliseconds. */
+  /** Browser clock when the message was sent, in epoch milliseconds. */
   readonly submittedAt: number
 }
 
 declare module '@deepseek-ai/cordis' {
   interface Events {
     /**
-     * An ordinary composer message was accepted by the Host, after settlement.
-     * UI-only observers (input history, recent-input lists) read it here; it
-     * never carries command submissions and never changes the sent message.
-     * @param input - accepted Session, exact text, and acceptance time.
+     * An ordinary composer message was sent: accepted for immediate delivery, or
+     * durably appended after waiting in the Inbox (including a queued message
+     * edited before it was released). UI-only observers (input history,
+     * recent-input lists) read it here; it never carries command submissions and
+     * never changes the sent message.
+     * @param input - sending Session, exact text, and send time.
      * @mode emit
      */
     'conversation/input-accepted'(input: AcceptedComposerInput): void

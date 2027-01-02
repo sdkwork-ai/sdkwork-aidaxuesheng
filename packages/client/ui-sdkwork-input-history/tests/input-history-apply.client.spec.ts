@@ -116,16 +116,17 @@ describe('input history browser half', () => {
 
   it('records every Host-accepted message and ends the walk', async () => {
     const { ctx, injected } = await bench()
+    const submittedAt = Date.now()
 
     ctx.emit('conversation/input-accepted', {
       sessionId: sid('s1'),
       text: 'first input',
-      submittedAt: Date.UTC(2026, 10, 19),
+      submittedAt,
     })
     ctx.emit('conversation/input-accepted', {
       sessionId: sid('s1'),
       text: 'second input',
-      submittedAt: Date.UTC(2026, 10, 19),
+      submittedAt,
     })
 
     const entries = injected.hooks.history.getSnapshot().entries

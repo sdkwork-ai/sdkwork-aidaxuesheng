@@ -43,7 +43,9 @@ already-captured item.
 The inline editor is limited to the two text kinds (`prompt` and `document`),
 whose body is the user's own Markdown. The shared Markdown editor serializes
 every edit back to Markdown, keeps the editor runtime in a lazy chunk, and the
-detail pane renders stored Markdown through `MarkdownText`. Its save carries
+detail pane renders stored Markdown through `MarkdownText`. Plain URLs stay
+literal text; only explicit Markdown links, pasted Markdown links, or the link
+toolbar create links. Its save carries
 `expectedVersion`, so an item changed on another device fails the write instead
 of overwriting the newer text. A failure keeps the draft on screen and reports
 beside it.

@@ -25,7 +25,7 @@ describe('keymap keydown routing', () => {
     })
     editor.setRootElement(first)
     const unregister = registerComposerKeymap(editor, {
-      arbitrate: () => 'pass', space: () => false, dismissPopup: () => {}, recallHistory: () => false,
+      arbitrate: () => 'pass', space: () => false, dismissPopup: () => {},
       canSubmit: () => false, enterInsertsNewline: () => false, submit: () => {}, intakeFiles: () => {}, pasteText: () => {},
     })
     onTestFinished(unregister)
@@ -57,7 +57,7 @@ describe('keymap keydown routing', () => {
     registerComposerKeymap(editor, {
       arbitrate: () => 'pass',
       space: () => false,
-      dismissPopup: () => {}, recallHistory: () => false,
+      dismissPopup: () => {},
       canSubmit: () => true,
       enterInsertsNewline: () => false,
       submit,
@@ -89,7 +89,7 @@ describe('keymap keydown routing', () => {
     const submit = vi.fn()
     const arbitrate = vi.fn(() => 'pass' as const)
     onTestFinished(registerComposerKeymap(editor, {
-      arbitrate, space: () => false, dismissPopup: () => {}, recallHistory: () => false, canSubmit: () => true,
+      arbitrate, space: () => false, dismissPopup: () => {}, canSubmit: () => true,
       enterInsertsNewline: () => false,
       submit, intakeFiles: () => {}, pasteText: () => {},
     }))
@@ -127,7 +127,7 @@ describe('keymap keydown routing', () => {
     registerComposerKeymap(editor, {
       arbitrate,
       space: () => false,
-      dismissPopup: () => {}, recallHistory: () => false,
+      dismissPopup: () => {},
       canSubmit: () => true,
       enterInsertsNewline: () => false,
       submit: () => {},
@@ -167,7 +167,7 @@ describe('keymap keydown routing', () => {
       editor.setRootElement(root)
       onTestFinished(registerPlainText(editor))
       onTestFinished(registerComposerKeymap(editor, {
-        arbitrate: () => 'pass', space: () => false, dismissPopup: () => {}, recallHistory: () => false, canSubmit: () => true,
+        arbitrate: () => 'pass', space: () => false, dismissPopup: () => {}, canSubmit: () => true,
         enterInsertsNewline: () => false,
         submit: () => {}, intakeFiles: () => {}, pasteText: () => {},
       }))

@@ -105,6 +105,42 @@ describe('markdown editor', () => {
       .toBe('https://example.com')
   })
 
+  it('keeps plain URLs as literal text when editing', async () => {
+    const onChange = vi.fn()
+    const view = render(
+      <MarkdownEditor value="Visit https://birdcoder.com and http://example.com now" onChange={onChange} ariaLabel={en.fieldText} t={t} />,
+    )
+    const body = view.getByRole('textbox', { name: en.fieldText })
+    expect(body.querySelectorAll('a')).toHaveLength(0)
+    fireEvent.click(view.getByRole('button', { name: en.markdownHeading1 }))
+    await waitFor(() => {
+      expect(onChange).toHaveBeenLastCalledWith('# Visit https://birdcoder.com and http://example.com now')
+    })
+  })
+
+  it('removing a link leaves a plain URL after reopening the saved value', async () => {
+    const onChange = vi.fn()
+    const props = { onChange, ariaLabel: en.fieldText, t }
+    const view = render(
+      <MarkdownEditor value="[https://birdcoder.com](https://birdcoder.com)" {...props} />,
+    )
+    const body = view.getByRole('textbox', { name: en.fieldText })
+    body.focus()
+    fireEvent.keyDown(body, { key: 'a', ctrlKey: true })
+    fireEvent.click(view.getByRole('button', { name: en.markdownLink }))
+    fireEvent.click(view.getByRole('button', { name: en.markdownLinkRemove }))
+    await waitFor(() => {
+      expect(onChange).toHaveBeenLastCalledWith('https://birdcoder.com')
+    })
+    expect(body.querySelectorAll('a')).toHaveLength(0)
+    view.unmount()
+
+    const reopened = render(<MarkdownEditor value="https://birdcoder.com" {...props} />)
+    const reopenedBody = reopened.getByRole('textbox', { name: en.fieldText })
+    expect(reopenedBody.querySelectorAll('a')).toHaveLength(0)
+    expect(reopenedBody.textContent).toBe('https://birdcoder.com')
+  })
+
   it('synchronizes an external value change into the editor', async () => {
     const props = { onChange: vi.fn(), ariaLabel: en.fieldText, t }
     const view = render(<MarkdownEditor value="first" {...props} />)

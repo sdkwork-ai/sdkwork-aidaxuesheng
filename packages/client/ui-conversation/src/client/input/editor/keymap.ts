@@ -6,7 +6,7 @@
  */
 import type { LexicalEditor } from 'lexical'
 import {
-  $createRangeSelectionFromDom, $getAdjacentNode, $getSelection, $isElementNode, $isLineBreakNode, $isRangeSelection, $isTextNode,
+  $getAdjacentNode, $getSelection, $isElementNode, $isLineBreakNode, $isRangeSelection, $isTextNode,
   KEY_DOWN_COMMAND, MOVE_TO_END,
   COMMAND_PRIORITY_CRITICAL, KEY_ARROW_DOWN_COMMAND, KEY_ARROW_UP_COMMAND, KEY_ENTER_COMMAND,
   KEY_ESCAPE_COMMAND, KEY_SPACE_COMMAND, KEY_TAB_COMMAND, PASTE_COMMAND,
@@ -14,7 +14,6 @@ import {
 import { mergeRegister } from '@lexical/utils'
 import type { ArbitrateKey, ArbitrateOutcome } from '../../contract/draft-editor.ts'
 import { clipboardFiles } from '../file-intake.ts'
-import { $composerLayout, $detectOffsetOfPoint } from './projection.ts'
 import { $isQuoteNode } from './QuoteNode.tsx'
 
 /** The bar-supplied behavior behind each intercepted gesture. */
@@ -25,8 +24,6 @@ export interface ComposerKeymapHandlers {
   space(): boolean
   /** Dismiss the popupSelect shell (Escape layering: an open overlay closes first). */
   dismissPopup(): void
-  /** Replace the draft with an adjacent recalled prompt when recall applies; true = the arrow is consumed. */
-  recallHistory(direction: 'older' | 'newer'): boolean
   /** Whether Enter may submit right now (locked/busy states refuse). */
   canSubmit(): boolean
   /** Plain Enter submits; exactly Ctrl+Enter or Cmd+Enter selects accelerated delivery. */
@@ -79,21 +76,6 @@ function domCaretTouches(element: HTMLElement, backward: boolean): boolean {
   }
   return boundary.parentNode === parent
     && (backward ? boundary.previousSibling : boundary.nextSibling) === element
-}
-
-/**
- * Whether the collapsed browser caret sits at the end of the draft. Must run
- * inside an editor update. The DOM selection is mapped directly because
- * Lexical's own selection lags a native caret move until the next
- * selectionchange.
- */
-function $caretAtDraftEnd(editor: LexicalEditor): boolean {
-  const domSelection = editor.getRootElement()?.ownerDocument.getSelection() ?? null
-  if (domSelection === null || domSelection.rangeCount === 0 || !domSelection.isCollapsed) return false
-  const point = $createRangeSelectionFromDom(domSelection, editor)?.focus
-  if (point === undefined) return false
-  const layout = $composerLayout()
-  return $detectOffsetOfPoint(layout, point) === layout.detectLength
 }
 
 /** Find an atomic quote immediately beside both editor and browser carets. */
@@ -231,17 +213,10 @@ export function registerComposerKeymap(editor: LexicalEditor, handlers: Composer
     return false
   }
 
-  // An unmodified arrow the menu passes may recall prompts only with
-  // the caret at the draft end; the handler decides whether recall applies.
-  const history = (key: 'up' | 'down') => (event: KeyboardEvent): boolean => {
-    if (arrow(key)(event)) return true
-    if (isComposingEvent(event, recentlyComposing)
-      || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return false
-    if (!$caretAtDraftEnd(editor)) return false
-    if (!handlers.recallHistory(key === 'up' ? 'older' : 'newer')) return false
-    event.preventDefault()
-    return true
-  }
+  // Unmodified arrows are offered to an open candidate menu first. When the
+  // menu passes, the key falls through to Lexical caret movement and to the
+  // browser-local input-history observer (never a second Session-history recall).
+  const menuArrow = (key: 'up' | 'down') => (event: KeyboardEvent): boolean => arrow(key)(event)
 
   return mergeRegister(
     editor.registerRootListener((root, prevRoot) => {
@@ -268,8 +243,8 @@ export function registerComposerKeymap(editor: LexicalEditor, handlers: Composer
       return movePastQuote(editor, event)
     }, COMMAND_PRIORITY_CRITICAL),
     editor.registerUpdateListener(syncComposition),
-    editor.registerCommand(KEY_ARROW_UP_COMMAND, history('up'), COMMAND_PRIORITY_CRITICAL),
-    editor.registerCommand(KEY_ARROW_DOWN_COMMAND, history('down'), COMMAND_PRIORITY_CRITICAL),
+    editor.registerCommand(KEY_ARROW_UP_COMMAND, menuArrow('up'), COMMAND_PRIORITY_CRITICAL),
+    editor.registerCommand(KEY_ARROW_DOWN_COMMAND, menuArrow('down'), COMMAND_PRIORITY_CRITICAL),
     // Tab settles the highlighted completion and passes without one, keeping
     // native focus traversal; Shift+Tab leaves the menu like Escape whenever it
     // is open, highlight or not, so the two Tab gestures never disagree about
