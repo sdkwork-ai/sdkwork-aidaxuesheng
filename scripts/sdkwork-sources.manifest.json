@@ -44,12 +44,12 @@
     {
       "name": "sdkwork-membership",
       "url": "https://github.com/sdkwork-ai/sdkwork-membership.git",
-      "commit": "1abb45c258a50fc9518d77b1b461a473ba0fb894"
+      "commit": "7805edc7135d4884c7748e90d9f83634756ef6be"
     },
     {
       "name": "sdkwork-cloudrouter",
       "url": "https://github.com/sdkwork-ai/sdkwork-cloudrouter.git",
-      "commit": "9004cb7a8d7920986d4cb9a212de5dc12ddc75b4"
+      "commit": "a7a3d55bf01725ef6b8a6d0d5c5c9a3ce9901d1c"
     },
     {
       "name": "sdkwork-models",
@@ -59,7 +59,7 @@
     {
       "name": "sdkwork-order",
       "url": "https://github.com/sdkwork-ai/sdkwork-order.git",
-      "commit": "35abdcdb180747dbe311876c38b43ad73cf3d9a8"
+      "commit": "504d4258d8c5c9f5695109655c5eddb82506c744"
     },
     {
       "name": "sdkwork-promotion",
@@ -182,7 +182,7 @@
     {
       "name": "sdkwork-payment",
       "url": "https://github.com/sdkwork-ai/sdkwork-payment.git",
-      "commit": "34c70d328a91fba616813623009660e8fe5caa9b"
+      "commit": "6aac73cb6fff9609c3b4bf8ede534db592fadb4c"
     },
     {
       "name": "sdkwork-catalog",
