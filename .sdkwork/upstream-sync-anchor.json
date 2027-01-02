@@ -438,6 +438,14 @@
     {
       "path": "packages/client/ui-sdkwork-markets/README.i18n.yaml",
       "reason": "Re-recorded the upstream-owned section hash to match upstream's updated README.md/README.zh.md; upstream shipped a stale pairing hash."
+    },
+    {
+      "path": "plugins/dsh-ui-usage-billing",
+      "reason": "Fork keeps its owned plugin submodule at the newer remote main commit 7d80037de (SDKWORK Open Libs standard block) because it descends from upstream's 8ca26b1b; taking upstream's pin would roll the fork's plugin back one commit."
+    },
+    {
+      "path": "sdks/sdkwork-birdcoder2-app-sdk/AGENTS.md",
+      "reason": "Fork keeps the SDKWORK-OPEN-LIBS-STANDARD v1 block that upstream removed in aff0b0bd8ab; the block is the fork's Open Libs standard wording carried across its AGENTS.md files."
     }
   ]
 }
