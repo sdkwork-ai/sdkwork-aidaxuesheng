@@ -82,12 +82,39 @@ describe('input history store', () => {
     expect(store.state.getSnapshot().entries.filter(entry => entry.text === 'repeat')).toHaveLength(1)
   })
 
-  it('keeps the same text twice when different sessions sent it', () => {
+  it('deduplicates the same text across sessions and keeps the newest send', () => {
     const { store, at } = bench()
     store.record({ text: 'same', sessionId: sid('s1'), projectKey: 'p1', submittedAt: at(1_000) })
-    store.record({ text: 'same', sessionId: sid('s2'), projectKey: 'p1', submittedAt: at(2_000) })
+    store.record({ text: 'between', sessionId: sid('s1'), projectKey: 'p1', submittedAt: at(2_000) })
+    store.record({ text: 'same', sessionId: sid('s2'), projectKey: 'p2', submittedAt: at(3_000) })
 
-    expect(store.state.getSnapshot().entries).toHaveLength(2)
+    const entries = store.state.getSnapshot().entries
+    expect(entries.map(entry => entry.text)).toEqual(['between', 'same'])
+    expect(entries[1]).toMatchObject({
+      sessionId: sid('s2'),
+      projectKey: 'p2',
+      submittedAt: at(3_000),
+    })
+    expect(store.entriesFor('global', { sessionId: sid('s1'), projectKey: 'p1' }))
+      .toMatchObject([{ text: 'same' }, { text: 'between' }])
+  })
+
+  it('folds duplicate texts already stored in the document onto the newest occurrence', () => {
+    const storage = memoryStorage()
+    storage.setItem(INPUT_HISTORY_STORAGE_KEY, JSON.stringify({
+      schemaVersion: 1,
+      settings: { enabled: true, scope: 'session', retentionDays: 30 },
+      entries: [
+        { id: 'old', text: 'same', sessionId: 's1', projectKey: 'p1', submittedAt: Date.UTC(2026, 10, 18, 1) },
+        { id: 'between', text: 'between', sessionId: 's1', projectKey: 'p1', submittedAt: Date.UTC(2026, 10, 18, 2) },
+        { id: 'new', text: 'same', sessionId: 's2', projectKey: 'p2', submittedAt: Date.UTC(2026, 10, 18, 3) },
+      ],
+    }))
+
+    const store = createInputHistoryStore({ storage, now: () => Date.UTC(2026, 10, 19) })
+    expect(store.state.getSnapshot().entries.map(entry => entry.id)).toEqual(['between', 'new'])
+    const stored = JSON.parse(storage.getItem(INPUT_HISTORY_STORAGE_KEY) ?? '{}') as { entries: { id: string }[] }
+    expect(stored.entries.map(entry => entry.id)).toEqual(['between', 'new'])
   })
 
   it('stops recalling an entry once the retention window passes', () => {

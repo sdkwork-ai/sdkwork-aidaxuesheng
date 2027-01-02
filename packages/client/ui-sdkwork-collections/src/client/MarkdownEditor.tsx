@@ -180,14 +180,15 @@ export function MarkdownEditor({
   const extensions = useMemo(() => [
     StarterKit.configure({
       heading: { levels: [1, 2, 3] },
-      link: { openOnClick: false, autolink: true },
+      // Plain URLs stay literal text; only explicit Markdown links and the link toolbar create links.
+      link: { openOnClick: false, autolink: false, linkOnPaste: false },
     }),
     Placeholder.configure({ placeholder }),
     Markdown.configure({
       html: false,
       tightLists: true,
       breaks: false,
-      linkify: true,
+      linkify: false,
       transformPastedText: true,
       transformCopiedText: true,
     }),

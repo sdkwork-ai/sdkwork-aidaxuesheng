@@ -26,7 +26,7 @@ SDKWork 收藏：一个微信式收藏面，用于提示词、链接、文件、
 
 服务 API（`/app/v3/api/collections`）暴露 `collections.list`、`collections.create`、`collections.retrieve`、`collections.update`、`collections.delete` 与 `collections.check`。重复同一 `sourceMessageId` 的采集会返回既有条目，因此双击保存是幂等的。创建副本经 `collections.create` 创建且不带来源标识，服务因此存入新行，而不是返回已收藏的原条目。
 
-行内编辑器只限两种文本类型（`prompt` 与 `document`），其正文是用户自己的 Markdown。共享 Markdown 编辑器在每次编辑后序列化回 Markdown，把编辑器运行时保留在懒加载块中，详情面板通过 `MarkdownText` 渲染所保存的 Markdown。它的保存携带 `expectedVersion`，因此另一台设备改过的条目会写入失败，而不是覆盖较新的文本。失败时草稿留在屏幕上，并在旁边上报。
+行内编辑器只限两种文本类型（`prompt` 与 `document`），其正文是用户自己的 Markdown。共享 Markdown 编辑器在每次编辑后序列化回 Markdown，把编辑器运行时保留在懒加载块中，详情面板通过 `MarkdownText` 渲染所保存的 Markdown。普通网址保持为纯文本，只有显式 Markdown 链接、粘贴的 Markdown 链接或链接工具栏才会创建链接。它的保存携带 `expectedVersion`，因此另一台设备改过的条目会写入失败，而不是覆盖较新的文本。失败时草稿留在屏幕上，并在旁边上报。
 
 条目列表每页 20 条。最后一行之后的页脚在列表自己的滚动视口内被观察，滚动到底部即自动追加下一页；没有 `IntersectionObserver` 的浏览器仍可使用页脚里的显式「加载更多」控件。切换筛选条件会把列表带回顶部。追加的行按 id 去重，不带来新行的一页会结束分页；追加失败时失败提示留在页脚并提供独立重试，已加载的行保持显示。
 

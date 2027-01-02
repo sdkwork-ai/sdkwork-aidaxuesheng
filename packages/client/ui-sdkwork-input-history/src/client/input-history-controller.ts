@@ -146,9 +146,10 @@ export class InputHistoryController {
   }
 
   /**
-   * Remember one Host-accepted message and end that Session's active walk.
-   * Recording is skipped while the feature is disabled.
-   * @param input - accepted Session, text, and acceptance time.
+   * Remember one sent message (accepted directly or released from the Inbox)
+   * and end that Session's active walk. Recording is skipped while the feature
+   * is disabled.
+   * @param input - sending Session, exact text, and send time.
    */
   recordAccepted(input: AcceptedComposerInput): void {
     if (!this.deps.store.state.getSnapshot().settings.enabled) return

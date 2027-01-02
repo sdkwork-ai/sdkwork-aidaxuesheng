@@ -1,7 +1,7 @@
 /**
  * Durable input-history ledger behind the composer's ↑/↓ recall.
  *
- * The ledger is browser-local: one localStorage document holding the accepted
+ * The ledger is browser-local: one localStorage document holding the sent
  * composer messages plus the user's recall preferences. Nothing here reaches
  * the Host, and the model never sees it. Entries are pruned against the
  * configured retention on every read/write path, so an expired record cannot
@@ -36,7 +36,7 @@ export interface InputHistorySettings {
   readonly retentionDays: number
 }
 
-/** One accepted composer message remembered for recall. */
+/** One sent composer message remembered for recall. */
 export interface InputHistoryEntry {
   /** Stable identity for rendering and de-duplication within the ledger. */
   readonly id: string
@@ -44,9 +44,9 @@ export interface InputHistoryEntry {
   readonly text: string
   /** Session that sent the message. */
   readonly sessionId: SessionId
-  /** Project key the Session reported at acceptance; `session:<id>` when it reported none. */
+  /** Project key the Session reported when sent; `session:<id>` when it reported none. */
   readonly projectKey: string
-  /** Browser clock at acceptance, epoch milliseconds. */
+  /** Browser clock when sent, epoch milliseconds. */
   readonly submittedAt: number
 }
 
@@ -74,7 +74,7 @@ export interface InputHistoryRecord {
   readonly sessionId: SessionId
   /** Project key of that Session. */
   readonly projectKey: string
-  /** Acceptance time; defaults to the store clock. */
+  /** Send time; defaults to the store clock. */
   readonly submittedAt?: number
 }
 
@@ -101,9 +101,9 @@ export interface InputHistoryStore {
   /** Observable ledger; settings pages and diagnostics read it through `use<Name>`. */
   readonly state: SnapshotStore<InputHistoryState>
   /**
-   * Remember one accepted message: expired entries leave, an identical
-   * re-send for the same Session replaces its previous entry, and the ledger
-   * keeps at most {@link MAX_HISTORY_ENTRIES} entries.
+   * Remember one sent message: expired entries leave, an identical re-send
+   * anywhere in the ledger replaces its previous entry, and the ledger keeps
+   * at most {@link MAX_HISTORY_ENTRIES} unique entries.
    * @param input - message, owning Session, project key, and acceptance time.
    */
   record(input: InputHistoryRecord): void
@@ -196,6 +196,19 @@ function capEntries(entries: readonly InputHistoryEntry[]): InputHistoryEntry[] 
   }
   kept.reverse()
   return kept
+}
+
+/**
+ * Fold identical texts onto their newest occurrence, keeping chronological
+ * order. One ledger holds one entry per text regardless of Session or project,
+ * so a recall walk can never show the same message twice.
+ * @param entries - chronological entries, oldest first.
+ * @returns entries with one record per text.
+ */
+function dedupeEntries(entries: readonly InputHistoryEntry[]): InputHistoryEntry[] {
+  const newest = new Map<string, InputHistoryEntry>()
+  for (const entry of entries) newest.set(entry.text, entry)
+  return entries.filter(entry => newest.get(entry.text) === entry)
 }
 
 /**
@@ -323,10 +336,11 @@ export function createInputHistoryStore(options: InputHistoryStoreOptions = {}):
     return {
       settings,
       entries: capEntries(
-        entries
-          .filter(entry => entry.submittedAt >= cutoff)
-          .sort((left, right) => left.submittedAt - right.submittedAt)
-          .slice(-MAX_HISTORY_ENTRIES),
+        dedupeEntries(
+          entries
+            .filter(entry => entry.submittedAt >= cutoff)
+            .sort((left, right) => left.submittedAt - right.submittedAt),
+        ),
       ),
     }
   }
@@ -355,7 +369,7 @@ export function createInputHistoryStore(options: InputHistoryStoreOptions = {}):
 
   const prune = (entries: readonly InputHistoryEntry[], settings: InputHistorySettings, at: number): InputHistoryEntry[] => {
     const cutoff = at - settings.retentionDays * DAY_MS
-    return capEntries(entries.filter(entry => entry.submittedAt >= cutoff).slice(-MAX_HISTORY_ENTRIES))
+    return capEntries(dedupeEntries(entries.filter(entry => entry.submittedAt >= cutoff)))
   }
 
   const current = (): InputHistoryState => state.getSnapshot()
@@ -368,10 +382,10 @@ export function createInputHistoryStore(options: InputHistoryStoreOptions = {}):
       const submittedAt = input.submittedAt ?? now()
       const ledger = current()
       const cutoff = now() - ledger.settings.retentionDays * DAY_MS
-      // One pass drops expired entries and the previous identical send; the
+      // One pass drops expired entries and every previous identical send, so
+      // the ledger holds one record per text across Sessions and projects; the
       // final cap enforces both the entry ceiling and the text budget.
-      const retained = ledger.entries.filter(entry => entry.submittedAt >= cutoff
-        && !(entry.sessionId === input.sessionId && entry.text === text))
+      const retained = ledger.entries.filter(entry => entry.submittedAt >= cutoff && entry.text !== text)
       sequence = (sequence + 1) % Number.MAX_SAFE_INTEGER
       retained.push({
         id: `${input.sessionId}:${submittedAt.toString(36)}:${sequence.toString(36)}`,

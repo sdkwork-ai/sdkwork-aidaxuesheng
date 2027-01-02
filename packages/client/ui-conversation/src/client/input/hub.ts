@@ -11,6 +11,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {
   ISessions, SessionBinding, SessionFace, SessionReference, SessionSnapshot,
 } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { SessionEventLikeEntry } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId, SessionSeq } from '@deepseek-ai/dsh-session/types'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-locale/client'
 import type { InboxState } from '@deepseek-ai/dsh-agent/types'
@@ -181,13 +182,17 @@ export class InputHub implements SessionInputResolver {
         })
       },
       messageSubmitted: (submission) => { reportMessageSubmission(this.rootCtx, submission) },
-      // FORK DIVERGENCE: the input-history plugin hears accepted ordinary
-      // messages on the shared event bus. UI-only observers (input history,
-      // recent-input lists) consume it; the composer stays the only sender,
-      // and a blank draft never belongs in an input history.
+      // FORK DIVERGENCE: the input-history plugin hears sent ordinary messages
+      // on the shared event bus. UI-only observers (input history, recent-input
+      // lists) consume it; the composer stays the only sender, and a blank
+      // draft never belongs in an input history.
       messageAccepted: (attempt) => {
         const text = attempt.draftSnapshot
         if (text.trim() === '') return
+        // A message sent while the Session runs waits in its Inbox instead of
+        // going out now; the durable send observer records its final text when
+        // it is actually sent, including QueueDock edits and queue resumption.
+        if (attempt.submission?.state?.running === true) return
         this.rootCtx.emit('conversation/input-accepted', {
           sessionId: session.sessionId,
           text,
@@ -197,7 +202,6 @@ export class InputHub implements SessionInputResolver {
       inputTriggers: () => this.controller(actx),
       popup: () => this.popup(actx),
       inbox: session.projections.faceOf('inbox') as ObservableSnapshot<InboxState | undefined>,
-      events: binding.eventSource,
       defaultSink: (text, attachmentIds, mode, signal, accept) => this.sink(session, text, attachmentIds, mode, signal, accept),
       quoteRemoveLabel: () => this.t('quote.remove'),
       session: () => session.getSnapshot(),
@@ -245,6 +249,7 @@ export class InputHub implements SessionInputResolver {
       }
     }, 'conversation.input: session shell')
     actx.effect(() => this.holdDraft(binding, shell), 'conversation.input: draft hold')
+    actx.effect(() => this.observeSentMessages(binding), 'conversation.input: sent messages')
     actx.inject(['inputTriggers'], (scope) => {
       scope.effect(() => {
         shell.refreshLexiconSubscription()
@@ -287,6 +292,51 @@ export class InputHub implements SessionInputResolver {
       for (const stop of stops) stop()
       release()
     }
+  }
+
+  /**
+   * Report every human message this binding's Session durably sends, including
+   * Inbox messages released after a queue wait or edited before sending. Only
+   * live appends and resynced entries past the baseline are reported, so
+   * opening or paging older history never backfills the browser ledger.
+   * @param binding - Session binding whose event window is observed.
+   * @returns disposer that stops the observation.
+   */
+  private observeSentMessages(binding: SessionBinding): () => void {
+    const source = binding.eventSource
+    const highest = (entries: readonly SessionEventLikeEntry[]): number =>
+      entries.reduce((max, entry) => entry.type === 'event' ? Math.max(max, entry.event.seq) : max, -1)
+    const initial = source.getSnapshot().entries
+    let baseline: number | null = initial.length === 0 ? null : highest(initial)
+    const report = (entry: SessionEventLikeEntry): void => {
+      if (entry.type !== 'event' || entry.event.type !== 'user/message') return
+      if (entry.event.data.source.kind !== 'user') return
+      const text = entry.event.data.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('')
+      if (text.trim() === '') return
+      this.rootCtx.emit('conversation/input-accepted', {
+        sessionId: binding.sessionId,
+        text,
+        submittedAt: Date.now(),
+      })
+    }
+    return source.subscribe(() => {
+      const { entries, change } = source.getSnapshot()
+      if (change.kind === 'append') {
+        for (const entry of change.entries) report(entry)
+        baseline = Math.max(baseline ?? -1, highest(change.entries))
+        return
+      }
+      if (change.kind !== 'replace') return
+      const latest = highest(entries)
+      // The first replacement is the initial history load; it is the baseline.
+      if (baseline === null) { baseline = latest; return }
+      if (latest > baseline) {
+        for (const entry of entries) {
+          if (entry.type === 'event' && entry.event.seq > baseline) report(entry)
+        }
+        baseline = latest
+      }
+    })
   }
 
   /** Sessions a draft reference currently holds. */
